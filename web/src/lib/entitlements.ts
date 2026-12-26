@@ -1,0 +1,101 @@
+import crypto from 'node:crypto';
+import { cookies } from 'next/headers';
+import { getSupabaseAdmin } from './supabase-admin';
+import { HKSI_EXAMS } from './catalog';
+
+export const ENTITLEMENT_COOKIE = 'quz_entitlement_token';
+
+interface CookieEntitlementPayload {
+  unlockedExams: string[]; // ['*'] for all exams, or ['hksi-p5', ...]
+  planLabel: string;
+  validUntil: string;
+}
+
+function getSigningSecret(): string {
+  return (
+    process.env.ENTITLEMENT_SIGNING_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    'quz-local-demo-signing-secret-change-in-production'
+  );
+}
+
+export function signEntitlementPayload(payload: CookieEntitlementPayload): string {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyEntitlementToken(token: string | undefined): CookieEntitlementPayload | null {
+  if (!token || !token.includes('.')) return null;
+  const [encoded, sig] = token.split('.');
+  if (!encoded || !sig) return null;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(encoded).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as CookieEntitlementPayload;
+    if (new Date(parsed.validUntil).getTime() <= Date.now()) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function getActiveEntitlements(userId?: string | null): Promise<{
+  unlockedExams: string[];
+  hasAllAccess: boolean;
+  planLabel: string;
+  validUntil: string | null;
+}> {
+  const unlocked = new Set<string>();
+  let planLabel = '免費體驗版（每科 60 題）';
+  let validUntil: string | null = null;
+
+  // 1. Check Supabase user_entitlements if user is authenticated & Supabase is active
+  const admin = getSupabaseAdmin();
+  if (admin && userId) {
+    const { data } = await admin
+      .from('user_entitlements')
+      .select('scope_type, scope_exams, valid_until')
+      .eq('user_id', userId)
+      .gt('valid_until', new Date().toISOString())
+      .order('valid_until', { ascending: false });
+
+    if (data && data.length > 0) {
+      validUntil = data[0].valid_until;
+      for (const row of data) {
+        if (row.scope_type === 'all') {
+          HKSI_EXAMS.forEach(e => unlocked.add(e.id));
+          planLabel = 'HKSI 全站 8 科年費 Pro';
+        } else if (Array.isArray(row.scope_exams)) {
+          row.scope_exams.forEach((id: string) => unlocked.add(id));
+          planLabel = '已解鎖付費 Pass';
+        }
+      }
+    }
+  }
+
+  // 2. Also check signed HttpOnly redemption/demo cookie (supports FPS redemption & local demo)
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ENTITLEMENT_COOKIE)?.value;
+  const parsed = verifyEntitlementToken(token);
+  if (parsed) {
+    if (parsed.unlockedExams.includes('*')) {
+      HKSI_EXAMS.forEach(e => unlocked.add(e.id));
+    } else {
+      parsed.unlockedExams.forEach(id => unlocked.add(id));
+    }
+    planLabel = parsed.planLabel;
+    validUntil = parsed.validUntil;
+  }
+
+  const list = [...unlocked];
+  const hasAllAccess = HKSI_EXAMS.every(e => unlocked.has(e.id));
+  return { unlockedExams: list, hasAllAccess, planLabel, validUntil };
+}
+
+export async function isExamEntitled(examId: string, userId?: string | null): Promise<boolean> {
+  const ent = await getActiveEntitlements(userId);
+  return ent.hasAllAccess || ent.unlockedExams.includes(examId);
+}

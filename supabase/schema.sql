@@ -24,8 +24,11 @@ create table if not exists public.quiz_answers (
   question_id text not null,
   selected_answer text,
   correct_answer text not null,
-  is_correct boolean not null
+  is_correct boolean
 );
+
+-- Migration safety for existing databases where is_correct was previously NOT NULL
+alter table public.quiz_answers alter column is_correct drop not null;
 
 create table if not exists public.wrong_questions (
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -77,3 +80,19 @@ create policy "Users manage their marked questions"
   on public.marked_questions for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Performance indexes for high-concurrency queries
+create index if not exists idx_quiz_attempts_user_completed
+  on public.quiz_attempts (user_id, completed_at desc);
+
+create index if not exists idx_quiz_answers_attempt
+  on public.quiz_answers (attempt_id);
+
+create index if not exists idx_quiz_answers_user_question
+  on public.quiz_answers (user_id, question_id);
+
+create index if not exists idx_wrong_questions_user_time
+  on public.wrong_questions (user_id, last_wrong_at desc);
+
+create index if not exists idx_marked_questions_user_time
+  on public.marked_questions (user_id, marked_at desc);

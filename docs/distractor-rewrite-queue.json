@@ -1,0 +1,42 @@
+[
+  {
+    "file": "topic1-9-starter.json",
+    "id": "T3-003",
+    "topic": "Topic 3",
+    "correctKey": "C",
+    "correctLen": 47,
+    "avgDistractorLen": 39,
+    "lengthRatio": 1.21,
+    "isLongest": true
+  },
+  {
+    "file": "topic1-9-starter.json",
+    "id": "T2-001",
+    "topic": "Topic 2",
+    "correctKey": "C",
+    "correctLen": 44,
+    "avgDistractorLen": 40,
+    "lengthRatio": 1.1,
+    "isLongest": true
+  },
+  {
+    "file": "topic1-9-starter.json",
+    "id": "T6-001",
+    "topic": "Topic 6",
+    "correctKey": "B",
+    "correctLen": 47,
+    "avgDistractorLen": 42.7,
+    "lengthRatio": 1.1,
+    "isLongest": true
+  },
+  {
+    "file": "topic1-9-starter.json",
+    "id": "T5-003",
+    "topic": "Topic 5",
+    "correctKey": "A",
+    "correctLen": 47,
+    "avgDistractorLen": 44,
+    "lengthRatio": 1.07,
+    "isLongest": true
+  }
+]

@@ -44,3 +44,35 @@ node scripts/build-question-bank.mjs
 ```
 
 腳本會讀取 `database/*.json`，支援舊有陣列格式及帶有 `questions`、選項物件的新格式，檢查題目 ID、答案及 A-D 選項，然後更新 `hksi_paper5_quiz_supabase.html`。新增或修改題目後重新執行一次即可。
+
+## 題庫品質稽核與優化工具（Phase 1）
+
+- **題庫品質稽核**（輸出 `docs/question-bank-audit-report.md` 與 `docs/distractor-rewrite-queue.json`）：
+  ```text
+  node scripts/audit-question-bank.mjs
+  ```
+- **標準化與均衡 A/B/C/D 答案分布**：
+  ```text
+  node scripts/normalize-paper5-bank.mjs
+  ```
+- **批次重寫干擾項（消除最長選項洩題偏差，需設定 `GEMINI_API_KEY`）**：
+  ```text
+  $env:GEMINI_API_KEY="YOUR_KEY"; node scripts/rewrite-distractors.mjs --limit=20
+  ```
+
+## 商業級多考科平台（Phase 2：`web/`）
+
+`web/` 為針對 HKSI LE 8 大核心考卷（Paper 1 / 2 / 5 / 6 / 7 / 8 / 11 / 12）打造的 Next.js（App Router + TypeScript + Tailwind）商業化平台骨架，解決單頁 HTML 的盜題與收費限制：
+
+1. **伺服器端防盜題判卷**：`/api/quiz/start` 動態洗牌題序與選項，絕不下發正解與解析至前端；提交答案經由 `/api/quiz/answer` 在伺服器判題；非付費用戶僅能存取每科 60 題免費樣本。
+2. **1:1 仿真機考（CBE）**：依各科官方題數、時間與 70% 及格線計時模擬，交卷後自動產出各章節掌握度診斷。
+3. **個人身份收款就緒**：內建 Lemon Squeezy Webhook（`/api/webhooks/lemonsqueezy`）、Stripe Webhook（`/api/webhooks/stripe`）及香港 0% 手續費 FPS 轉數快 / B2B 兌換碼通道（`/api/billing/redeem`，本機測試碼：`FPS-DEMO-HKSI`）。
+4. **Supabase 商業 Migration 與多考科入庫**：
+   - 在 Supabase SQL Editor 執行 `supabase/migrations/20261225_001_multi_exam_commercial.sql`。
+   - 執行 `node scripts/seed-supabase.mjs --exam=hksi-p5 --dry-run` 檢查入庫資料，填入 `SUPABASE_URL` 與 `SUPABASE_SERVICE_ROLE_KEY` 後移除 `--dry-run` 即正式入庫。
+5. **本機啟動商業版平台**：
+   ```text
+   cd web
+   npm run dev
+   ```
+   完整系統 Review、10 萬用戶架構改造與推廣計劃請見 `docs/implementation_plan.md`。
