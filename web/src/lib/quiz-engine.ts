@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import * as OpenCC from 'opencc-js';
 import { getExamMeta, Lang } from './catalog';
 
@@ -302,6 +303,115 @@ function getSessionStore(): Map<string, ServerQuizSession> {
   return globalForQuiz.__quzSessions;
 }
 
+interface CompactSessionToken {
+  id: string;
+  e: string;
+  m: 'p' | 'x';
+  l: Lang;
+  en: boolean;
+  d: number | null;
+  s: string;
+  q: [string, string][];
+}
+
+function getSessionCipherKey(): Buffer {
+  const secret =
+    process.env.ENTITLEMENT_SIGNING_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    'quz-local-demo-signing-secret-change-in-production';
+  return crypto.createHash('sha256').update(`quz-session-v1:${secret}`).digest();
+}
+
+function encodeSessionToken(session: ServerQuizSession): string {
+  const compact: CompactSessionToken = {
+    id: session.sessionId,
+    e: session.examId,
+    m: session.mode === 'exam_sim' ? 'x' : 'p',
+    l: session.lang,
+    en: session.isEntitled,
+    d: session.durationMinutes,
+    s: session.startedAt,
+    q: session.items.map(item => [
+      item.questionId,
+      `${item.optionMap.A}${item.optionMap.B}${item.optionMap.C}${item.optionMap.D}`,
+    ]),
+  };
+  const deflated = zlib.deflateRawSync(Buffer.from(JSON.stringify(compact), 'utf8'));
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getSessionCipherKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(deflated), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1.${iv.toString('base64url')}.${tag.toString('base64url')}.${encrypted.toString('base64url')}`;
+}
+
+function resolveSession(sessionId: string): ServerQuizSession {
+  const cached = getSessionStore().get(sessionId);
+  if (cached) return cached;
+
+  if (!sessionId.startsWith('v1.')) {
+    throw new Error('Session not found or expired');
+  }
+
+  const parts = sessionId.split('.');
+  if (parts.length !== 4) {
+    throw new Error('Invalid session token');
+  }
+
+  try {
+    const iv = Buffer.from(parts[1], 'base64url');
+    const tag = Buffer.from(parts[2], 'base64url');
+    const encrypted = Buffer.from(parts[3], 'base64url');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getSessionCipherKey(), iv);
+    decipher.setAuthTag(tag);
+    const deflated = Buffer.concat([decipher.update(encrypted), decipher.final()]);
+    const compact = JSON.parse(zlib.inflateRawSync(deflated).toString('utf8')) as CompactSessionToken;
+
+    const bank = loadExamBank(compact.e);
+    const bankMap = new Map(bank.map(q => [q.id, q]));
+    const letters: ('A' | 'B' | 'C' | 'D')[] = ['A', 'B', 'C', 'D'];
+
+    const items: ServerSessionItem[] = compact.q.map(([questionId, order], position) => {
+      const q = bankMap.get(questionId);
+      const optionMap = {
+        A: (order[0] || 'A') as 'A' | 'B' | 'C' | 'D',
+        B: (order[1] || 'B') as 'A' | 'B' | 'C' | 'D',
+        C: (order[2] || 'C') as 'A' | 'B' | 'C' | 'D',
+        D: (order[3] || 'D') as 'A' | 'B' | 'C' | 'D',
+      };
+      const correctDisplayKey = letters.find(k => optionMap[k] === q?.answer) || 'A';
+      return {
+        position,
+        questionId,
+        topic: q?.topic || 'Topic 1',
+        subtopic: q?.subtopic || 'General',
+        difficulty: q?.difficulty || 'Level 2',
+        optionMap,
+        correctDisplayKey,
+        selectedDisplayKey: null,
+        isCorrect: null,
+        isFlagged: false,
+      };
+    });
+
+    const reconstructed: ServerQuizSession = {
+      sessionId,
+      examId: compact.e,
+      mode: compact.m === 'x' ? 'exam_sim' : 'practice',
+      lang: compact.l,
+      isEntitled: compact.en,
+      durationMinutes: compact.d,
+      startedAt: compact.s,
+      completedAt: null,
+      items,
+    };
+
+    getSessionStore().set(sessionId, reconstructed);
+    return reconstructed;
+  } catch {
+    throw new Error('Session not found or expired');
+  }
+}
+
 export function createQuizSession(params: {
   examId: string;
   mode: 'practice' | 'exam_sim';
@@ -390,12 +500,12 @@ export function createQuizSession(params: {
     });
   });
 
-  const sessionId = crypto.randomUUID();
+  const rawId = crypto.randomUUID();
   const startedAt = new Date().toISOString();
   const durationMinutes = params.mode === 'exam_sim' ? meta.examDurationMinutes : null;
 
-  getSessionStore().set(sessionId, {
-    sessionId,
+  const sessionObj: ServerQuizSession = {
+    sessionId: rawId,
     examId: params.examId,
     mode: params.mode,
     lang: params.lang,
@@ -404,7 +514,11 @@ export function createQuizSession(params: {
     startedAt,
     completedAt: null,
     items: serverItems,
-  });
+  };
+
+  const sessionId = encodeSessionToken(sessionObj);
+  sessionObj.sessionId = sessionId;
+  getSessionStore().set(sessionId, sessionObj);
 
   return {
     sessionId,
@@ -434,8 +548,7 @@ export function gradeSessionAnswer(params: {
   explanation?: string;
   reference?: string;
 } {
-  const session = getSessionStore().get(params.sessionId);
-  if (!session) throw new Error('Session not found or expired');
+  const session = resolveSession(params.sessionId);
 
   const item = session.items.find(i => i.questionId === params.questionId);
   if (!item) throw new Error('Question not in session');
@@ -465,9 +578,21 @@ export function gradeSessionAnswer(params: {
 export function finishQuizSession(params: {
   sessionId: string;
   lang?: Lang;
+  answers?: Record<string, string>;
 }) {
-  const session = getSessionStore().get(params.sessionId);
-  if (!session) throw new Error('Session not found or expired');
+  const session = resolveSession(params.sessionId);
+
+  // Merge client-submitted display choices so finish works cleanly across cold Serverless instances
+  if (params.answers && typeof params.answers === 'object') {
+    for (const item of session.items) {
+      const submitted = params.answers[item.questionId];
+      if (submitted && ['A', 'B', 'C', 'D'].includes(submitted.toUpperCase())) {
+        const key = submitted.toUpperCase() as 'A' | 'B' | 'C' | 'D';
+        item.selectedDisplayKey = key;
+        item.isCorrect = key === item.correctDisplayKey;
+      }
+    }
+  }
 
   const meta = getExamMeta(session.examId);
   const passScorePct = meta?.passScorePct ?? 70;

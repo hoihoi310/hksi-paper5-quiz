@@ -176,7 +176,7 @@ export default function ExamWorkspaceClient({
       const res = await fetch('/api/quiz/finish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId, lang }),
+        body: JSON.stringify({ sessionId, lang, answers: selectedMap }),
       });
       const data = await res.json();
       if (res.ok) {
