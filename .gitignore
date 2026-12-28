@@ -1,0 +1,34 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+web/.env
+web/.env.*
+!web/.env.example
+
+# Strictly Isolated Local Study Manuals & Copyrighted Reference Docs (NEVER COMMIT)
+sources/local_manuals/
+*.pdf
+*.docx
+*.doc
+*.epub
+*study_manual*
+*study_guide*
+*contract*
+*agreement*
+
+# Dependencies & Build Outputs
+node_modules/
+web/node_modules/
+web/.next/
+web/out/
+_site/
+*.tsbuildinfo
+next-env.d.ts
+
+# OS & Temp files
+.DS_Store
+Thumbs.db
+*.log
+.verify-*/
+database/hksi-p1/archive/

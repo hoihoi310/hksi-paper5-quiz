@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { gradeSessionAnswer } from '@/lib/quiz-engine';
+import { enforceApiRateLimit } from '@/lib/rate-limit';
 import { Lang } from '@/lib/catalog';
 
 export async function POST(req: NextRequest) {
+  // Sliding-window anti-scraping rate limit (max 120 answers / minute / IP)
+  const limited = enforceApiRateLimit(req, 'quiz-answer', 120, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const sessionId = String(body.sessionId || '');

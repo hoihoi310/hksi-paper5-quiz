@@ -11,17 +11,22 @@ interface CookieEntitlementPayload {
   validUntil: string;
 }
 
-function getSigningSecret(): string {
-  return (
-    process.env.ENTITLEMENT_SIGNING_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    'quz-local-demo-signing-secret-change-in-production'
-  );
+export function getServerSigningSecret(): string {
+  const configured = process.env.ENTITLEMENT_SIGNING_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (configured && configured.trim().length >= 16) {
+    return configured.trim();
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'CRITICAL: Missing ENTITLEMENT_SIGNING_SECRET (minimum 16 chars) in production environment.'
+    );
+  }
+  return 'quz-local-dev-only-signing-secret-do-not-use-in-prod';
 }
 
 export function signEntitlementPayload(payload: CookieEntitlementPayload): string {
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
-  const sig = crypto.createHmac('sha256', getSigningSecret()).update(encoded).digest('base64url');
+  const sig = crypto.createHmac('sha256', getServerSigningSecret()).update(encoded).digest('base64url');
   return `${encoded}.${sig}`;
 }
 
@@ -29,7 +34,7 @@ export function verifyEntitlementToken(token: string | undefined): CookieEntitle
   if (!token || !token.includes('.')) return null;
   const [encoded, sig] = token.split('.');
   if (!encoded || !sig) return null;
-  const expected = crypto.createHmac('sha256', getSigningSecret()).update(encoded).digest('base64url');
+  const expected = crypto.createHmac('sha256', getServerSigningSecret()).update(encoded).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
@@ -77,17 +82,21 @@ export async function getActiveEntitlements(userId?: string | null): Promise<{
   }
 
   // 2. Also check signed HttpOnly redemption/demo cookie (supports FPS redemption & local demo)
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ENTITLEMENT_COOKIE)?.value;
-  const parsed = verifyEntitlementToken(token);
-  if (parsed) {
-    if (parsed.unlockedExams.includes('*')) {
-      HKSI_EXAMS.forEach(e => unlocked.add(e.id));
-    } else {
-      parsed.unlockedExams.forEach(id => unlocked.add(id));
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(ENTITLEMENT_COOKIE)?.value;
+    const parsed = verifyEntitlementToken(token);
+    if (parsed) {
+      if (parsed.unlockedExams.includes('*')) {
+        HKSI_EXAMS.forEach(e => unlocked.add(e.id));
+      } else {
+        parsed.unlockedExams.forEach(id => unlocked.add(id));
+      }
+      planLabel = parsed.planLabel;
+      validUntil = parsed.validUntil;
     }
-    planLabel = parsed.planLabel;
-    validUntil = parsed.validUntil;
+  } catch {
+    // Outside Next.js request AsyncLocalStorage (e.g. direct route handler test harness)
   }
 
   const list = [...unlocked];

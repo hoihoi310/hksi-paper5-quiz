@@ -50,8 +50,8 @@ export const HKSI_EXAMS: ExamMeta[] = [
     examQuestionCount: 60,
     examDurationMinutes: 90,
     passScorePct: 70,
-    freeSampleLimit: 60,
-    badge: '必考核心',
+    freeSampleLimit: 30,
+    badge: 'v3.6 410 題＋2 套模考已上線',
   },
   {
     id: 'hksi-p2',
@@ -223,9 +223,9 @@ export const PRODUCT_SKUS: ProductSku[] = [
     includesAiTutor: false,
     passGuarantee: false,
     features: {
-      'zh-Hant': ['單科完整 1,000 題庫解鎖', '無限次 1:1 仿真機考（按官方時間）', '動態選項洗牌 + 錯題重做', '章節弱點診斷與法條出處'],
-      'zh-Hans': ['单科完整 1,000 题库解锁', '无限次 1:1 仿真机考（按官方时间）', '动态选项洗牌 + 错题重做', '章节弱点诊断与法条出处'],
-      en: ['Full 1,000-question bank for 1 paper', 'Unlimited 1:1 CBE timed mock exams', 'Dynamic option shuffling & mistake review', 'Topic weakness breakdown & legal refs'],
+      'zh-Hant': ['單科完整精編題庫＋隔離全真模擬卷', '1:1 仿真機考（刪去法／標記／倒數）', '一鍵自助開立公司抬頭 PDF 報銷收據', '章節弱點診斷與公開法條出處'],
+      'zh-Hans': ['单科完整精编题库＋隔离全真模拟卷', '1:1 仿真机考（删去法／标记／倒数）', '一键自助开立公司抬头 PDF 报销收据', '章节弱点诊断与公开法条出处'],
+      en: ['Full curated question bank & isolated mocks', '1:1 CBE UI (strikethrough, flag, timer)', '1-click company reimbursement PDF receipt', 'Topic weakness breakdown & ordinance refs'],
     },
   },
   {
@@ -245,13 +245,13 @@ export const PRODUCT_SKUS: ProductSku[] = [
     durationDays: 90,
     priceHkd: 298,
     originalPriceHkd: 368,
-    includesAiTutor: true,
+    includesAiTutor: false,
     passGuarantee: true,
     recommended: true,
     features: {
-      'zh-Hant': ['含 30 天衝刺全部功能（90 天有效期）', '未過憑成績單免費續期 90 天', '遺忘曲線 SRS 智慧推題', '繁 / 簡 / 英三語即時切換'],
-      'zh-Hans': ['含 30 天冲刺全部功能（90 天有效期）', '未过凭成绩单免费续期 90 天', '遗忘曲线 SRS 智能推题', '繁 / 简 / 英三语即时切换'],
-      en: ['All Sprint features for 90 days', 'Free 90-day extension if you fail', 'Spaced repetition (SRS) weak-point drill', 'Trilingual zh-Hant / zh-Hans / EN'],
+      'zh-Hant': ['含 30 天衝刺全部功能（90 天有效期）', '未過憑成績單免費續期 90 天', '一鍵自助開立公司抬頭 PDF 報銷收據', '繁 / 簡 / 英即時切換與雙語對照'],
+      'zh-Hans': ['含 30 天冲刺全部功能（90 天有效期）', '未过凭成绩单免费续期 90 天', '一键自助开立公司抬头 PDF 报销收据', '繁 / 简 / 英即时切换与双语对照'],
+      en: ['All Sprint features for 90 days', 'Free 90-day extension if you fail', '1-click company reimbursement PDF receipt', 'Instant zh-Hant / zh-Hans / EN toggle'],
     },
   },
   {
@@ -271,10 +271,10 @@ export const PRODUCT_SKUS: ProductSku[] = [
     durationDays: 90,
     priceHkd: 498,
     originalPriceHkd: 894,
-    includesAiTutor: true,
+    includesAiTutor: false,
     passGuarantee: true,
     features: {
-      'zh-Hant': ['任選一組 3 科完整題庫（省 44%）', '每科皆享 90 天未過免費續期', '跨科學習進度與通過率追蹤', '支援 Lemon Squeezy / 信用卡 / FPS 轉數快'],
+      'zh-Hant': ['任選一組 3 科完整題庫（省 44%）', '每科皆享 90 天未過免費續期', '一鍵自助開立公司抬頭 PDF 報銷收據', '支援信用卡 / Apple Pay / FPS 轉數快'],
       'zh-Hans': ['任选一组 3 科完整题库（省 44%）', '每科皆享 90 天未过免费续期', '跨科学习进度与通过率追踪', '支持 Lemon Squeezy / 信用卡 / FPS 转数快'],
       en: ['Any 3-paper SFC license track (44% off)', '90-day Pass Guarantee per paper', 'Cross-paper readiness dashboard', 'Card, Apple Pay & HK FPS supported'],
     },
@@ -296,7 +296,7 @@ export const PRODUCT_SKUS: ProductSku[] = [
     durationDays: 365,
     priceHkd: 788,
     originalPriceHkd: 1504,
-    includesAiTutor: true,
+    includesAiTutor: false,
     passGuarantee: true,
     features: {
       'zh-Hant': ['完整解鎖 HKSI 8 大核心考卷', '全年法規修訂題庫免費同步更新', '優先體驗未來 IIQE / 跨境新考科', '適合同時考多張 SFC 牌照 / 團隊主管'],

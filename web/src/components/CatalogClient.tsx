@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  FileText,
   KeyRound,
   Lock,
   LogIn,
@@ -110,7 +111,7 @@ export default function CatalogClient({
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skuCode, targetExamId: 'hksi-p5', provider }),
+        body: JSON.stringify({ skuCode, targetExamId: 'hksi-p1', provider }),
       });
       const data = await res.json();
       if (data.mode === 'redirect' && data.checkoutUrl) {
@@ -161,8 +162,16 @@ export default function CatalogClient({
               href="/guides"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <BookMarked className="h-3.5 w-3.5 text-indigo-600" />
+              <BookMarked className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
               免費考點百科
+            </Link>
+
+            <Link
+              href="/account"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <FileText className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+              報銷收據 / 考期
             </Link>
 
             <button
@@ -268,18 +277,18 @@ export default function CatalogClient({
 
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href={`/exams/hksi-p5?lang=${lang}`}
+              href={`/exams/hksi-p1?lang=${lang}`}
               className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/30 hover:bg-blue-500"
             >
-              <Sparkles className="h-4 w-4" />
-              立即免費試刷 Paper 5（1,000 題庫）
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              立即免費試刷 Paper 1（必考法規核心）
             </Link>
             <a
               href="#pricing"
               className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/15"
             >
-              <CreditCard className="h-4 w-4" />
-              查看單科 / 3 科套餐定價
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
+              查看單科通行證 / 公司報銷收據
             </a>
           </div>
         </div>
@@ -468,9 +477,22 @@ export default function CatalogClient({
             ))}
           </div>
 
-          <p className="mt-8 text-center text-xs text-slate-400">
-            免責聲明：本平台所有模擬試題均依據香港公開法例（SFO、《上市規則》、《收購守則》）及官方考試大綱原創編寫，與香港證券及投資學會（HKSI）或香港證監會（SFC）無任何官方隸屬關係。
-          </p>
+          <div className="mt-8 space-y-2 border-t border-slate-100 pt-6 text-center text-xs text-slate-500">
+            <p>
+              付款即表示你已閱讀並同意本平台之{' '}
+              <Link href="/legal/terms" className="font-semibold text-blue-600 hover:underline">
+                服務條款、7 天退款政策與責任上限免責聲明
+              </Link>{' '}
+              及{' '}
+              <Link href="/legal/privacy" className="font-semibold text-blue-600 hover:underline">
+                私隱政策與個人資料收集聲明（PICS）
+              </Link>
+              。付款後可於「報銷收據 / 考期」頁面自助填寫公司抬頭下載正式 PDF 收據。
+            </p>
+            <p className="text-slate-400">
+              非官方聲明：Quz Learning 為獨立考牌學習平台，所有模擬試題與解析均依據香港公開法例（SFO、CO、AMLO）及公開監管守則原創編寫，與香港證券及投資學會（HKSI）或香港證監會（SFC）無任何官方隸屬或認可關係，亦不構成正式法律或合規意見。
+            </p>
+          </div>
         </div>
       </section>
 

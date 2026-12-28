@@ -3,10 +3,59 @@
 :root {
   --bg: #f4f6fb;
   --ink: #0f172a;
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+html {
+  scroll-padding-top: 4.5rem;
 }
 
 body {
   background: var(--bg);
   color: var(--ink);
+  overflow-wrap: break-word;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang HK", sans-serif;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+:where(
+  button,
+  select,
+  textarea,
+  input:not([type="checkbox"], [type="radio"]),
+  [role="button"],
+  nav a,
+  label:has(input[type="checkbox"], input[type="radio"])
+) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+blockquote,
+li,
+.pretty-text {
+  text-wrap: pretty;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
 }

@@ -1,0 +1,364 @@
+/**
+ * Quz V1.5 Mandatory Hard Invariants Integration Test Suite (INV-01 to INV-06)
+ *
+ * RULE: AI Coding Agents are STRICTLY FORBIDDEN from weakening or deleting
+ *       any assertion in this file to make builds pass.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { NextRequest } from 'next/server';
+
+import {
+  createQuizSession,
+  gradeSessionAnswer,
+  finishQuizSession,
+  loadExamBank,
+  clearQuizBankCacheForTests,
+} from '../src/lib/quiz-engine';
+import {
+  getServerSigningSecret,
+  signEntitlementPayload,
+  verifyEntitlementToken,
+} from '../src/lib/entitlements';
+import {
+  createOrGetReceipt,
+  getReceiptForOwner,
+  updateReceiptTitleOnce,
+  clearReceiptsForTests,
+} from '../src/lib/receipts';
+import { clearKillSwitchForTests } from '../src/lib/kill-switch';
+import {
+  enforceApiRateLimit,
+  resetRateLimitStoreForTests,
+} from '../src/lib/rate-limit';
+
+import { POST as stripeWebhookPost } from '../src/app/api/webhooks/stripe/route';
+import { POST as lsWebhookPost } from '../src/app/api/webhooks/lemonsqueezy/route';
+import { POST as killSwitchPost } from '../src/app/api/admin/kill-switch/route';
+import { POST as aiExplainPost } from '../src/app/api/ai/explain/route';
+
+function cleanupLocalKillFile() {
+  const candidates = [
+    path.resolve(process.cwd(), '..', 'database', '_killed_questions.json'),
+    path.resolve(process.cwd(), 'database', '_killed_questions.json'),
+  ];
+  for (const f of candidates) {
+    if (fs.existsSync(f)) fs.unlinkSync(f);
+  }
+}
+
+test('INV-01: Zero Answer Leak Contract in quiz delivery and active CBE mock grading', () => {
+  clearKillSwitchForTests();
+  clearQuizBankCacheForTests();
+
+  const simSession = createQuizSession({
+    examId: 'hksi-p1',
+    mode: 'exam_sim',
+    count: 10,
+    lang: 'zh-Hant',
+    isEntitled: true,
+  });
+
+  assert.ok(simSession.questions.length > 0, 'Must issue Paper 1 questions');
+
+  const serialized = JSON.stringify(simSession.questions);
+  const forbiddenKeys = [
+    '"answer"',
+    '"correctDisplayKey"',
+    '"correct_key"',
+    '"is_true"',
+    '"explanation"',
+    '"explanationHant"',
+    '"explanationEn"',
+    '"optionMap"',
+    '"snapshot"',
+  ];
+
+  for (const forbidden of forbiddenKeys) {
+    assert.equal(
+      serialized.includes(forbidden),
+      false,
+      `INV-01 VIOLATION: Client quiz payload leaked forbidden field ${forbidden}`
+    );
+  }
+
+  // Active exam_sim grading must NEVER reveal answer or explanation before submission
+  const firstQ = simSession.questions[0];
+  assert.equal(
+    firstQ.options.map(o => o.value).join(''),
+    'ABCD',
+    'Shuffled display options must strictly preserve A/B/C/D keys'
+  );
+  const gradeRes = gradeSessionAnswer({
+    sessionId: simSession.sessionId,
+    questionId: firstQ.questionId,
+    selectedDisplayKey: 'A',
+  });
+
+  assert.equal(gradeRes.recorded, true);
+  assert.equal(gradeRes.reveal, false, 'INV-01 VIOLATION: Active CBE mock leaked answer mid-exam');
+  assert.equal(gradeRes.correctDisplayKey, undefined);
+  assert.equal(gradeRes.explanation, undefined);
+});
+
+test('INV-02: Strict Tenant/User Isolation (Anti-IDOR) & 1-Time Revision Lock on Brand Receipts', async () => {
+  clearReceiptsForTests();
+
+  const receipt = await createOrGetReceipt({
+    ownerId: 'user:alice-111',
+    orderRef: 'ord_alice_001',
+    companyTitle: 'Central Asset Management Ltd',
+    candidateName: 'Alice Wong',
+    itemDescription: 'HKSI Paper 1 90-Day Pass',
+    amountHkd: 298,
+  });
+
+  assert.equal(receipt.sellerName, 'Quz Learning');
+  assert.match(receipt.receiptNumber, /^INV-HK-\d{8}-\d+$/);
+
+  // User B attempting to read or modify User A's receipt MUST be blocked
+  assert.throws(
+    () => getReceiptForOwner(receipt.id, 'user:bob-222'),
+    /FORBIDDEN_RECEIPT_ACCESS/,
+    'INV-02 VIOLATION: User B read User A receipt'
+  );
+
+  assert.throws(
+    () =>
+      updateReceiptTitleOnce({
+        receiptId: receipt.id,
+        ownerId: 'user:bob-222',
+        companyTitle: 'Attacker Corp',
+        candidateName: 'Bob',
+      }),
+    /FORBIDDEN_RECEIPT_ACCESS/,
+    'INV-02 VIOLATION: User B modified User A receipt'
+  );
+
+  // Owner Alice can revise title ONCE, then 2nd edit is hard-locked
+  const revised = updateReceiptTitleOnce({
+    receiptId: receipt.id,
+    ownerId: 'user:alice-111',
+    companyTitle: 'Central Asset Management (HK) Limited',
+    candidateName: 'WONG Alice',
+  });
+  assert.equal(revised.editCount, 1);
+
+  assert.throws(
+    () =>
+      updateReceiptTitleOnce({
+        receiptId: receipt.id,
+        ownerId: 'user:alice-111',
+        companyTitle: 'Third Edit Attempt',
+        candidateName: 'WONG Alice',
+      }),
+    /RECEIPT_EDIT_LIMIT_REACHED/,
+    'Receipt must lock after 1 title revision'
+  );
+});
+
+test('INV-03: Payment Webhook Signature Verification (401) & Fail-Closed Production Secret', async () => {
+  const prevStripe = process.env.STRIPE_WEBHOOK_SECRET;
+  const prevLs = process.env.LEMONSQUEEZY_WEBHOOK_SECRET;
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_secret_1234567890';
+  process.env.LEMONSQUEEZY_WEBHOOK_SECRET = 'ls_test_secret_1234567890';
+
+  try {
+    const badStripeReq = new NextRequest('http://localhost:3000/api/webhooks/stripe', {
+      method: 'POST',
+      headers: { 'stripe-signature': 't=1700000000,v1=deadbeef' },
+      body: JSON.stringify({ type: 'checkout.session.completed' }),
+    });
+    const stripeRes = await stripeWebhookPost(badStripeReq);
+    assert.equal(stripeRes.status, 401, 'INV-03 VIOLATION: Invalid Stripe signature must return 401');
+
+    const badLsReq = new NextRequest('http://localhost:3000/api/webhooks/lemonsqueezy', {
+      method: 'POST',
+      headers: { 'x-signature': 'forged_sig' },
+      body: JSON.stringify({ meta: { event_name: 'order_created' } }),
+    });
+    const lsRes = await lsWebhookPost(badLsReq);
+    assert.equal(lsRes.status, 401, 'INV-03 VIOLATION: Invalid Lemon Squeezy signature must return 401');
+
+    // Forged entitlement cookie must be rejected
+    const validToken = signEntitlementPayload({
+      unlockedExams: ['hksi-p1'],
+      planLabel: 'Paid Pass',
+      validUntil: new Date(Date.now() + 86400_000).toISOString(),
+    });
+    const forgedToken = validToken.slice(0, -4) + 'XXXX';
+    assert.equal(verifyEntitlementToken(forgedToken), null, 'Forged entitlement token must return null');
+
+    // Production Fail-Closed secret check
+    const origEnv = process.env.NODE_ENV;
+    const origSign = process.env.ENTITLEMENT_SIGNING_SECRET;
+    const origSvc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
+    delete process.env.ENTITLEMENT_SIGNING_SECRET;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    try {
+      assert.throws(() => getServerSigningSecret(), /CRITICAL: Missing ENTITLEMENT_SIGNING_SECRET/);
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = origEnv;
+      if (origSign) process.env.ENTITLEMENT_SIGNING_SECRET = origSign;
+      if (origSvc) process.env.SUPABASE_SERVICE_ROLE_KEY = origSvc;
+    }
+  } finally {
+    process.env.STRIPE_WEBHOOK_SECRET = prevStripe;
+    process.env.LEMONSQUEEZY_WEBHOOK_SECRET = prevLs;
+  }
+});
+
+test('INV-04 & INV-05: 60s Emergency Kill-Switch + In-Progress Mock Snapshot Immutability', async () => {
+  cleanupLocalKillFile();
+  clearKillSwitchForTests();
+  clearQuizBankCacheForTests();
+
+  const prevAdminSecret = process.env.ADMIN_API_SECRET;
+  process.env.ADMIN_API_SECRET = 'super_secret_admin_key_v15';
+
+  try {
+    // 1. Start a mock exam BEFORE killing any question
+    const startedMock = createQuizSession({
+      examId: 'hksi-p1',
+      mode: 'exam_sim',
+      count: 20,
+      lang: 'zh-Hant',
+      isEntitled: true,
+    });
+    const targetQuestion = startedMock.questions[0];
+    assert.ok(targetQuestion, 'Mock exam must contain at least one question');
+
+    // 2. Unauthorized Kill-Switch call MUST fail with 401
+    const unauthKill = new NextRequest('http://localhost:3000/api/admin/kill-switch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': 'wrong_key' },
+      body: JSON.stringify({ questionId: targetQuestion.questionId }),
+    });
+    const unauthRes = await killSwitchPost(unauthKill);
+    assert.equal(unauthRes.status, 401);
+
+    // 3. Authorized Kill-Switch freezes `targetQuestion.questionId`
+    const authKill = new NextRequest('http://localhost:3000/api/admin/kill-switch', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-secret': 'super_secret_admin_key_v15',
+      },
+      body: JSON.stringify({
+        questionId: targetQuestion.questionId,
+        examId: 'hksi-p1',
+        reason: 'Unit test regulatory freeze',
+      }),
+    });
+    const killRes = await killSwitchPost(authKill);
+    assert.equal(killRes.status, 200);
+
+    // INV-04: New bank loads & new quiz sessions MUST immediately exclude the killed question
+    const activeBankAfterKill = loadExamBank('hksi-p1');
+    assert.equal(
+      activeBankAfterKill.some(q => q.id === targetQuestion.questionId),
+      false,
+      'INV-04 VIOLATION: Killed question still appeared in active bank'
+    );
+
+    const newPractice = createQuizSession({
+      examId: 'hksi-p1',
+      mode: 'practice',
+      count: 50,
+      lang: 'zh-Hant',
+      isEntitled: true,
+    });
+    assert.equal(
+      newPractice.questions.some(q => q.questionId === targetQuestion.questionId),
+      false,
+      'INV-04 VIOLATION: Killed question leaked into new session'
+    );
+
+    // INV-05: Clear server memory cache (simulating Serverless cold start) and finish the
+    // ALREADY-STARTED mock exam -> must reconstruct seamlessly from its immutable encrypted snapshot!
+    clearQuizBankCacheForTests();
+    const finished = finishQuizSession({
+      sessionId: startedMock.sessionId,
+      lang: 'zh-Hant',
+      answers: {}, // Leave unanswered so all items appear in reviews with snapshot stems/explanations
+    });
+
+    assert.equal(finished.totalQuestions, startedMock.questions.length);
+    const preservedReview = finished.reviews.find(r => r.questionId === targetQuestion.questionId);
+    assert.ok(preservedReview, 'INV-05 VIOLATION: In-progress mock lost killed question from snapshot');
+    assert.equal(
+      preservedReview.question,
+      targetQuestion.questionHant,
+      'INV-05 VIOLATION: Historical mock stem mutated after Kill-Switch'
+    );
+    assert.ok(preservedReview.explanation.length > 0, 'INV-05 VIOLATION: Snapshot explanation missing');
+  } finally {
+    process.env.ADMIN_API_SECRET = prevAdminSecret;
+    cleanupLocalKillFile();
+    clearKillSwitchForTests();
+    clearQuizBankCacheForTests();
+  }
+});
+
+test('INV-06: Sliding-Window Rate Limiting (429) & Zero Runtime LLM Token Drain', async () => {
+  resetRateLimitStoreForTests();
+
+  // 1. Sliding-window rate limit must block burst request #6 when limit is 5
+  for (let i = 1; i <= 5; i++) {
+    const req = new NextRequest('http://localhost:3000/api/billing/redeem', {
+      method: 'POST',
+      headers: { 'x-forwarded-for': '203.0.113.88' },
+    });
+    const blocked = enforceApiRateLimit(req, 'test-burst', 5, 60_000);
+    assert.equal(blocked, null, `Request #${i} should be allowed`);
+  }
+
+  const sixthReq = new NextRequest('http://localhost:3000/api/billing/redeem', {
+    method: 'POST',
+    headers: { 'x-forwarded-for': '203.0.113.88' },
+  });
+  const blockedRes = enforceApiRateLimit(sixthReq, 'test-burst', 5, 60_000);
+  assert.ok(blockedRes, 'INV-06 VIOLATION: Burst exceeding window limit was not blocked');
+  assert.equal(blockedRes.status, 429);
+  assert.ok(Number(blockedRes.headers.get('Retry-After')) >= 1);
+
+  // 2. Calling `/api/ai/explain` with GEMINI_API_KEY set while ENABLE_LIVE_AI_TUTOR is unset
+  // MUST make ZERO outbound fetch calls (zero runtime token burn!)
+  const origKey = process.env.GEMINI_API_KEY;
+  const origFlag = process.env.ENABLE_LIVE_AI_TUTOR;
+  const origFetch = globalThis.fetch;
+  let externalFetchCalls = 0;
+
+  process.env.GEMINI_API_KEY = 'AIza_SHOULD_NEVER_BE_CALLED_AT_RUNTIME';
+  delete process.env.ENABLE_LIVE_AI_TUTOR;
+  globalThis.fetch = (async () => {
+    externalFetchCalls += 1;
+    throw new Error('INV-06 VIOLATION: Outbound LLM fetch executed when ENABLE_LIVE_AI_TUTOR is disabled');
+  }) as typeof fetch;
+
+  try {
+    const firstQ = loadExamBank('hksi-p1')[0];
+    const explainReq = new NextRequest('http://localhost:3000/api/ai/explain', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.12' },
+      body: JSON.stringify({ examId: 'hksi-p1', questionId: firstQ.id, lang: 'zh-Hant' }),
+    });
+
+    const explainRes = await aiExplainPost(explainReq);
+    assert.equal(explainRes.status, 200);
+    const data = await explainRes.json();
+    assert.equal(data.source, 'precompiled_verified');
+    assert.equal(externalFetchCalls, 0, 'INV-06 VIOLATION: External LLM API was called');
+    assert.ok(data.reply.includes('核心法理'), 'Must return structured statutory breakdown');
+  } finally {
+    globalThis.fetch = origFetch;
+    if (origKey) process.env.GEMINI_API_KEY = origKey;
+    else delete process.env.GEMINI_API_KEY;
+    if (origFlag) process.env.ENABLE_LIVE_AI_TUTOR = origFlag;
+    resetRateLimitStoreForTests();
+  }
+});

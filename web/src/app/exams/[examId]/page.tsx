@@ -28,6 +28,7 @@ export default async function ExamPage({
       initialLang={lang}
       totalQuestions={summary.totalQuestions}
       freeQuestions={summary.freeQuestions}
+      mockPools={summary.mockPools}
       topics={summary.topics}
       difficulties={summary.difficulties}
       initialEntitled={entitled}

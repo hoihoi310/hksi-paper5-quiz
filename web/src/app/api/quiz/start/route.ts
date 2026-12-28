@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createQuizSession } from '@/lib/quiz-engine';
 import { isExamEntitled } from '@/lib/entitlements';
+import { enforceApiRateLimit } from '@/lib/rate-limit';
 import { Lang } from '@/lib/catalog';
 
 export async function POST(req: NextRequest) {
+  // Sliding-window anti-scraping rate limit (max 30 session starts / minute / IP)
+  const limited = enforceApiRateLimit(req, 'quiz-start', 30, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
-    const examId = String(body.examId || 'hksi-p5');
+    const examId = String(body.examId || 'hksi-p1');
     const mode = body.mode === 'exam_sim' ? 'exam_sim' : 'practice';
+    const mockPool = body.mockPool ? String(body.mockPool) : undefined;
+    const onlyQuestionIds = Array.isArray(body.onlyQuestionIds)
+      ? body.onlyQuestionIds.map((x: unknown) => String(x)).slice(0, 200)
+      : undefined;
     const count = Number(body.count || 20);
     const topic = body.topic ? String(body.topic) : 'all';
     const difficulty = body.difficulty ? String(body.difficulty) : 'all';
@@ -17,6 +26,8 @@ export async function POST(req: NextRequest) {
     const payload = createQuizSession({
       examId,
       mode,
+      mockPool,
+      onlyQuestionIds,
       count,
       topic,
       difficulty,

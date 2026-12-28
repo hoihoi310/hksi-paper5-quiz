@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:invariants": "node --import ./tests/register-alias.mjs --experimental-strip-types --test tests/invariants.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

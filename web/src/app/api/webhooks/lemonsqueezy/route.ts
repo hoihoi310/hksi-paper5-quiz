@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const custom = event?.meta?.custom_data || {};
   const userId = custom.user_id as string | undefined;
   const skuCode = String(custom.sku_code || 'single-90d');
-  const targetExamId = String(custom.target_exam_id || 'hksi-p5');
+  const targetExamId = String(custom.target_exam_id || 'hksi-p1');
   const orderId = String(event?.data?.id || '');
   const totalCents = Number(event?.data?.attributes?.total || 0);
   const currency = String(event?.data?.attributes?.currency || 'HKD');
@@ -74,12 +74,28 @@ export async function POST(req: NextRequest) {
         ? sku.scopeExams
         : [targetExamId];
 
+  // Idempotent entitlement grant keyed by source_order_id (INV-03: webhook replay must not duplicate)
+  const { data: existingEnt } = await admin
+    .from('user_entitlements')
+    .select('id, valid_until')
+    .eq('source_order_id', orderRow.id)
+    .maybeSingle();
+
+  if (existingEnt) {
+    return NextResponse.json({
+      received: true,
+      idempotentReplay: true,
+      granted: scopeExams,
+      validUntil: existingEnt.valid_until,
+    });
+  }
+
   const validUntil = new Date(Date.now() + sku.durationDays * 86400_000).toISOString();
   await admin.from('user_entitlements').insert({
     user_id: userId,
     scope_type: sku.scopeType,
     scope_exams: scopeExams,
-    includes_ai_tutor: sku.includesAiTutor,
+    includes_ai_tutor: false,
     pass_guarantee: sku.passGuarantee,
     valid_until: validUntil,
     source_order_id: orderRow.id,
