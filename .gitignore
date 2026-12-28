@@ -32,3 +32,6 @@ Thumbs.db
 *.log
 .verify-*/
 database/hksi-p1/archive/
+
+# Impeccable local overrides (keep config.json, PRODUCT.md, DESIGN.md, surfaces/ tracked)
+.impeccable/config.local.json
