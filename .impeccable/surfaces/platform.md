@@ -1,0 +1,16 @@
+# Surface Brief — Quz HKSI Pro Platform Redesign
+
+- **Scope:** Full `web/` application — `/` (`CatalogClient`), `/exams/[examId]` (`ExamWorkspaceClient`), `/account`, `/guides`, `/guides/[slug]`, `/legal/terms`, `/legal/privacy`, and `AuthModal`.
+- **Mode:** Operate (primary across platform; `/` blends direct catalog access with conversion without marketing fluff; `/guides` and `/legal` follow Read typography rules).
+- **Audience:** Individual Hong Kong financial practitioners (SFC Types 1/4, 6, 9 candidates & ROs) studying on desktop after work and on mobile during MTR commutes in `zh-Hant`, `zh-Hans`, or `en`.
+- **Job:** Jump straight into live Paper 1 / Paper 5 practice or 1:1 CBE mock exams, diagnose chapter weaknesses, review mistakes, purchase fixed-term passes (Card / FPS / Redeem), and generate employer-reimbursable PDF receipts.
+- **Constraints:** Preserve all functional behavior, server-side grading (INV-01), SKU pricing/gating, trilingual switching (`zh-Hant`/`zh-Hans`/`en`), PDPO/TDO compliance copy, and `.\scripts\verify.ps1` invariants. Avoid gamification, buried live exam access, dense un-scannable regulatory walls on mobile, and kickers/eyebrows above headings.
+
+## Direction contract
+
+- **THESIS:** Quz HKSI Pro owns the register of an authoritative Hong Kong statutory loose-leaf study ledger—calm, glare-free, and engineered for 90-minute evening and MTR study sprints—refusing generic slate-and-electric-blue SaaS templates and gamified edtech cheerfulness.
+- **OWN-WORLD:** Committed deep Victoria Pine shell (`#0E3A2F`) paired with matte statutory rag-paper ground (`#F6F4EE`), crisp warm-white paper sheets (`#FFFDF9`), hairline divider rules (`#DAD5C9`), charcoal ink (`#151A18`), disciplined Seal Amber (`#B45309`) strictly for review flags and active cautions, Jade (`#116149`) for verified mastery, and Burgundy (`#991B1B`) for errors; CJK-first workhorse sans (`Noto Sans TC` + `Source Sans 3`) with tabular monospace (`JetBrains Mono`) strictly for timers, Cap. references, question IDs, and HKD figures.
+- **STORY:** Practitioners recognize primary-source Hong Kong regulatory rigor immediately, enter Paper 1 or Paper 5 free practice in one click from the first viewport, operate a distraction-free 1:1 CBE runner with clear review states, and purchase or expense fixed-term passes with institutional confidence.
+- **FIRST VIEWPORT:** Compact Victoria Pine top bar with brand mark, live plan badge, concise utility links, and trilingual switcher; directly below, a focused matte-paper operational header paired with an immediate side-by-side Live Paper 1 & Paper 5 launch ledger (no tall marketing hero burying the catalog) and track filters above the fold.
+- **FORM:** Central Statute Ledger (中環法例彙編), position 1 of 4, `seed: none (unavailable)`. Signature move: Statutory Margin Rail & Compact 60-Question CBE Matrix Navigator — aligned tabular metadata rails (Paper code, 70% pass benchmark, Cap./SFC reference tags) and a crisp numbered CBE grid that doubles as a one-tap MTR navigator.
+- **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"

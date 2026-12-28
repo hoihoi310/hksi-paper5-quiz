@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowRight,
   Award,
   BookMarked,
   BookOpen,
@@ -17,14 +18,16 @@ import {
   Lock,
   LogIn,
   LogOut,
+  Menu,
   ShieldCheck,
-  Sparkles,
   Unlock,
   X,
 } from 'lucide-react';
 import { ExamMeta, Lang, ProductSku } from '@/lib/catalog';
+import { getStoredLang, syncDocumentLang, UI_COPY } from '@/lib/i18n';
 import { getSupabaseBrowser } from '@/lib/supabase-browser';
 import AuthModal from './AuthModal';
+import ThemeSwitcher from './ThemeSwitcher';
 
 interface FpsCheckoutInfo {
   skuCode: string;
@@ -68,8 +71,46 @@ export default function CatalogClient({
 
   // Auth modal state
   const [authOpen, setAuthOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+
+  const liveExams = useMemo(() => exams.filter(e => e.totalQuestions > 0), [exams]);
+  const upcomingExams = useMemo(() => exams.filter(e => e.totalQuestions === 0), [exams]);
+  const liveExamIds = useMemo(() => new Set(liveExams.map(e => e.meta.id)), [liveExams]);
+
+  // Redeem / Checkout modal state
+  const [redeemOpen, setRedeemOpen] = useState(false);
+  const [redeemCode, setRedeemCode] = useState('');
+  const [redeemMsg, setRedeemMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [fpsInfo, setFpsInfo] = useState<FpsCheckoutInfo | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [selectedTargetExam, setSelectedTargetExam] = useState<string>(
+    liveExams[0]?.meta.id || 'hksi-p1'
+  );
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const copy = UI_COPY[lang];
+  const t = copy.catalog;
+
+  useEffect(() => {
+    const stored = getStoredLang('zh-Hant');
+    if (stored !== 'zh-Hant') setLang(stored);
+  }, []);
+
+  useEffect(() => {
+    syncDocumentLang(lang);
+  }, [lang]);
+
+  useEffect(() => {
+    if (!redeemOpen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !busy) setRedeemOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [redeemOpen, busy]);
 
   useEffect(() => {
     const sb = getSupabaseBrowser();
@@ -85,7 +126,7 @@ export default function CatalogClient({
         const res = await fetch('/api/entitlements', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
-        setPlanLabel(data.planLabel || '免費體驗版');
+        setPlanLabel(data.planLabel || UI_COPY[getStoredLang('zh-Hant')].common.freePlan);
         setHasAllAccess(Boolean(data.hasAllAccess));
         setUnlockedIds(new Set<string>(data.unlockedExams || []));
         router.refresh();
@@ -108,18 +149,20 @@ export default function CatalogClient({
     setUserId(null);
   }
 
-  // Redeem / Checkout modal state
-  const [redeemOpen, setRedeemOpen] = useState(false);
-  const [redeemCode, setRedeemCode] = useState('');
-  const [redeemMsg, setRedeemMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const [fpsInfo, setFpsInfo] = useState<FpsCheckoutInfo | null>(null);
-  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
-  const [selectedTargetExam, setSelectedTargetExam] = useState<string>('hksi-p1');
-  const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const visibleLiveExams =
+    track === 'all' ? liveExams : liveExams.filter(e => e.meta.licenseTracks.includes(track));
+  const visibleUpcomingExams =
+    track === 'all' ? upcomingExams : upcomingExams.filter(e => e.meta.licenseTracks.includes(track));
 
-  const visibleExams =
-    track === 'all' ? exams : exams.filter(e => e.meta.licenseTracks.includes(track));
+  const displayPlanLabel =
+    !hasAllAccess && unlockedIds.size === 0 && (planLabel === '免費體驗版' || planLabel === 'Free Trial')
+      ? copy.common.freePlan
+      : planLabel;
+
+  function isSkuFulfillable(sku: ProductSku): boolean {
+    if (sku.scopeType === 'exam') return liveExams.length > 0;
+    return sku.scopeExams.length > 0 && sku.scopeExams.every(id => liveExamIds.has(id));
+  }
 
   function copyText(label: string, value: string) {
     navigator.clipboard?.writeText(value).then(() => {
@@ -140,13 +183,13 @@ export default function CatalogClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        setRedeemMsg({ type: 'err', text: data.error || '兌換失敗' });
+        setRedeemMsg({ type: 'err', text: data.error || t.redeemFailed });
       } else {
         setPlanLabel(data.planLabel);
         const nextUnlocked = new Set<string>(data.unlockedExams || []);
         setUnlockedIds(nextUnlocked);
         if (nextUnlocked.size >= exams.length) setHasAllAccess(true);
-        setRedeemMsg({ type: 'ok', text: `已成功解鎖：${data.planLabel}！所有頁面權益已同步更新。` });
+        setRedeemMsg({ type: 'ok', text: t.redeemSuccess(data.planLabel) });
         setRedeemCode('');
         try {
           localStorage.setItem('quz_entitlement_sync', String(Date.now()));
@@ -155,6 +198,8 @@ export default function CatalogClient({
         }
         router.refresh();
       }
+    } catch {
+      setRedeemMsg({ type: 'err', text: copy.common.networkError });
     } finally {
       setBusy(false);
     }
@@ -190,252 +235,409 @@ export default function CatalogClient({
         setRedeemOpen(true);
       } else {
         setFpsInfo(null);
-        setCheckoutNotice(data.message || data.error || '請改用 FPS 轉數快通道開通。');
+        setCheckoutNotice(data.message || data.error || t.checkoutFallbackNotice);
         setRedeemOpen(true);
       }
+    } catch {
+      setFpsInfo(null);
+      setCheckoutNotice(copy.common.networkError);
+      setRedeemOpen(true);
     } finally {
       setBusy(false);
     }
   }
 
+  const selectedExamMeta = liveExams.find(e => e.meta.id === selectedTargetExam)?.meta || liveExams[0]?.meta;
+  const hasPaidEntitlement = hasAllAccess || unlockedIds.size > 0;
+
   return (
-    <div className="min-h-screen">
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white font-bold">
+    <div className="min-h-screen bg-ground text-ink">
+      {/* Committed Victoria Pine Top Shell */}
+      <header className="sticky top-0 z-30 border-b border-shell-muted bg-shell text-on-shell">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface font-mono text-sm font-bold text-shell">
               Q
             </div>
-            <div>
-              <div className="text-base font-bold text-slate-900">Quz HKSI Pro</div>
-              <div className="text-xs text-slate-500">SFC 持牌考科 1:1 仿真刷題平台</div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold tracking-tight text-on-shell sm:text-base">
+                Quz HKSI Pro
+              </div>
+              <div className="hidden truncate text-[11px] text-on-shell-muted sm:block">
+                {t.subtitle}
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          {/* Desktop Navigation */}
+          <nav aria-label="Primary" className="hidden items-center gap-1.5 md:flex">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-                hasAllAccess || unlockedIds.size > 0
-                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                  : 'bg-slate-100 text-slate-600'
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
+                hasPaidEntitlement
+                  ? 'border border-jade-border/40 bg-jade text-on-shell'
+                  : 'border border-on-shell/15 bg-shell-muted text-on-shell-muted'
               }`}
             >
-              {hasAllAccess || unlockedIds.size > 0 ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-              {planLabel}
+              {hasPaidEntitlement ? (
+                <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {displayPlanLabel}
             </span>
 
             <Link
               href="/guides"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-on-shell/90 transition-colors hover:bg-shell-muted hover:text-on-shell"
             >
-              <BookMarked className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
-              免費考點百科
+              <BookMarked className="h-3.5 w-3.5 text-on-shell-muted" aria-hidden="true" />
+              {t.navGuides}
             </Link>
 
             <Link
               href="/account"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-on-shell/90 transition-colors hover:bg-shell-muted hover:text-on-shell"
             >
-              <FileText className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
-              報銷收據 / 考期
+              <FileText className="h-3.5 w-3.5 text-on-shell-muted" aria-hidden="true" />
+              {t.navAccount}
             </Link>
 
             <button
+              type="button"
               onClick={() => setRedeemOpen(v => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-on-shell/90 transition-colors hover:bg-shell-muted hover:text-on-shell"
             >
-              <KeyRound className="h-3.5 w-3.5 text-blue-600" />
-              FPS / 兌換碼解鎖
+              <KeyRound className="h-3.5 w-3.5 text-on-shell-muted" aria-hidden="true" />
+              {t.navRedeem}
             </button>
+
+            <span className="mx-1 h-4 w-px bg-on-shell/15" aria-hidden="true" />
 
             {userEmail ? (
               <button
+                type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-md border border-on-shell/20 bg-shell-muted px-2.5 py-1.5 text-xs font-semibold text-on-shell transition-colors hover:bg-shell-deep"
                 title={userEmail}
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 {userEmail.split('@')[0]}
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => setAuthOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-600"
+                className="inline-flex items-center gap-1.5 rounded-md bg-surface px-3 py-1.5 text-xs font-semibold text-shell transition-colors hover:bg-subtle"
               >
-                <LogIn className="h-3.5 w-3.5" />
-                登入同步
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.signInSync}
               </button>
             )}
+
+            <ThemeSwitcher lang={lang} />
 
             <select
               value={lang}
               onChange={e => setLang(e.target.value as Lang)}
-              aria-label="顯示語言"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
+              aria-label={copy.common.langLabel}
+              className="rounded-md border border-on-shell/20 bg-shell-deep px-2.5 py-1.5 text-xs font-medium text-on-shell"
             >
               <option value="zh-Hant">繁體中文</option>
               <option value="zh-Hans">简体中文</option>
               <option value="en">English</option>
             </select>
+          </nav>
+
+          {/* Mobile Compact Controls */}
+          <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+            <ThemeSwitcher lang={lang} compact />
+
+            <select
+              value={lang}
+              onChange={e => setLang(e.target.value as Lang)}
+              aria-label={copy.common.langLabel}
+              className="rounded-md border border-on-shell/20 bg-shell-deep px-2 py-1.5 text-xs font-medium text-on-shell"
+            >
+              <option value="zh-Hant">繁中</option>
+              <option value="zh-Hans">简中</option>
+              <option value="en">EN</option>
+            </select>
+
+            <button
+              type="button"
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? t.menuCloseAria : t.menuOpenAria}
+              onClick={() => setMobileMenuOpen(v => !v)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-on-shell/20 bg-shell-muted text-on-shell transition-colors hover:bg-shell-deep"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Collapsible Drawer */}
+        {mobileMenuOpen && (
+          <nav
+            aria-label="Mobile navigation"
+            className="border-t border-shell-muted bg-shell-deep px-4 py-3 md:hidden"
+          >
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between pb-1">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
+                    hasPaidEntitlement
+                      ? 'bg-jade text-on-shell'
+                      : 'border border-on-shell/15 bg-shell-muted text-on-shell-muted'
+                  }`}
+                >
+                  {hasPaidEntitlement ? (
+                    <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  {displayPlanLabel}
+                </span>
+              </div>
+
+              <Link
+                href="/guides"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg border border-on-shell/10 bg-shell-muted/60 px-3.5 py-2.5 text-sm font-medium text-on-shell hover:bg-shell-muted"
+              >
+                <BookMarked className="h-4 w-4 text-on-shell-muted" aria-hidden="true" />
+                {t.navGuides}
+              </Link>
+
+              <Link
+                href="/account"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg border border-on-shell/10 bg-shell-muted/60 px-3.5 py-2.5 text-sm font-medium text-on-shell hover:bg-shell-muted"
+              >
+                <FileText className="h-4 w-4 text-on-shell-muted" aria-hidden="true" />
+                {t.navAccount}
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setRedeemOpen(true);
+                }}
+                className="flex w-full items-center gap-2.5 rounded-lg border border-on-shell/10 bg-shell-muted/60 px-3.5 py-2.5 text-left text-sm font-medium text-on-shell hover:bg-shell-muted"
+              >
+                <KeyRound className="h-4 w-4 text-on-shell-muted" aria-hidden="true" />
+                {t.navRedeem}
+              </button>
+
+              {userEmail ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    void handleSignOut();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg border border-on-shell/20 bg-shell px-3.5 py-2.5 text-left text-sm font-medium text-on-shell hover:bg-shell-muted"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  {userEmail}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setAuthOpen(true);
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-surface px-3.5 py-2.5 text-sm font-semibold text-shell hover:bg-subtle"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  {t.signInSync}
+                </button>
+              )}
+            </div>
+          </nav>
+        )}
       </header>
 
       {/* Centered FPS Payment & Redemption Modal */}
       {redeemOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-shell-deep/55 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fps-modal-title"
           onClick={e => {
-            if (e.target === e.currentTarget) setRedeemOpen(false);
+            if (e.target === e.currentTarget && !busy) setRedeemOpen(false);
           }}
         >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
+          <div className="ledger-modal w-full max-w-lg rounded-xl p-6">
+            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3.5">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {fpsInfo ? `FPS 轉數快開通 · ${fpsInfo.planName}` : '輸入 FPS / B2B 兌換碼解鎖'}
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  0% 手續費香港 FPS 轉數快通道，完成核銷即時全站同步開通權益並支援開立公司報銷收據。
-                </p>
+                <h2 id="fps-modal-title" className="text-base font-bold text-ink">
+                  {fpsInfo ? t.fpsModalTitlePlan(fpsInfo.planName) : t.fpsModalTitleRedeem}
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-muted">{t.fpsModalDesc}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setRedeemOpen(false)}
-                aria-label="關閉視窗"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label={copy.common.close}
+                className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
             {checkoutNotice && (
-              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+              <div
+                role="alert"
+                className="mt-4 rounded-lg border border-seal-border bg-seal-bg p-3 text-xs leading-relaxed text-seal"
+              >
                 {checkoutNotice}
               </div>
             )}
 
             {fpsInfo && (
-              <div className="mt-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs">
-                {(fpsInfo.skuCode === 'single-30d' || fpsInfo.skuCode === 'single-90d') && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-slate-700">選擇開通考科</span>
+              <div className="mt-4 space-y-3 rounded-lg border border-pine-border bg-pine-tint/55 p-4 text-xs">
+                {(fpsInfo.skuCode === 'single-30d' || fpsInfo.skuCode === 'single-90d') && liveExams.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="fps-exam-select" className="font-semibold text-ink-secondary">
+                      {t.fpsTargetExam}
+                    </label>
                     <select
+                      id="fps-exam-select"
                       value={selectedTargetExam}
                       onChange={e => {
                         const nextExam = e.target.value;
                         setSelectedTargetExam(nextExam);
                         void handleCheckout(fpsInfo.skuCode, 'fps', nextExam);
                       }}
-                      className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+                      className="rounded-md border border-pine-border bg-surface px-2.5 py-1 text-xs font-semibold text-ink"
                     >
-                      <option value="hksi-p1">HKSI Paper 1（410 題 v3.6）</option>
-                      <option value="hksi-p5">HKSI Paper 5（1,000 題）</option>
+                      {liveExams.map(ex => (
+                        <option key={ex.meta.id} value={ex.meta.id}>
+                          {t.selectExamOption(ex.meta.code, ex.totalQuestions)}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between border-b border-blue-100 pb-2">
-                  <span className="text-slate-600">應付金額（一次性，無續費）</span>
-                  <span className="text-base font-extrabold text-blue-700">HK${fpsInfo.amountHkd}</span>
+                <div className="flex items-center justify-between border-b border-pine-border/60 pb-2">
+                  <span className="text-ink-secondary">{t.fpsAmountLabel}</span>
+                  <span className="font-mono text-base font-bold tabular-nums text-pine">
+                    HK${fpsInfo.amountHkd}
+                  </span>
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-600">FPS 轉數快識別碼（{fpsInfo.receiverName}）</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-ink-secondary">{t.fpsIdLabel(fpsInfo.receiverName)}</span>
                     {fpsInfo.fpsId ? (
                       <button
                         type="button"
                         onClick={() => copyText('fpsId', fpsInfo.fpsId!)}
-                        className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 font-mono font-bold text-slate-900 ring-1 ring-slate-200 hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-surface px-2.5 py-1 font-mono font-semibold text-ink hover:bg-subtle"
                       >
                         {fpsInfo.fpsId}
-                        <Copy className="h-3 w-3 text-blue-600" />
-                        {copiedField === 'fpsId' && <span className="text-[10px] text-emerald-600">已複製</span>}
+                        <Copy className="h-3 w-3 text-pine" aria-hidden="true" />
+                        {copiedField === 'fpsId' && (
+                          <span className="text-[10px] text-jade">{t.copied}</span>
+                        )}
                       </button>
                     ) : (
-                      <span className="font-semibold text-amber-700">請聯絡客服取得最新 FPS 收款碼</span>
+                      <span className="font-semibold text-seal">{t.fpsIdFallback}</span>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-600">轉帳備註（Reference）</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-ink-secondary">{t.fpsRefLabel}</span>
                     <button
                       type="button"
                       onClick={() => copyText('ref', fpsInfo.referenceNote)}
-                      className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 font-mono font-bold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-pine-border bg-surface px-2.5 py-1 font-mono font-semibold text-pine hover:bg-pine-tint/50"
                     >
                       {fpsInfo.referenceNote}
-                      <Copy className="h-3 w-3" />
-                      {copiedField === 'ref' && <span className="text-[10px] text-emerald-600">已複製</span>}
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      {copiedField === 'ref' && (
+                        <span className="text-[10px] text-jade">{t.copied}</span>
+                      )}
                     </button>
                   </div>
                 </div>
 
                 {fpsInfo.whatsappUrl && (
                   <a
-                    href={`${fpsInfo.whatsappUrl}?text=${encodeURIComponent(`你好，我已完成 FPS 轉帳 HK$${fpsInfo.amountHkd}（備註：${fpsInfo.referenceNote}），請發送兌換碼。`)}`}
+                    href={`${fpsInfo.whatsappUrl}?text=${encodeURIComponent(
+                      t.fpsWhatsappMsg(fpsInfo.amountHkd, fpsInfo.referenceNote)
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-jade px-3 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    透過 WhatsApp 傳送轉帳截圖領取兌換碼
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.fpsWhatsappCta}
                   </a>
                 )}
 
                 {fpsInfo.demoCodeHint && (
-                  <div className="rounded-lg bg-white/80 p-2 text-[11px] text-slate-600">
+                  <div className="rounded-md bg-surface/90 p-2 text-[11px] text-ink-muted">
                     {fpsInfo.demoCodeHint}
                   </div>
                 )}
               </div>
             )}
 
-            <form onSubmit={handleRedeem} className="mt-4 space-y-2.5">
-              <label className="block text-xs font-semibold text-slate-700">
-                已有兌換碼？輸入並立即開通：
+            <form onSubmit={handleRedeem} className="mt-4 space-y-2">
+              <label htmlFor="redeem-code-input" className="block text-xs font-semibold text-ink-secondary">
+                {t.redeemInputLabel}
               </label>
               <div className="flex gap-2">
                 <input
+                  id="redeem-code-input"
                   value={redeemCode}
                   onChange={e => setRedeemCode(e.target.value)}
-                  placeholder="例如：QUZ-XXXX-XXXX"
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase tracking-wider focus:border-blue-500 focus:outline-none"
+                  placeholder={t.redeemInputPlaceholder}
+                  className="flex-1 rounded-lg border border-rule bg-surface px-3.5 py-2.5 font-mono text-sm uppercase tracking-wider text-ink placeholder:text-ink-muted focus:border-pine"
                 />
                 <button
                   type="submit"
                   disabled={busy || !redeemCode.trim()}
-                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  className="rounded-lg bg-pine px-5 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
                 >
-                  {busy ? '核銷中...' : '立即解鎖'}
+                  {busy ? t.redeemBusy : t.redeemSubmit}
                 </button>
               </div>
             </form>
 
             {redeemMsg && (
               <div
-                className={`mt-3 rounded-xl p-3 text-xs font-medium ${
+                role={redeemMsg.type === 'err' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`mt-3 rounded-lg border p-3 text-xs font-medium ${
                   redeemMsg.type === 'ok'
-                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
-                    : 'border border-red-200 bg-red-50 text-red-700'
+                    ? 'border-jade-border bg-jade-bg text-jade'
+                    : 'border-crimson-border bg-crimson-bg text-crimson'
                 }`}
               >
                 <div>{redeemMsg.text}</div>
                 {redeemMsg.type === 'ok' && (
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2.5 flex flex-wrap gap-2">
                     <Link
                       href={`/exams/${selectedTargetExam}?lang=${lang}`}
-                      className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                      className="rounded-md bg-pine px-3 py-1.5 text-xs font-semibold text-on-shell hover:bg-pine-hover"
                     >
-                      立即開始刷題 →
+                      {t.redeemStartPractice}
                     </Link>
                     <Link
                       href="/account"
-                      className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-100"
+                      className="rounded-md border border-jade-border bg-surface px-3 py-1.5 text-xs font-semibold text-jade hover:bg-jade-bg"
                     >
-                      下載公司報銷收據
+                      {t.redeemDownloadReceipt}
                     </Link>
                   </div>
                 )}
@@ -445,260 +647,365 @@ export default function CatalogClient({
         </div>
       )}
 
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white">
-        <div className="mx-auto max-w-6xl px-4 py-14">
-          <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/20 px-3.5 py-1 text-xs font-semibold text-blue-200 ring-1 ring-blue-400/30">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            伺服器端防盜題判卷引擎 · 覆蓋 HKSI LE 8 大核心牌照試卷
-          </div>
-          <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-4xl">
-            一次補考 HKSI 要 HK$1,800–2,000，
-            <span className="text-blue-400">用 HK$188 買一次過關的把握</span>
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            完整對齊 SFC Type 1/4（證券）、Type 6（機構融資）及 Type 9（資產管理）掛牌路徑。支援 1:1 仿真機考倒數計時、動態選項洗牌、章節弱點診斷與繁/簡/英切換，Paper 1 提供 30 題、Paper 5 提供 60 題免費體驗。
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href={`/exams/hksi-p1?lang=${lang}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/30 hover:bg-blue-500"
-            >
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              立即免費試刷 Paper 1（必考法規核心）
-            </Link>
-            <a
-              href="#pricing"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/20 hover:bg-white/15"
-            >
-              <CreditCard className="h-4 w-4" aria-hidden="true" />
-              查看單科通行證 / 公司報銷收據
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Multi-Exam Catalog */}
-      <section className="mx-auto max-w-6xl px-4 py-12">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900">首波 HKSI LE 8 大核心考科</h2>
-            <p className="mt-1 text-sm text-slate-600">按你的 SFC 牌照目標篩選必考組合，點選即可進入免費體驗或 1:1 仿真機考。</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: 'all', label: '全部 8 科' },
-              { id: 'type14', label: 'Type 1/4 證券 (1+2+7+8)' },
-              { id: 'type6', label: 'Type 6 機構融資 (1+5+7+11)' },
-              { id: 'type9', label: 'Type 9 資產管理 (1+6+7+12)' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setTrack(tab.id as typeof track)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  track === tab.id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {visibleExams.map(({ meta, totalQuestions, freeQuestions }) => {
-            const unlocked = hasAllAccess || unlockedIds.has(meta.id);
-            const hasQuestions = totalQuestions > 0;
-            return (
-              <div
-                key={meta.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
-                      HKSI {meta.code}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        meta.examType === 'regulatory'
-                          ? 'bg-amber-50 text-amber-700'
-                          : 'bg-indigo-50 text-indigo-700'
-                      }`}
-                    >
-                      {meta.examType === 'regulatory' ? '法規卷' : '實務卷'}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-3 text-base font-bold text-slate-900">{meta.title[lang]}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{meta.description[lang]}</p>
-
-                  <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1">
-                        <BookOpen className="h-3.5 w-3.5 text-slate-400" />
-                        正式題數 / 及格線
-                      </span>
-                      <span className="font-semibold text-slate-800">
-                        {meta.examQuestionCount} 題 · {meta.passScorePct}%
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        官方考試時限
-                      </span>
-                      <span className="font-semibold text-slate-800">{meta.examDurationMinutes} 分鐘</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1">
-                        <Award className="h-3.5 w-3.5 text-slate-400" />
-                        目前題庫狀態
-                      </span>
-                      <span className={`font-semibold ${hasQuestions ? 'text-emerald-700' : 'text-slate-400'}`}>
-                        {hasQuestions
-                          ? unlocked
-                            ? `已解鎖 ${totalQuestions} 題`
-                            : `${totalQuestions} 題（免費 ${freeQuestions} 題）`
-                          : '題庫建置中'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5">
-                  {hasQuestions ? (
-                    <Link
-                      href={`/exams/${meta.id}?lang=${lang}`}
-                      className="block w-full rounded-xl bg-slate-900 py-2.5 text-center text-xs font-semibold text-white hover:bg-blue-600"
-                    >
-                      {unlocked ? '進入完整題庫 / 仿真機考' : '免費試刷 / 進入模考'}
-                    </Link>
-                  ) : (
-                    <button
-                      disabled
-                      className="block w-full cursor-not-allowed rounded-xl bg-slate-100 py-2.5 text-center text-xs font-semibold text-slate-400"
-                    >
-                      即將開放（放入 database/{meta.id} 自動啟用）
-                    </button>
-                  )}
-                </div>
+      <main>
+        {/* Compact Operational Masthead — Direct Path to Live Exams Above the Fold */}
+        <section className="border-b border-hairline bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+              <div className="max-w-3xl">
+                <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  {t.heroTitlePrefix}
+                  <span className="text-pine">{t.heroTitleHighlight}</span>
+                </h1>
+                <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+                  {t.heroDesc}
+                </p>
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* Pricing Section */}
-      <section id="pricing" className="border-t border-slate-200 bg-white py-14">
-        <div className="mx-auto max-w-6xl px-4">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-slate-900">透明一次性 Pass 定價（無自動續費陷阱）</h2>
-            <p className="mt-2 text-sm text-slate-600">
-              支援信用卡 / Apple Pay（Lemon Squeezy 個人合規代收）與 0% 手續費香港 FPS 轉數快 / PayMe 兌換碼解鎖。
-            </p>
+              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                <Link
+                  href={`/exams/hksi-p1?lang=${lang}`}
+                  className="inline-flex items-center gap-2 rounded-lg bg-pine px-4 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover"
+                >
+                  {t.heroPrimaryCta}
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <a
+                  href="#pricing"
+                  className="inline-flex items-center gap-2 rounded-lg border border-rule bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-subtle"
+                >
+                  <CreditCard className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                  {t.heroSecondaryCta}
+                </a>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center gap-2 border-t border-hairline pt-3.5 text-xs text-ink-muted">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-pine" aria-hidden="true" />
+              <span>{t.heroBadge}</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Live Exam Launch Ledger */}
+        <section className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-ink">{t.liveSectionTitle}</h2>
+              <p className="mt-1 text-sm text-ink-secondary">{t.liveSectionDesc}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="SFC license tracks">
+              {(
+                [
+                  { id: 'all', label: t.trackAll },
+                  { id: 'type14', label: t.track14 },
+                  { id: 'type6', label: t.track6 },
+                  { id: 'type9', label: t.track9 },
+                ] as const
+              ).map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={track === tab.id}
+                  onClick={() => setTrack(tab.id)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    track === tab.id
+                      ? 'bg-shell text-on-shell'
+                      : 'border border-hairline bg-surface text-ink-secondary hover:border-rule hover:bg-subtle'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {products.map(sku => (
-              <div
-                key={sku.skuCode}
-                className={`flex flex-col justify-between rounded-2xl p-6 ${
-                  sku.recommended
-                    ? 'border-2 border-blue-600 bg-blue-50/30 shadow-lg shadow-blue-900/5'
-                    : 'border border-slate-200 bg-white'
-                }`}
-              >
-                <div>
-                  {sku.recommended && (
-                    <span className="inline-block rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                      最多考生選擇
-                    </span>
-                  )}
-                  <h3 className="mt-2 text-base font-bold text-slate-900">{sku.name[lang]}</h3>
-                  <p className="mt-1 text-xs text-slate-500">{sku.subtitle[lang]}</p>
-
-                  <div className="mt-4 flex items-baseline gap-2">
-                    <span className="text-3xl font-extrabold text-slate-900">HK${sku.priceHkd}</span>
-                    {sku.originalPriceHkd && (
-                      <span className="text-xs text-slate-400 line-through">HK${sku.originalPriceHkd}</span>
-                    )}
-                  </div>
-
-                  <ul className="mt-4 space-y-2 text-xs text-slate-700">
-                    {sku.features[lang].map((feat, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-6 space-y-2">
-                  {hasAllAccess ? (
-                    <div className="space-y-2">
-                      <div className="rounded-xl bg-emerald-50 py-2 text-center text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
-                        ✓ 已開通全站完整權益
+          <div className="mt-6 grid gap-5 md:grid-cols-2">
+            {visibleLiveExams.map(({ meta, totalQuestions, freeQuestions }) => {
+              const unlocked = hasAllAccess || unlockedIds.has(meta.id);
+              return (
+                <article
+                  key={meta.id}
+                  className="ledger-sheet-interactive flex flex-col justify-between overflow-hidden rounded-xl"
+                >
+                  <div className="p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-shell px-2.5 py-1 font-mono text-xs font-bold tracking-wide text-on-shell">
+                          HKSI {meta.code}
+                        </span>
+                        {meta.badge && (
+                          <span className="rounded-md border border-jade-border bg-jade-bg px-2 py-0.5 text-[11px] font-semibold text-jade">
+                            {meta.badge}
+                          </span>
+                        )}
                       </div>
-                      <Link
-                        href="/account"
-                        className="block w-full rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                      >
-                        查看收據與備考進度
-                      </Link>
-                    </div>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => handleCheckout(sku.skuCode, 'lemonsqueezy')}
-                        disabled={busy}
-                        className={`w-full rounded-xl py-2.5 text-xs font-semibold transition ${
-                          sku.recommended
-                            ? 'bg-blue-600 text-white hover:bg-blue-700'
-                            : 'bg-slate-900 text-white hover:bg-slate-800'
+                      <span
+                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                          meta.examType === 'regulatory'
+                            ? 'border-seal-border bg-seal-bg text-seal'
+                            : 'border-pine-border bg-pine-tint text-pine'
                         }`}
                       >
-                        信用卡 / Apple Pay 立即開通
-                      </button>
-                      <button
-                        onClick={() => handleCheckout(sku.skuCode, 'fps')}
-                        disabled={busy}
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        {meta.examType === 'regulatory' ? t.examTypeRegulatory : t.examTypePractical}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-3.5 text-lg font-bold leading-snug text-ink">
+                      {meta.title[lang]}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+                      {meta.description[lang]}
+                    </p>
+                  </div>
+
+                  {/* Signature Move: Statutory Margin Rail */}
+                  <div className="ledger-rail px-5 py-4 sm:px-6">
+                    <div className="grid gap-2.5 text-xs sm:grid-cols-3">
+                      <div className="flex items-center justify-between sm:block">
+                        <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.statOfficialFormat}
+                        </span>
+                        <div className="font-mono font-semibold tabular-nums text-ink sm:mt-1">
+                          {t.statOfficialFormatVal(meta.examQuestionCount, meta.passScorePct)}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between sm:block">
+                        <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.statDuration}
+                        </span>
+                        <div className="font-mono font-semibold tabular-nums text-ink sm:mt-1">
+                          {t.statDurationVal(meta.examDurationMinutes)}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between sm:block">
+                        <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                          <Award className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t.statBankStatus}
+                        </span>
+                        <div className="font-mono font-semibold tabular-nums text-jade sm:mt-1">
+                          {unlocked
+                            ? t.statBankUnlocked(totalQuestions)
+                            : t.statBankFree(totalQuestions, freeQuestions)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <Link
+                        href={`/exams/${meta.id}?lang=${lang}`}
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-pine py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover sm:text-sm"
                       >
-                        FPS 轉數快 / PayMe 兌換
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
+                        {unlocked ? t.ctaEnterFull : t.ctaStartTrial}
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
-          <div className="mt-8 space-y-2 border-t border-slate-100 pt-6 text-center text-xs text-slate-500">
-            <p>
-              付款即表示你已閱讀並同意本平台之{' '}
-              <Link href="/legal/terms" className="font-semibold text-blue-600 hover:underline">
-                服務條款、7 天退款政策與責任上限免責聲明
-              </Link>{' '}
-              及{' '}
-              <Link href="/legal/privacy" className="font-semibold text-blue-600 hover:underline">
-                私隱政策與個人資料收集聲明（PICS）
-              </Link>
-              。付款後可於「報銷收據 / 考期」頁面自助填寫公司抬頭下載正式 PDF 收據。
-            </p>
-            <p className="text-slate-400">
-              非官方聲明：Quz Learning 為獨立考牌學習平台，所有模擬試題與解析均依據香港公開法例（SFO、CO、AMLO）及公開監管守則原創編寫，與香港證券及投資學會（HKSI）或香港證監會（SFC）無任何官方隸屬或認可關係，亦不構成正式法律或合規意見。
-            </p>
+          {visibleLiveExams.length === 1 && track !== 'all' && (
+            <p className="mt-3 text-xs text-ink-muted">{t.liveEmptyForTrack}</p>
+          )}
+
+          {/* Compact Upcoming Roadmap Ledger */}
+          {visibleUpcomingExams.length > 0 && (
+            <div className="mt-8 rounded-xl border border-hairline bg-subtle/60 p-5">
+              <div>
+                <h3 className="text-sm font-bold text-ink">{t.roadmapTitle}</h3>
+                <p className="mt-0.5 text-xs text-ink-secondary">{t.roadmapDesc}</p>
+              </div>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleUpcomingExams.map(({ meta }) => (
+                  <div
+                    key={meta.id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-surface px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-ink">HKSI {meta.code}</span>
+                        <span className="truncate text-xs font-medium text-ink-secondary">
+                          {meta.title[lang]}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11px] tabular-nums text-ink-muted">
+                        {t.roadmapMeta(meta.examQuestionCount, meta.examDurationMinutes)}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-md border border-hairline bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                      {t.roadmapBadge}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Pricing Section */}
+        <section id="pricing" className="border-t border-hairline bg-surface py-12 sm:py-14">
+          <div className="mx-auto max-w-6xl px-4">
+            <div className="max-w-3xl">
+              <h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{t.pricingTitle}</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{t.pricingDesc}</p>
+            </div>
+
+            <div className="mt-7 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+              {products.map(sku => {
+                const fulfillable = isSkuFulfillable(sku);
+                const isSingleExam = sku.scopeType === 'exam';
+                return (
+                  <div
+                    key={sku.skuCode}
+                    className={`flex flex-col justify-between rounded-xl p-5 ${
+                      !fulfillable
+                        ? 'border border-dashed border-rule bg-ground/70'
+                        : sku.recommended
+                          ? 'border-2 border-pine bg-pine-tint/35'
+                          : 'border border-hairline bg-surface'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {fulfillable && sku.recommended && (
+                          <span className="inline-block rounded-md bg-pine px-2.5 py-0.5 text-[11px] font-semibold text-on-shell">
+                            {t.recommendedBadge}
+                          </span>
+                        )}
+                        {!fulfillable && (
+                          <span className="inline-block rounded-md border border-hairline bg-subtle px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+                            {t.comingSoonBundleBadge}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-2.5 text-base font-bold text-ink">{sku.name[lang]}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{sku.subtitle[lang]}</p>
+
+                      <div className="mt-4 flex items-baseline gap-2 border-b border-hairline pb-4">
+                        <span className="font-mono text-2xl font-bold tabular-nums text-ink sm:text-3xl">
+                          HK${sku.priceHkd}
+                        </span>
+                        {sku.originalPriceHkd && (
+                          <span className="font-mono text-xs tabular-nums text-ink-muted line-through">
+                            HK${sku.originalPriceHkd}
+                          </span>
+                        )}
+                      </div>
+
+                      <ul className="mt-4 space-y-2 text-xs text-ink-secondary">
+                        {sku.features[lang].map((feat, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-jade" aria-hidden="true" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mt-6 space-y-2">
+                      {hasAllAccess ? (
+                        <div className="space-y-2">
+                          <div className="rounded-lg border border-jade-border bg-jade-bg py-2 text-center text-xs font-semibold text-jade">
+                            {t.allAccessActive}
+                          </div>
+                          <Link
+                            href="/account"
+                            className="block w-full rounded-lg border border-rule bg-surface py-2 text-center text-xs font-semibold text-ink hover:bg-subtle"
+                          >
+                            {t.viewAccountReceipts}
+                          </Link>
+                        </div>
+                      ) : !fulfillable ? (
+                        <div className="space-y-2">
+                          <p className="rounded-lg border border-hairline bg-surface p-2.5 text-[11px] leading-relaxed text-ink-secondary">
+                            {t.bundleGatedNote}
+                          </p>
+                          <button
+                            type="button"
+                            disabled
+                            className="w-full cursor-not-allowed rounded-lg bg-subtle py-2.5 text-xs font-semibold text-ink-muted"
+                          >
+                            {t.bundleGatedCta}
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          {isSingleExam && liveExams.length > 0 && (
+                            <div>
+                              <label
+                                htmlFor={`sku-exam-${sku.skuCode}`}
+                                className="mb-1 block text-[11px] font-semibold text-ink-secondary"
+                              >
+                                {t.selectExamLabel}
+                              </label>
+                              <select
+                                id={`sku-exam-${sku.skuCode}`}
+                                value={selectedTargetExam}
+                                onChange={e => setSelectedTargetExam(e.target.value)}
+                                className="w-full rounded-lg border border-rule bg-surface px-2.5 py-2 text-xs font-semibold text-ink"
+                              >
+                                {liveExams.map(ex => (
+                                  <option key={ex.meta.id} value={ex.meta.id}>
+                                    {t.selectExamOption(ex.meta.code, ex.totalQuestions)}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleCheckout(sku.skuCode, 'lemonsqueezy', selectedTargetExam)}
+                            disabled={busy}
+                            className={`w-full rounded-lg py-2.5 text-xs font-semibold transition-colors ${
+                              sku.recommended
+                                ? 'bg-pine text-on-shell hover:bg-pine-hover'
+                                : 'bg-shell text-on-shell hover:bg-pine-hover'
+                            }`}
+                          >
+                            {t.payCardCta}
+                            {isSingleExam && selectedExamMeta ? ` · ${selectedExamMeta.code}` : ''}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCheckout(sku.skuCode, 'fps', selectedTargetExam)}
+                            disabled={busy}
+                            className="w-full rounded-lg border border-rule bg-surface py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+                          >
+                            {t.payFpsCta}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <footer className="mt-10 space-y-2 border-t border-hairline pt-6 text-xs text-ink-secondary">
+              <p>
+                {t.legalPrefix}
+                <Link href="/legal/terms" className="font-semibold text-pine underline-offset-4 hover:underline">
+                  {t.legalTerms}
+                </Link>
+                {t.legalAnd}
+                <Link href="/legal/privacy" className="font-semibold text-pine underline-offset-4 hover:underline">
+                  {t.legalPrivacy}
+                </Link>
+                {t.legalSuffix}
+              </p>
+              <p className="text-ink-muted">{t.disclaimer}</p>
+            </footer>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <AuthModal
         open={authOpen}
+        lang={lang}
         onClose={() => setAuthOpen(false)}
         onSignedIn={email => setUserEmail(email)}
       />

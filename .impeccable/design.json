@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T23:12:00+08:00",
+  "title": "Design System: Quz HKSI Pro",
+  "extensions": {
+    "colorMeta": {
+      "oxford-navy": {
+        "role": "primary",
+        "displayName": "Oxford Navy (Default)",
+        "canonical": "#1b365d",
+        "tonalRamp": ["#0b1729", "#132642", "#1b365d", "#284a7a", "#41689e", "#7698c4", "#a9bdd9", "#edf2f8"]
+      },
+      "ivory-paper": {
+        "role": "neutral",
+        "displayName": "Ivory Paper",
+        "canonical": "#faf8f4",
+        "tonalRamp": ["#1a202c", "#47505e", "#646e7d", "#8d96a3", "#c5bcab", "#e2dcce", "#f1ede4", "#faf8f4"]
+      },
+      "flag-amber": {
+        "role": "secondary",
+        "displayName": "Flag Amber",
+        "canonical": "#a15c07",
+        "tonalRamp": ["#452302", "#6e3c04", "#a15c07", "#c47412", "#d99330", "#e5c687", "#f5e3be", "#fef7e8"]
+      },
+      "sage-pass": {
+        "role": "tertiary",
+        "displayName": "Sage Pass",
+        "canonical": "#2e6f5e",
+        "tonalRamp": ["#0f2922", "#1b453a", "#2e6f5e", "#3f8d78", "#65ab98", "#88c2b2", "#a7d3c7", "#ecf6f3"]
+      },
+      "oxford-burgundy": {
+        "role": "tertiary",
+        "displayName": "Oxford Burgundy",
+        "canonical": "#8c2d38",
+        "tonalRamp": ["#3b1015", "#611c24", "#8c2d38", "#b0404d", "#cc6b76", "#dc939c", "#e5b4ba", "#fdf2f3"]
+      }
+    },
+    "userThemes": ["oxford", "uworld", "indigo", "sepia"],
+    "defaultTheme": "oxford",
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Operational page titles without eyebrows." },
+      "title": { "displayName": "Title", "purpose": "Exam cards, section headers, and question stems." },
+      "body": { "displayName": "Body", "purpose": "CJK and English options, explanations, guides, and legal text." },
+      "label": { "displayName": "Label", "purpose": "Navigation links, theme switcher, form labels, and pills." },
+      "mono": { "displayName": "Mono Data", "purpose": "Tabular timers, question IDs, Cap. citations, and HKD figures." }
+    },
+    "shadows": [
+      { "name": "sheet", "value": "0 1px 2px rgba(27, 54, 93, 0.05), 0 4px 12px rgba(26, 32, 44, 0.03)", "purpose": "Resting loose-leaf cards and panels." },
+      { "name": "sheet-hover", "value": "0 2px 6px rgba(27, 54, 93, 0.09), 0 10px 24px rgba(26, 32, 44, 0.05)", "purpose": "Interactive exam and guide cards on hover." },
+      { "name": "modal", "value": "0 16px 40px rgba(19, 38, 66, 0.24), 0 2px 8px rgba(19, 38, 66, 0.12)", "purpose": "Dialogs and theme menu popover." }
+    ],
+    "motion": [
+      { "name": "control-transition", "value": "160ms ease-out", "purpose": "Button, theme switcher, option row, and tab state transitions." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Theme Switcher Control",
+      "kind": "custom",
+      "refersTo": "shell-header",
+      "description": "Header popover letting users switch between Oxford (default), CFA/UWorld Exam Pro, Kyoto Indigo, and Kindle Sepia Night Study.",
+      "html": "<button class=\"ds-theme-btn\"><span class=\"ds-dot\"></span><span>牛津講義</span></button>",
+      "css": ".ds-theme-btn { display: inline-flex; align-items: center; gap: 6px; background: #132642; color: #faf8f4; border: 1px solid rgba(250,248,244,0.2); border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 500; } .ds-dot { width: 12px; height: 12px; border-radius: 999px; background: linear-gradient(135deg, #1b365d 50%, #faf8f4 50%); border: 1px solid rgba(255,255,255,0.5); }"
+    },
+    {
+      "name": "Primary Button (Oxford)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action button in Oxford Navy.",
+      "html": "<button class=\"ds-btn-primary\">開始 Paper 1 免費實戰</button>",
+      "css": ".ds-btn-primary { background: #1b365d; color: #faf8f4; border: none; border-radius: 8px; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; } .ds-btn-primary:hover { background: #284a7a; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Oxford Seminar Study Desk (牛津大學講義) — with 4 User-Selectable Reading Themes",
+    "overview": "Quz HKSI Pro defaults to the Oxford Seminar palette—classic Oxford Navy (#1b365d), glare-free Ivory Paper (#faf8f4), and restrained academic burgundy and sage state signals—with a persistent ThemeSwitcher offering 4 curated study palettes (Oxford, CFA/UWorld Exam Pro, Kyoto Indigo & Washi, and Kindle Sepia Night Study).",
+    "keyCharacteristics": [
+      "Semantic CSS custom properties drive all four themes with zero component duplication.",
+      "Compact operational first viewport on / putting Paper 1 & Paper 5 immediately above the fold.",
+      "Signature Statutory Margin Rail, Compact 60-Question CBE Matrix Navigator, and 70% pass-benchmark tick line."
+    ],
+    "rules": [
+      {
+        "name": "The Token-Only Theme Rule",
+        "body": "Every component consumes semantic utility classes rather than hardcoded Tailwind palette classes, guaranteeing all 4 user themes switch cleanly without contrast regressions.",
+        "section": "colors"
+      },
+      {
+        "name": "The Zero-Flash Theme Rule",
+        "body": "layout.tsx runs a minimal synchronous head script reading quz_theme from localStorage before first paint so returning users never see a flash of the default palette.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do use semantic theme tokens (bg-ground, bg-surface, bg-shell, bg-pine, text-ink) so all 4 user themes remain harmonious.",
+      "Do keep oxford as the default fallback whenever quz_theme is unset or invalid.",
+      "Do keep live Paper 1 and Paper 5 entry visible in the first viewport on /.",
+      "Do preserve INV-01 server-side grading, trilingual switching, and V1.5 PDPO/TDO compliance copy."
+    ],
+    "donts": [
+      "Don't hardcode raw Tailwind slate/blue color utilities on shared UI surfaces that break uworld, indigo, or sepia themes.",
+      "Don't place eyebrow/kicker labels above <h1> or <h2> headings.",
+      "Don't use gradient text, decorative backdrop-blur glass, one-sided colored bars, or gamification tropes."
+    ]
+  }
+}

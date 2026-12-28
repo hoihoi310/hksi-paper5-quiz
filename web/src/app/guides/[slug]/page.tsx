@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ArrowLeft, CheckCircle2, Play } from 'lucide-react';
 import { getSeoGuide, SEO_GUIDES } from '@/lib/seo-guides';
+import ThemeSwitcher from '@/components/ThemeSwitcher';
 
 export function generateStaticParams() {
   return SEO_GUIDES.map(g => ({ slug: g.slug }));
@@ -43,44 +44,53 @@ export default async function GuideDetailPage({
   };
 
   return (
-    <div className="min-h-screen pb-16">
+    <div className="min-h-screen bg-ground pb-16 text-ink">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
 
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4">
-          <Link href="/guides" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-blue-600">
-            <ArrowLeft className="h-4 w-4" />
+      <header className="sticky top-0 z-20 border-b border-shell-muted bg-shell text-on-shell">
+        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-2.5">
+          <Link
+            href="/guides"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-on-shell/90 transition-colors hover:bg-shell-muted hover:text-on-shell sm:text-sm"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             全部考點百科
           </Link>
-          <Link
-            href={`/exams/${guide.examId}`}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700"
-          >
-            <Play className="h-3.5 w-3.5" />
-            免費試刷 {guide.examCode}
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeSwitcher />
+            <Link
+              href={`/exams/${guide.examId}`}
+              className="inline-flex items-center gap-1.5 rounded-md bg-surface px-3 py-1.5 text-xs font-semibold text-shell transition-colors hover:bg-subtle"
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              免費試刷 {guide.examCode}
+            </Link>
+          </div>
         </div>
       </header>
 
       <article className="mx-auto max-w-4xl px-4 pt-8">
-        <span className="inline-block rounded-md bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
-          HKSI {guide.examCode} · 更新日期 {guide.updatedAt}
-        </span>
-        <h1 className="mt-3 text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">
+        <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">
           {guide.title}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600">{guide.description}</p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-xs text-ink-muted">
+          <span className="rounded bg-shell px-2 py-0.5 font-bold text-on-shell">
+            HKSI {guide.examCode}
+          </span>
+          <span>更新日期 {guide.updatedAt}</span>
+        </div>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink-secondary">{guide.description}</p>
 
         {/* Key Takeaways */}
-        <section className="mt-6 rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
-          <h2 className="text-sm font-bold text-slate-900">考前核心重點</h2>
-          <ul className="mt-3 space-y-2 text-sm text-slate-700">
+        <section className="mt-6 rounded-xl border border-pine-border bg-pine-tint/55 p-5">
+          <h2 className="text-sm font-bold text-pine">考前核心重點</h2>
+          <ul className="mt-3 space-y-2 text-sm leading-relaxed text-ink">
             {guide.summaryPoints.map((pt, i) => (
               <li key={i} className="flex items-start gap-2">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-jade" aria-hidden="true" />
                 <span>{pt}</span>
               </li>
             ))}
@@ -89,22 +99,22 @@ export default async function GuideDetailPage({
 
         {/* Cheat Sheet Table */}
         <section className="mt-8">
-          <h2 className="text-lg font-bold text-slate-900">必背法規門檻與考場陷阱對照表</h2>
-          <div className="mt-3 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <h2 className="text-lg font-bold text-ink">必背法規門檻與考場陷阱對照表</h2>
+          <div className="ledger-sheet mt-3 overflow-x-auto rounded-xl">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
+                <tr className="border-b border-hairline bg-subtle text-xs font-bold text-ink-secondary">
                   <th className="px-4 py-3">考點項目</th>
                   <th className="px-4 py-3">法定標準 / 門檻</th>
                   <th className="px-4 py-3">高頻考場陷阱</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
+              <tbody className="divide-y divide-hairline text-xs sm:text-sm">
                 {guide.cheatTable.map((row, i) => (
-                  <tr key={i}>
-                    <td className="px-4 py-3 font-semibold text-slate-900">{row.item}</td>
-                    <td className="px-4 py-3 text-blue-800">{row.rule}</td>
-                    <td className="px-4 py-3 text-slate-600">{row.trap}</td>
+                  <tr key={i} className="hover:bg-ground/50">
+                    <td className="px-4 py-3 font-semibold text-ink">{row.item}</td>
+                    <td className="px-4 py-3 font-medium text-pine">{row.rule}</td>
+                    <td className="px-4 py-3 text-ink-secondary">{row.trap}</td>
                   </tr>
                 ))}
               </tbody>
@@ -113,22 +123,22 @@ export default async function GuideDetailPage({
         </section>
 
         {/* Conversion CTA Box */}
-        <section className="mt-8 rounded-2xl bg-slate-900 p-6 text-white">
+        <section className="mt-8 rounded-xl border border-shell-muted bg-shell p-6 text-on-shell">
           <h2 className="text-lg font-bold">背完速查表，馬上測測你離 70% 及格線還有多遠？</h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+          <p className="mt-1.5 text-xs leading-relaxed text-on-shell-muted">
             免登入立即體驗 HKSI {guide.examCode} 精選 {guide.freeTrialCount} 題高頻陷阱自測 ＋ 1:1 仿真機考（支援刪去法與中英對照），作答後即看三段式法理拆解與章節弱點診斷。
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
               href={`/exams/${guide.examId}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-500"
+              className="inline-flex items-center gap-2 rounded-lg bg-surface px-5 py-2.5 text-xs font-semibold text-shell transition-colors hover:bg-subtle"
             >
-              <Play className="h-4 w-4" />
+              <Play className="h-4 w-4" aria-hidden="true" />
               免登入試刷 {guide.freeTrialCount} 題陷阱自測
             </Link>
             <Link
               href="/#pricing"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/20"
+              className="inline-flex items-center gap-2 rounded-lg border border-on-shell/25 bg-shell-muted px-5 py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-shell-deep"
             >
               查看 30 / 90 天安心 Pass 方案
             </Link>
@@ -137,12 +147,12 @@ export default async function GuideDetailPage({
 
         {/* FAQ */}
         <section className="mt-8">
-          <h2 className="text-lg font-bold text-slate-900">常見問題（FAQ）</h2>
+          <h2 className="text-lg font-bold text-ink">常見問題（FAQ）</h2>
           <div className="mt-3 space-y-3">
             {guide.faqs.map((faq, i) => (
-              <div key={i} className="rounded-xl border border-slate-200 bg-white p-4">
-                <h3 className="text-sm font-bold text-slate-900">{faq.q}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{faq.a}</p>
+              <div key={i} className="ledger-sheet rounded-xl p-4">
+                <h3 className="text-sm font-bold text-ink">{faq.q}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{faq.a}</p>
               </div>
             ))}
           </div>

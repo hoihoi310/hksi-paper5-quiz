@@ -1,9 +1,223 @@
 @import "tailwindcss";
 
-:root {
-  --bg: #f4f6fb;
-  --ink: #0f172a;
+@theme inline {
+  --color-ground: var(--bg-ground);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-shell: var(--bg-shell);
+  --color-shell-deep: var(--bg-shell-deep);
+  --color-shell-muted: var(--bg-shell-muted);
+
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-shell: var(--ink-on-shell);
+  --color-on-shell-muted: var(--ink-on-shell-muted);
+
+  --color-hairline: var(--border-hairline);
+  --color-rule: var(--border-strong);
+
+  --color-pine: var(--accent-pine);
+  --color-pine-hover: var(--accent-pine-hover);
+  --color-pine-tint: var(--accent-pine-tint);
+  --color-pine-border: var(--accent-pine-border);
+
+  --color-seal: var(--state-flag);
+  --color-seal-bg: var(--state-flag-bg);
+  --color-seal-border: var(--state-flag-border);
+
+  --color-jade: var(--state-pass);
+  --color-jade-bg: var(--state-pass-bg);
+  --color-jade-border: var(--state-pass-border);
+
+  --color-crimson: var(--state-error);
+  --color-crimson-bg: var(--state-error-bg);
+  --color-crimson-border: var(--state-error-border);
+
+  --font-sans: var(--font-ledger-sans);
+  --font-mono: var(--font-ledger-mono);
+}
+
+/* Default Theme: Oxford Seminar (牛津大學講義) */
+:root,
+:root[data-theme="oxford"] {
+  --bg-ground: #faf8f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1ede4;
+  --bg-shell: #1b365d;
+  --bg-shell-deep: #132642;
+  --bg-shell-muted: #284a7a;
+
+  --ink-primary: #1a202c;
+  --ink-secondary: #47505e;
+  --ink-muted: #646e7d;
+  --ink-on-shell: #faf8f4;
+  --ink-on-shell-muted: #b8c9e0;
+  --border-hairline: #e2dcce;
+  --border-strong: #c5bcab;
+
+  --accent-pine: #1b365d;
+  --accent-pine-hover: #284a7a;
+  --accent-pine-tint: #edf2f8;
+  --accent-pine-border: #a9bdd9;
+
+  --state-flag: #a15c07;
+  --state-flag-bg: #fef7e8;
+  --state-flag-border: #e5c687;
+
+  --state-pass: #2e6f5e;
+  --state-pass-bg: #ecf6f3;
+  --state-pass-border: #a7d3c7;
+
+  --state-error: #8c2d38;
+  --state-error-bg: #fdf2f3;
+  --state-error-border: #e5b4ba;
+
+  --selection-bg: #d8e3f2;
+  --selection-ink: #1b365d;
+  --scrollbar-thumb: #c9c0ae;
+  --focus-on-shell: #f3d08a;
+
+  --shadow-sheet: 0 1px 2px rgba(27, 54, 93, 0.05), 0 4px 12px rgba(26, 32, 44, 0.03);
+  --shadow-sheet-hover: 0 2px 6px rgba(27, 54, 93, 0.09), 0 10px 24px rgba(26, 32, 44, 0.05);
+  --shadow-modal: 0 16px 40px rgba(19, 38, 66, 0.24), 0 2px 8px rgba(19, 38, 66, 0.12);
+
+  /* Typography */
+  --font-ledger-sans: "PingFang HK", "Noto Sans TC", "Hiragino Sans CNS", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-ledger-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --target-size: 24px;
+}
+
+/* User Theme 2: CFA / UWorld Exam Suite (考場儀表板) */
+:root[data-theme="uworld"] {
+  --bg-ground: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #e9eef4;
+  --bg-shell: #1e293b;
+  --bg-shell-deep: #0f172a;
+  --bg-shell-muted: #334155;
+
+  --ink-primary: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #5b697c;
+  --ink-on-shell: #f8fafc;
+  --ink-on-shell-muted: #94a3b8;
+  --border-hairline: #d6dfe8;
+  --border-strong: #b6c4d4;
+
+  --accent-pine: #0369a1;
+  --accent-pine-hover: #075985;
+  --accent-pine-tint: #e0f2fe;
+  --accent-pine-border: #7dd3fc;
+
+  --state-flag: #b45309;
+  --state-flag-bg: #fffbeb;
+  --state-flag-border: #fcd34d;
+
+  --state-pass: #047857;
+  --state-pass-bg: #ecfdf5;
+  --state-pass-border: #6ee7b7;
+
+  --state-error: #b91c1c;
+  --state-error-bg: #fef2f2;
+  --state-error-border: #fca5a5;
+
+  --selection-bg: #bae6fd;
+  --selection-ink: #0c4a6e;
+  --scrollbar-thumb: #b6c4d4;
+  --focus-on-shell: #7dd3fc;
+
+  --shadow-sheet: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-sheet-hover: 0 2px 6px rgba(3, 105, 161, 0.09), 0 10px 24px rgba(15, 23, 42, 0.05);
+  --shadow-modal: 0 16px 40px rgba(15, 23, 42, 0.25), 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+/* User Theme 3: Kyoto Indigo & Washi (京都靛藍和紙) */
+:root[data-theme="indigo"] {
+  --bg-ground: #f6f5f0;
+  --bg-surface: #fffdfb;
+  --bg-subtle: #eceae2;
+  --bg-shell: #1e2d4c;
+  --bg-shell-deep: #141f36;
+  --bg-shell-muted: #2c3f66;
+
+  --ink-primary: #171c26;
+  --ink-secondary: #475061;
+  --ink-muted: #646d7e;
+  --ink-on-shell: #f7f6f2;
+  --ink-on-shell-muted: #b8c4dc;
+  --border-hairline: #dcd8cc;
+  --border-strong: #c0baaa;
+
+  --accent-pine: #1e2d4c;
+  --accent-pine-hover: #2c3f66;
+  --accent-pine-tint: #ebf0f7;
+  --accent-pine-border: #a9b9d6;
+
+  --state-flag: #b83b2a;
+  --state-flag-bg: #fdf2f0;
+  --state-flag-border: #e9b4ac;
+
+  --state-pass: #266150;
+  --state-pass-bg: #eaf4f0;
+  --state-pass-border: #a2cfc1;
+
+  --state-error: #9b1c1c;
+  --state-error-bg: #fdf2f2;
+  --state-error-border: #eab3b3;
+
+  --selection-bg: #d9e2f2;
+  --selection-ink: #1e2d4c;
+  --scrollbar-thumb: #c0baaa;
+  --focus-on-shell: #f2c4b3;
+
+  --shadow-sheet: 0 1px 2px rgba(30, 45, 76, 0.05), 0 4px 12px rgba(23, 28, 38, 0.03);
+  --shadow-sheet-hover: 0 2px 6px rgba(30, 45, 76, 0.09), 0 10px 24px rgba(23, 28, 38, 0.05);
+  --shadow-modal: 0 16px 40px rgba(20, 31, 54, 0.25), 0 2px 8px rgba(20, 31, 54, 0.12);
+}
+
+/* User Theme 4: Kindle Sepia Night Study (零藍光夜讀書架) */
+:root[data-theme="sepia"] {
+  --bg-ground: #f3efe6;
+  --bg-surface: #fbf9f4;
+  --bg-subtle: #eae3d5;
+  --bg-shell: #3a2e28;
+  --bg-shell-deep: #29201c;
+  --bg-shell-muted: #52433b;
+
+  --ink-primary: #2c2520;
+  --ink-secondary: #574c44;
+  --ink-muted: #706358;
+  --ink-on-shell: #f8f4ec;
+  --ink-on-shell-muted: #cfc3b7;
+  --border-hairline: #dcd3c2;
+  --border-strong: #c2b6a1;
+
+  --accent-pine: #9a4a2e;
+  --accent-pine-hover: #7e3b23;
+  --accent-pine-tint: #f7ebe6;
+  --accent-pine-border: #dfb6a6;
+
+  --state-flag: #a15c07;
+  --state-flag-bg: #fbf3e4;
+  --state-flag-border: #e5c687;
+
+  --state-pass: #3f624d;
+  --state-pass-bg: #eaf2ec;
+  --state-pass-border: #a8c4b2;
+
+  --state-error: #991b1b;
+  --state-error-bg: #fdf2f2;
+  --state-error-border: #eab3b3;
+
+  --selection-bg: #ebd3c8;
+  --selection-ink: #3a2e28;
+  --scrollbar-thumb: #c2b6a1;
+  --focus-on-shell: #e5c687;
+
+  --shadow-sheet: 0 1px 2px rgba(58, 46, 40, 0.06), 0 4px 12px rgba(44, 37, 32, 0.03);
+  --shadow-sheet-hover: 0 2px 6px rgba(154, 74, 46, 0.1), 0 10px 24px rgba(44, 37, 32, 0.05);
+  --shadow-modal: 0 16px 40px rgba(41, 32, 28, 0.28), 0 2px 8px rgba(41, 32, 28, 0.14);
 }
 
 @media (pointer: coarse) {
@@ -14,17 +228,32 @@
 
 html {
   scroll-padding-top: 4.5rem;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-width: thin;
+  color-scheme: light;
 }
 
 body {
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--bg-ground);
+  color: var(--ink-primary);
   overflow-wrap: break-word;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang HK", sans-serif;
+  font-family: var(--font-ledger-sans);
+  caret-color: var(--accent-pine);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-ink);
 }
 
 :where(a, code) {
   overflow-wrap: anywhere;
+}
+
+:where(a) {
+  text-underline-offset: 0.2em;
 }
 
 :where(
@@ -53,9 +282,73 @@ li,
   text-wrap: pretty;
 }
 
+:where(
+  button,
+  a,
+  select,
+  textarea,
+  input,
+  [tabindex]
+):focus-visible {
+  outline: 2px solid var(--accent-pine);
+  outline-offset: 2px;
+}
+
+.bg-shell :where(button, a, select, input, [tabindex]):focus-visible,
+header.bg-shell :where(button, a, select, input, [tabindex]):focus-visible {
+  outline-color: var(--focus-on-shell);
+}
+
+/* Reusable Surface & Signature Margin Rail Utilities */
+.ledger-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sheet);
+}
+
+.ledger-sheet-interactive {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sheet);
+  transition: border-color 160ms ease-out, box-shadow 180ms ease-out, background-color 160ms ease-out;
+}
+
+.ledger-sheet-interactive:hover {
+  border-color: var(--accent-pine-border);
+  box-shadow: var(--shadow-sheet-hover);
+}
+
+.ledger-rail {
+  border-top: 1px solid var(--border-hairline);
+  background: color-mix(in srgb, var(--bg-subtle) 55%, var(--bg-surface));
+}
+
+.ledger-modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-modal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @media print {
   body {
     background: #ffffff;
     color: #000000;
+  }
+
+  .ledger-sheet,
+  .ledger-sheet-interactive {
+    box-shadow: none;
+    border-color: #cbd5e1;
   }
 }

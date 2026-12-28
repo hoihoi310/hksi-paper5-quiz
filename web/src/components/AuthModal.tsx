@@ -1,34 +1,45 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogIn, Mail, X } from 'lucide-react';
+import type { Lang } from '@/lib/catalog';
+import { UI_COPY } from '@/lib/i18n';
 import { getSupabaseBrowser, isBrowserSupabaseEnabled } from '@/lib/supabase-browser';
 
 interface Props {
   open: boolean;
+  lang?: Lang;
   onClose: () => void;
   onSignedIn: (email: string) => void;
 }
 
-export default function AuthModal({ open, onClose, onSignedIn }: Props) {
+export default function AuthModal({ open, lang = 'zh-Hant', onClose, onSignedIn }: Props) {
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [status, setStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !busy) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, busy, onClose]);
+
   if (!open) return null;
 
+  const copy = UI_COPY[lang];
+  const t = copy.auth;
   const enabled = isBrowserSupabaseEnabled();
 
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     const sb = getSupabaseBrowser();
     if (!sb) {
-      setStatus({
-        type: 'err',
-        text: '目前為本機展示模式（尚未填入 NEXT_PUBLIC_SUPABASE_URL / ANON_KEY）。填入後即可啟用 Email OTP 與 Google 登入。',
-      });
+      setStatus({ type: 'err', text: t.guestUnavailable });
       return;
     }
     setBusy(true);
@@ -39,11 +50,13 @@ export default function AuthModal({ open, onClose, onSignedIn }: Props) {
         options: { shouldCreateUser: true },
       });
       if (error) {
-        setStatus({ type: 'err', text: `發送失敗：${error.message}` });
+        setStatus({ type: 'err', text: t.sendFailed(error.message) });
       } else {
         setStep('otp');
-        setStatus({ type: 'ok', text: '一次性驗證碼已寄出，請查看你的 Email 並輸入驗證碼。' });
+        setStatus({ type: 'ok', text: t.otpSentOk });
       }
+    } catch {
+      setStatus({ type: 'err', text: copy.common.networkError });
     } finally {
       setBusy(false);
     }
@@ -62,11 +75,13 @@ export default function AuthModal({ open, onClose, onSignedIn }: Props) {
         type: 'email',
       });
       if (error) {
-        setStatus({ type: 'err', text: `驗證失敗：${error.message}` });
+        setStatus({ type: 'err', text: t.verifyFailed(error.message) });
       } else {
         onSignedIn(data.user?.email || email.trim());
         onClose();
       }
+    } catch {
+      setStatus({ type: 'err', text: copy.common.networkError });
     } finally {
       setBusy(false);
     }
@@ -75,44 +90,60 @@ export default function AuthModal({ open, onClose, onSignedIn }: Props) {
   async function handleGoogleLogin() {
     const sb = getSupabaseBrowser();
     if (!sb) {
-      setStatus({ type: 'err', text: '請先在 web/.env.local 設定 Supabase 金鑰以啟用 Google 一鍵登入。' });
+      setStatus({ type: 'err', text: t.guestUnavailable });
       return;
     }
     setBusy(true);
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.href },
-    });
-    if (error) {
-      setStatus({ type: 'err', text: error.message });
+    try {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.href },
+      });
+      if (error) {
+        setStatus({ type: 'err', text: error.message });
+        setBusy(false);
+      }
+    } catch {
+      setStatus({ type: 'err', text: copy.common.networkError });
       setBusy(false);
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <LogIn className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-bold text-slate-900">登入 / 建立學習帳戶</h2>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-shell-deep/55 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+      onClick={e => {
+        if (e.target === e.currentTarget && !busy) onClose();
+      }}
+    >
+      <div className="ledger-modal w-full max-w-md rounded-xl p-6">
+        <div className="flex items-center justify-between border-b border-hairline pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-pine-tint text-pine">
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 id="auth-modal-title" className="text-base font-bold text-ink">
+              {t.title}
+            </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label={copy.common.close}
+            className="rounded-lg p-1.5 text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-2 text-xs leading-relaxed text-slate-600">
-          登入後可跨手機與電腦同步你的錯題本、模考歷史成績、弱點雷達圖與付費 Pass 權益。
-        </p>
+        <p className="mt-3.5 text-xs leading-relaxed text-ink-secondary">{t.desc}</p>
 
         {!enabled && (
-          <div className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 ring-1 ring-amber-200">
-            本機展示模式：尚未配置 Supabase 環境變數，無須登入即可直接體驗防盜題刷題與 FPS 測試碼解鎖。
+          <div className="mt-3 rounded-lg border border-seal-border bg-seal-bg p-3 text-xs leading-relaxed text-seal">
+            {t.guestNotice}
           </div>
         )}
 
@@ -120,36 +151,40 @@ export default function AuthModal({ open, onClose, onSignedIn }: Props) {
           type="button"
           onClick={handleGoogleLogin}
           disabled={busy}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-rule bg-surface py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-subtle disabled:opacity-50"
         >
-          使用 Google 一鍵登入
+          {t.googleBtn}
         </button>
 
-        <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span>或使用 Email 驗證碼（免密碼）</span>
-          <div className="h-px flex-1 bg-slate-200" />
+        <div className="my-4 flex items-center gap-3 text-xs text-ink-muted">
+          <div className="h-px flex-1 bg-hairline" />
+          <span>{t.divider}</span>
+          <div className="h-px flex-1 bg-hairline" />
         </div>
 
         {step === 'email' ? (
           <form onSubmit={handleSendOtp} className="space-y-3">
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Mail
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                aria-hidden="true"
+              />
               <input
                 type="email"
                 required
+                aria-label="Email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="your@email.com"
-                className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+                placeholder={t.emailPlaceholder}
+                className="w-full rounded-lg border border-rule bg-surface py-2.5 pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-pine"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="w-full rounded-lg bg-pine py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
             >
-              {busy ? '發送中...' : '發送一次性驗證碼'}
+              {busy ? t.sendOtpBusy : t.sendOtpBtn}
             </button>
           </form>
         ) : (
@@ -158,25 +193,26 @@ export default function AuthModal({ open, onClose, onSignedIn }: Props) {
               type="text"
               inputMode="numeric"
               required
+              aria-label="OTP"
               value={otp}
               onChange={e => setOtp(e.target.value)}
-              placeholder="輸入 Email 收到的驗證碼"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-center font-mono text-base tracking-widest outline-none focus:border-blue-500"
+              placeholder={t.otpPlaceholder}
+              className="w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-center font-mono text-base tabular-nums tracking-widest text-ink placeholder:text-ink-muted focus:border-pine"
             />
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setStep('email')}
-                className="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                className="rounded-lg border border-rule bg-subtle px-4 py-2.5 text-xs font-semibold text-ink-secondary transition-colors hover:bg-hairline"
               >
-                更換 Email
+                {t.changeEmailBtn}
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                className="flex-1 rounded-lg bg-pine py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
               >
-                {busy ? '驗證中...' : '確認並登入'}
+                {busy ? t.verifyBusy : t.verifyBtn}
               </button>
             </div>
           </form>
@@ -184,8 +220,12 @@ export default function AuthModal({ open, onClose, onSignedIn }: Props) {
 
         {status && (
           <div
-            className={`mt-3 rounded-xl p-3 text-xs font-medium ${
-              status.type === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+            role={status.type === 'err' ? 'alert' : 'status'}
+            aria-live="polite"
+            className={`mt-3 rounded-lg border p-3 text-xs font-medium ${
+              status.type === 'ok'
+                ? 'border-jade-border bg-jade-bg text-jade'
+                : 'border-crimson-border bg-crimson-bg text-crimson'
             }`}
           >
             {status.text}

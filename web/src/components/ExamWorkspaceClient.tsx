@@ -33,6 +33,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { ExamMeta, Lang } from '@/lib/catalog';
+import { syncDocumentLang, UI_COPY } from '@/lib/i18n';
 import type { PublicOption, PublicQuizQuestion, PublicStatement } from '@/lib/quiz-engine';
 import { getSupabaseBrowser } from '@/lib/supabase-browser';
 import { downloadDiagnosticScorePoster } from '@/lib/score-poster';
@@ -59,6 +60,7 @@ import {
   type QuizSubMode,
 } from '@/lib/workspace-storage';
 import AuthModal from './AuthModal';
+import ThemeSwitcher from './ThemeSwitcher';
 
 interface Props {
   exam: ExamMeta;
@@ -149,8 +151,29 @@ export default function ExamWorkspaceClient({
   const [strikethroughMap, setStrikethroughMap] = useState<Record<string, ('A' | 'B' | 'C' | 'D')[]>>({});
   const [feedbackMap, setFeedbackMap] = useState<Record<string, AnswerFeedback>>({});
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [pendingQueue, setPendingQueue] = useState<{ questionId: string; displayKey: 'A' | 'B' | 'C' | 'D' }[]>([]);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+
+  const copy = UI_COPY[lang];
+  const t = copy.workspace;
+
+  useEffect(() => {
+    syncDocumentLang(lang);
+  }, [lang]);
+
+  useEffect(() => {
+    if (!submitConfirmOpen && !exitConfirmOpen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !loading) {
+        setSubmitConfirmOpen(false);
+        setExitConfirmOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [submitConfirmOpen, exitConfirmOpen, loading]);
 
   // Result stage state (Scheme B: skipped answers hidden by default, per-question manual reveal)
   const [summary, setSummary] = useState<FinishSummary | null>(null);
@@ -458,6 +481,7 @@ export default function ExamWorkspaceClient({
   }
 
   function discardSavedSession() {
+    if (typeof window !== 'undefined' && !window.confirm(t.discardConfirmMsg)) return;
     try {
       localStorage.removeItem(sessionStorageKey);
     } catch {
@@ -695,6 +719,7 @@ export default function ExamWorkspaceClient({
   }
 
   function handleDeleteHistory(entryId: string) {
+    if (typeof window !== 'undefined' && !window.confirm(t.deleteHistoryConfirmMsg)) return;
     const next = removeHistoryEntry(exam.id, entryId, historyList);
     setHistoryList(next);
     if (userId) {
@@ -708,37 +733,41 @@ export default function ExamWorkspaceClient({
   async function handleQuickRedeem(e: React.FormEvent) {
     e.preventDefault();
     setRedeemNote(null);
-    const res = await fetch('/api/billing/redeem', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: redeemInput, userId }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setRedeemNote({ type: 'err', text: data.error || '無效的兌換碼' });
-    } else {
-      const unlockedList: string[] = Array.isArray(data.unlockedExams) ? data.unlockedExams : [];
-      const coversThisExam = unlockedList.includes(exam.id);
-      if (coversThisExam) {
-        setIsEntitled(true);
-        setShowRedeemForm(false);
-        setRedeemNote({
-          type: 'ok',
-          text: `已解鎖：${data.planLabel}，現在可使用全部 ${totalQuestions} 題並開立公司報銷收據！`,
-        });
+    try {
+      const res = await fetch('/api/billing/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: redeemInput, userId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRedeemNote({ type: 'err', text: data.error || copy.catalog.redeemFailed });
       } else {
-        setRedeemNote({
-          type: 'err',
-          text: `已兌換「${data.planLabel}」，但此方案未包含 HKSI ${exam.code}。`,
-        });
+        const unlockedList: string[] = Array.isArray(data.unlockedExams) ? data.unlockedExams : [];
+        const coversThisExam = unlockedList.includes(exam.id);
+        if (coversThisExam) {
+          setIsEntitled(true);
+          setShowRedeemForm(false);
+          setRedeemNote({
+            type: 'ok',
+            text: copy.catalog.redeemSuccess(data.planLabel),
+          });
+        } else {
+          setRedeemNote({
+            type: 'err',
+            text: `${data.planLabel} (${exam.code} N/A)`,
+          });
+        }
+        setRedeemInput('');
+        try {
+          localStorage.setItem('quz_entitlement_sync', String(Date.now()));
+        } catch {
+          // Ignore storage errors
+        }
+        router.refresh();
       }
-      setRedeemInput('');
-      try {
-        localStorage.setItem('quz_entitlement_sync', String(Date.now()));
-      } catch {
-        // Ignore storage errors
-      }
-      router.refresh();
+    } catch {
+      setRedeemNote({ type: 'err', text: copy.common.networkError });
     }
   }
 
@@ -795,7 +824,11 @@ export default function ExamWorkspaceClient({
       const data = await res.json();
       if (res.ok && data.reply) {
         setBreakdownMap(prev => ({ ...prev, [questionId]: data.reply }));
+      } else {
+        setErrorMsg(data.error || copy.common.networkError);
       }
+    } catch {
+      setErrorMsg(copy.common.networkError);
     } finally {
       setBreakdownLoading(false);
     }
@@ -812,9 +845,11 @@ export default function ExamWorkspaceClient({
     if (bilingualCompare && q.questionEn) {
       const zhText = lang === 'zh-Hans' ? q.questionHans || q.question : q.questionHant || q.question;
       return (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div>{zhText}</div>
-          <div className="text-base font-medium text-slate-600">{q.questionEn}</div>
+          <div className="border-t border-hairline pt-2 text-[15px] font-medium leading-relaxed text-ink-secondary">
+            {q.questionEn}
+          </div>
         </div>
       );
     }
@@ -825,9 +860,9 @@ export default function ExamWorkspaceClient({
     const zh = lang === 'zh-Hans' ? s.zhHans : s.zhHant;
     if (bilingualCompare && s.en) {
       return (
-        <div>
+        <div className="space-y-1">
           <div>{zh}</div>
-          <div className="text-xs text-slate-500">{s.en}</div>
+          <div className="text-xs leading-relaxed text-ink-muted">{s.en}</div>
         </div>
       );
     }
@@ -841,7 +876,7 @@ export default function ExamWorkspaceClient({
       return (
         <div className="space-y-1">
           <div>{zh}</div>
-          <div className="text-xs text-slate-500">{opt.labelEn}</div>
+          <div className="text-xs leading-relaxed text-ink-muted">{opt.labelEn}</div>
         </div>
       );
     }
@@ -872,60 +907,147 @@ export default function ExamWorkspaceClient({
   const hasBilingualCurrent = Boolean(currentQ?.questionEn);
   const watermarkTag = sessionId ? `QUZ-${exam.code.replace(/\s+/g, '')}-${sessionId.slice(-8).toUpperCase()}` : '';
   const latestHistory = historyList[0] || null;
+  const answeredCount = Object.keys(selectedMap).length;
+  const unansweredCount = Math.max(0, questions.length - answeredCount);
+  const flaggedCount = flagged.size;
+  const firstUnansweredIdx = questions.findIndex(q => !selectedMap[q.questionId]);
+  const firstFlaggedIdx = questions.findIndex(q => flagged.has(q.questionId));
+
+  // CBE Keyboard Shortcuts (F18): A-D / 1-4 answer, ArrowLeft/Right navigate, F flag
+  useEffect(() => {
+    if (
+      stage !== 'quiz' ||
+      !currentQ ||
+      submitConfirmOpen ||
+      exitConfirmOpen ||
+      Boolean(reportTargetId) ||
+      authOpen
+    ) {
+      return;
+    }
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      const tag = (ev.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const key = ev.key.toUpperCase();
+      const mapNum: Record<string, 'A' | 'B' | 'C' | 'D'> = { '1': 'A', '2': 'B', '3': 'C', '4': 'D' };
+      const optionKey = (['A', 'B', 'C', 'D'].includes(key) ? key : mapNum[key]) as
+        | 'A'
+        | 'B'
+        | 'C'
+        | 'D'
+        | undefined;
+
+      if (optionKey && currentQ.options.some(o => o.value === optionKey)) {
+        ev.preventDefault();
+        void submitChoice(currentQ.questionId, optionKey);
+        return;
+      }
+      if (ev.key === 'ArrowLeft') {
+        ev.preventDefault();
+        setIdx(i => Math.max(0, i - 1));
+        return;
+      }
+      if (ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        setIdx(i => Math.min(questions.length - 1, i + 1));
+        return;
+      }
+      if (key === 'F') {
+        ev.preventDefault();
+        setFlagged(prev => {
+          const next = new Set(prev);
+          if (next.has(currentQ.questionId)) next.delete(currentQ.questionId);
+          else next.add(currentQ.questionId);
+          return next;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, currentQ, submitConfirmOpen, exitConfirmOpen, reportTargetId, authOpen, questions.length]);
+
+  useEffect(() => {
+    if (!reportTargetId) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !reportBusy) setReportTargetId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [reportTargetId, reportBusy]);
 
   return (
-    <div className="min-h-screen pb-16">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-blue-600">
+    <div className={`min-h-screen bg-ground text-ink ${stage === 'quiz' ? 'pb-24 lg:pb-16' : 'pb-16'}`}>
+      <header className="sticky top-0 z-20 border-b border-shell-muted bg-shell text-on-shell">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+          <Link
+            href="/"
+            onClick={e => {
+              if (stage === 'quiz') {
+                e.preventDefault();
+                setExitConfirmOpen(true);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-on-shell/90 transition-colors hover:bg-shell-muted hover:text-on-shell sm:text-sm"
+          >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            返回科目總覽
+            {t.backCatalog}
           </Link>
 
-          <div className="text-center">
-            <div className="text-sm font-bold text-slate-900">
-              HKSI {exam.code} · {exam.title[lang]}
-            </div>
+          <div className="min-w-0 text-center">
+            <h1 className="truncate text-sm font-bold tracking-tight text-on-shell">
+              <span className="font-mono">HKSI {exam.code}</span> · {exam.title[lang]}
+            </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {(isOffline || pendingQueue.length > 0) && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+              <span
+                role="status"
+                aria-live="polite"
+                className="inline-flex items-center gap-1 rounded-md border border-seal-border bg-seal-bg px-2.5 py-1 text-[11px] font-bold text-seal"
+              >
                 <WifiOff className="h-3 w-3" aria-hidden="true" />
-                離線暫存中（待同步 {pendingQueue.length}）
+                {t.offlineBadge(pendingQueue.length)}
               </span>
             )}
 
             {stage !== 'quiz' &&
               (userId ? (
                 <span
-                  title={userEmail || '已登入雲端同步'}
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                  title={userEmail || t.synced}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold ${
                     syncStatus === 'synced'
-                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                      ? 'border border-jade-border/40 bg-jade text-on-shell'
                       : syncStatus === 'syncing'
-                        ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
-                        : 'bg-slate-100 text-slate-600'
+                        ? 'border border-on-shell/20 bg-shell-muted text-on-shell'
+                        : 'border border-on-shell/15 bg-shell-deep text-on-shell-muted'
                   }`}
                 >
                   <Cloud className="h-3 w-3" aria-hidden="true" />
-                  {syncStatus === 'syncing' ? '同步中...' : '已雲端同步'}
+                  {syncStatus === 'syncing' ? t.syncing : t.synced}
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => setAuthOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1 text-xs font-semibold text-shell transition-colors hover:bg-subtle"
                 >
-                  <LogIn className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
-                  登入同步進度
+                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.signInSync}
                 </button>
               ))}
 
             {stage === 'quiz' && secondsLeft !== null && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-xs font-bold ${
-                  secondsLeft < 300 ? 'bg-red-100 text-red-700' : 'bg-slate-900 text-white'
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs font-bold tabular-nums ${
+                  secondsLeft <= 60
+                    ? 'bg-crimson text-on-shell'
+                    : secondsLeft < 300
+                      ? 'bg-seal text-on-shell'
+                      : 'bg-surface text-shell'
                 }`}
               >
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -938,22 +1060,24 @@ export default function ExamWorkspaceClient({
                 type="button"
                 aria-pressed={bilingualCompare}
                 onClick={() => setBilingualCompare(v => !v)}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                   bilingualCompare
-                    ? 'bg-indigo-600 text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'bg-surface text-shell'
+                    : 'border border-on-shell/20 bg-shell-muted text-on-shell hover:bg-shell-deep'
                 }`}
               >
                 <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                中英對照
+                {t.bilingualToggle}
               </button>
             )}
 
+            <ThemeSwitcher lang={lang} compact={stage === 'quiz'} />
+
             <select
               value={lang}
-              aria-label="作答介面語言切換"
+              aria-label={copy.common.langLabel}
               onChange={e => setLang(e.target.value as Lang)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
+              className="rounded-md border border-on-shell/20 bg-shell-deep px-2.5 py-1 text-xs font-medium text-on-shell"
             >
               <option value="zh-Hant">繁體中文</option>
               <option value="zh-Hans">简体中文</option>
@@ -969,109 +1093,110 @@ export default function ExamWorkspaceClient({
           <div className="space-y-5">
             {/* Crash / MTR Offline Resume Banner */}
             {restorableSession && (
-              <div className="flex flex-col justify-between gap-3 rounded-2xl border-2 border-blue-500 bg-blue-50/80 p-4 sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-pine bg-pine-tint p-4 sm:flex-row sm:items-center">
                 <div>
-                  <div className="text-sm font-bold text-slate-900">
-                    偵測到上次未完成的{restorableSession.mode === 'exam_sim' ? ' 1:1 仿真機考' : '刷題練習'}（已答{' '}
-                    {Object.keys(restorableSession.selectedMap).length} / {restorableSession.questions.length} 題）
+                  <div className="text-sm font-bold text-ink">
+                    {t.resumeTitle(
+                      restorableSession.mode === 'exam_sim',
+                      Object.keys(restorableSession.selectedMap).length,
+                      restorableSession.questions.length
+                    )}
                   </div>
-                  <div className="mt-0.5 text-xs text-slate-600">
-                    系統已自動保存你的作答進度、刪去法劃線與後端剩餘時間，可無損繼續作答。
-                  </div>
+                  <div className="mt-0.5 text-xs text-ink-secondary">{t.resumeDesc}</div>
                 </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={restoreSavedSession}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    無損恢復作答
+                    {t.resumeBtn}
                   </button>
                   <button
                     type="button"
                     onClick={discardSavedSession}
-                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                    className="rounded-lg border border-rule bg-surface px-3 py-2 text-xs font-semibold text-ink-secondary hover:bg-subtle"
                   >
-                    放棄舊卷
+                    {t.discardBtn}
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Compact Entitlement Strip (keeps learning actions front-and-center) */}
+            {/* Compact Entitlement Strip */}
             <div
-              className={`rounded-2xl border px-4 py-3 ${
-                isEntitled ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'
+              className={`rounded-xl border px-4 py-3 ${
+                isEntitled ? 'border-jade-border bg-jade-bg/80' : 'border-seal-border bg-seal-bg/80'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
                   {isEntitled ? (
-                    <Unlock className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                    <Unlock className="h-4 w-4 text-jade" aria-hidden="true" />
                   ) : (
-                    <Lock className="h-4 w-4 text-amber-700" aria-hidden="true" />
+                    <Lock className="h-4 w-4 text-seal" aria-hidden="true" />
                   )}
                   <span>
-                    {isEntitled
-                      ? `已解鎖完整題庫（共 ${totalQuestions} 題）`
-                      : `免費體驗模式（精選 ${freeQuestions} / ${totalQuestions} 題）`}
+                    {isEntitled ? t.entitledBanner(totalQuestions) : t.freeBanner(freeQuestions, totalQuestions)}
                   </span>
                 </div>
 
                 {isEntitled ? (
                   <Link
                     href="/account"
-                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-50"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-jade-border bg-surface px-2.5 py-1 text-xs font-semibold text-jade hover:bg-jade-bg"
                   >
                     <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                    公司報銷收據
+                    {t.receiptShortcut}
                   </Link>
                 ) : (
                   <div className="flex items-center gap-2">
                     <Link
                       href="/#pricing"
-                      className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+                      className="rounded-md border border-seal-border bg-surface px-2.5 py-1 text-xs font-semibold text-seal hover:bg-seal-bg"
                     >
-                      查看方案
+                      {t.viewPlans}
                     </Link>
                     <button
                       type="button"
                       onClick={() => setShowRedeemForm(v => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-600"
+                      className="inline-flex items-center gap-1 rounded-md bg-pine px-2.5 py-1 text-xs font-semibold text-on-shell hover:bg-pine-hover"
                     >
                       <KeyRound className="h-3 w-3" aria-hidden="true" />
-                      {showRedeemForm ? '收合兌換碼' : '兌換碼解鎖'}
+                      {showRedeemForm ? t.hideRedeem : t.openRedeem}
                     </button>
                   </div>
                 )}
               </div>
 
               {!isEntitled && showRedeemForm && (
-                <form onSubmit={handleQuickRedeem} className="mt-3 flex flex-wrap gap-2 border-t border-amber-200/70 pt-3">
+                <form onSubmit={handleQuickRedeem} className="mt-3 flex flex-wrap gap-2 border-t border-seal-border/70 pt-3">
                   <input
                     value={redeemInput}
                     onChange={e => setRedeemInput(e.target.value)}
-                    placeholder="輸入 FPS / B2B 兌換碼"
-                    aria-label="輸入 FPS 兌換碼"
-                    className="w-48 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-mono uppercase"
+                    placeholder={t.redeemPlaceholder}
+                    aria-label={t.redeemPlaceholder}
+                    className="w-52 rounded-md border border-rule bg-surface px-3 py-1.5 font-mono text-xs uppercase text-ink focus:border-pine"
                   />
                   <button
                     type="submit"
                     disabled={!redeemInput.trim()}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-md bg-pine px-3.5 py-1.5 text-xs font-semibold text-on-shell hover:bg-pine-hover disabled:opacity-50"
                   >
-                    確認解鎖
+                    {t.redeemConfirm}
                   </button>
                 </form>
               )}
 
               {redeemNote && (
                 <div
-                  className={`mt-2 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                  role={redeemNote.type === 'err' ? 'alert' : 'status'}
+                  aria-live="polite"
+                  className={`mt-2 rounded-md border px-3 py-1.5 text-xs font-semibold ${
                     redeemNote.type === 'ok'
-                      ? 'bg-emerald-100/80 text-emerald-800'
-                      : 'bg-red-50 text-red-700'
+                      ? 'border-jade-border bg-jade-bg text-jade'
+                      : 'border-crimson-border bg-crimson-bg text-crimson'
                   }`}
                 >
                   {redeemNote.text}
@@ -1079,100 +1204,100 @@ export default function ExamWorkspaceClient({
               )}
             </div>
 
-            {/* Quick Learning Progress Strip (clickable shortcuts to Mistake Book & History) */}
+            {/* Learning Ledger Progress Strip */}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5">
-                <div className="text-xs font-medium text-slate-500">累計練習題次</div>
+              <div className="ledger-sheet rounded-xl px-4 py-3.5">
+                <div className="text-xs font-medium text-ink-muted">{t.statAnsweredTitle}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-extrabold text-slate-900">{cumulativeAnswered}</span>
-                  <span className="text-xs text-slate-500">題次</span>
+                  <span className="font-mono text-2xl font-bold tabular-nums text-ink">{cumulativeAnswered}</span>
+                  <span className="text-xs text-ink-muted">{t.statAnsweredUnit}</span>
                 </div>
-                <div className="mt-1 text-[11px] text-slate-400">
-                  {userId ? '已連結帳號並支援跨裝置同步' : '本機即時保存 · 登入可跨裝置同步'}
+                <div className="mt-1 text-[11px] text-ink-muted">
+                  {userId ? t.statCloudConnected : t.statLocalOnly}
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => setLobbyTab('mistakes')}
-                className={`rounded-2xl border px-4 py-3.5 text-left transition ${
+                className={`rounded-xl border px-4 py-3.5 text-left transition-colors ${
                   mistakeEntries.length > 0
-                    ? 'border-rose-200 bg-rose-50/40 hover:border-rose-400'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
+                    ? 'border-crimson-border bg-crimson-bg/60 hover:border-crimson'
+                    : 'ledger-sheet-interactive'
                 }`}
               >
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-                  <span>智慧錯題本</span>
-                  <span className="text-[11px] font-bold text-rose-600">前往攻克 →</span>
+                <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary">
+                  <span>{t.statMistakesTitle}</span>
+                  <span className="text-[11px] font-semibold text-crimson">{t.statMistakesAction}</span>
                 </div>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span
-                    className={`text-2xl font-extrabold ${
-                      mistakeEntries.length > 0 ? 'text-rose-600' : 'text-slate-900'
+                    className={`font-mono text-2xl font-bold tabular-nums ${
+                      mistakeEntries.length > 0 ? 'text-crimson' : 'text-ink'
                     }`}
                   >
                     {mistakeEntries.length}
                   </span>
-                  <span className="text-xs text-slate-500">題待攻克</span>
+                  <span className="text-xs text-ink-muted">{t.statMistakesUnit}</span>
                 </div>
-                <div className="mt-1 text-[11px] text-slate-500">連續答對 2 次自動移出錯題本</div>
+                <div className="mt-1 text-[11px] text-ink-muted">{t.statMistakesHint}</div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setLobbyTab('history')}
-                className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-left transition hover:border-blue-300"
+                className="ledger-sheet-interactive rounded-xl px-4 py-3.5 text-left"
               >
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-                  <span>作答歷史紀錄</span>
-                  <span className="text-[11px] font-bold text-blue-600">查看全部 →</span>
+                <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary">
+                  <span>{t.statHistoryTitle}</span>
+                  <span className="text-[11px] font-semibold text-pine">{t.statHistoryAction}</span>
                 </div>
                 <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-2xl font-extrabold text-slate-900">{historyList.length}</span>
-                  <span className="text-xs text-slate-500">場已批改</span>
+                  <span className="font-mono text-2xl font-bold tabular-nums text-ink">{historyList.length}</span>
+                  <span className="text-xs text-ink-muted">{t.statHistoryUnit}</span>
                 </div>
-                <div className="mt-1 text-[11px] text-slate-500">
+                <div className="mt-1 text-[11px] text-ink-muted">
                   {latestHistory
-                    ? `最近一次：${latestHistory.accuracyPct}%（${formatDateTime(latestHistory.completedAt)}）`
-                    : '交卷後自動保存，隨時回看與下載成績單'}
+                    ? t.statHistoryLatest(latestHistory.accuracyPct, formatDateTime(latestHistory.completedAt))
+                    : t.statHistoryEmptyHint}
                 </div>
               </button>
             </div>
 
             {/* 4 Independent Primary Navigation Tabs */}
             <nav
-              aria-label="刷題工作台主要功能分頁"
-              className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-100/80 p-1.5 sm:grid-cols-4"
+              aria-label={t.tabNavAria}
+              className="grid grid-cols-2 gap-1.5 rounded-xl border border-hairline bg-subtle p-1.5 sm:grid-cols-4"
             >
               {(
                 [
                   {
                     id: 'practice' as const,
-                    label: '日常主題刷題',
+                    label: t.tabPractice,
                     icon: BookOpen,
                     badge: null,
                     badgeTone: '',
                   },
                   {
                     id: 'exam_sim' as const,
-                    label: '1:1 仿真機考',
+                    label: t.tabExamSim,
                     icon: Clock,
                     badge: null,
                     badgeTone: '',
                   },
                   {
                     id: 'mistakes' as const,
-                    label: '智慧錯題本',
+                    label: t.tabMistakes,
                     icon: AlertTriangle,
                     badge: mistakeEntries.length > 0 ? mistakeEntries.length : null,
-                    badgeTone: 'bg-rose-600 text-white',
+                    badgeTone: 'bg-crimson text-on-shell',
                   },
                   {
                     id: 'history' as const,
-                    label: '作答歷史',
+                    label: t.tabHistory,
                     icon: History,
                     badge: historyList.length > 0 ? historyList.length : null,
-                    badgeTone: 'bg-slate-700 text-white',
+                    badgeTone: 'bg-shell text-on-shell',
                   },
                 ]
               ).map(tab => {
@@ -1182,21 +1307,22 @@ export default function ExamWorkspaceClient({
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => {
                       setLobbyTab(tab.id);
                       setErrorMsg(null);
                     }}
-                    className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition sm:text-sm ${
+                    className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
                       active
-                        ? 'bg-white text-blue-700 shadow-sm ring-1 ring-slate-200'
-                        : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                        ? 'bg-surface text-pine shadow-xs ring-1 ring-hairline'
+                        : 'text-ink-secondary hover:bg-surface/60 hover:text-ink'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{tab.label}</span>
                     {tab.badge !== null && (
                       <span
-                        className={`inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${tab.badgeTone}`}
+                        className={`inline-flex min-w-[1.25rem] items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${tab.badgeTone}`}
                       >
                         {tab.badge}
                       </span>
@@ -1207,45 +1333,50 @@ export default function ExamWorkspaceClient({
             </nav>
 
             {errorMsg && (
-              <div className="rounded-xl bg-red-50 p-3.5 text-sm font-medium text-red-700">{errorMsg}</div>
+              <div role="alert" className="rounded-lg border border-crimson-border bg-crimson-bg p-3.5 text-sm font-medium text-crimson">
+                {errorMsg}
+              </div>
             )}
 
             {/* TAB 1: DAILY TOPIC PRACTICE */}
             {lobbyTab === 'practice' && (
-              <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="ledger-sheet space-y-5 rounded-xl p-5 sm:p-6">
                 <div>
-                  <div className="text-xs font-bold text-blue-600">日常主題刷題</div>
-                  <h2 className="mt-1 text-lg font-bold text-slate-900">按章節專項練習 · 即時判題與法條拆解</h2>
-                  <p className="mt-1 text-xs text-slate-600">
-                    與模擬考題池嚴格隔離，每答完一題立即揭曉法規依據；答錯題目會自動同步至「智慧錯題本」。
-                  </p>
+                  <h2 className="text-lg font-bold text-ink">{t.practiceHeading}</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.practiceDesc}</p>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500">考綱章節（Topic）</label>
+                    <label htmlFor="practice-topic" className="block text-xs font-semibold text-ink-secondary">
+                      {t.topicLabel}
+                    </label>
                     <select
+                      id="practice-topic"
                       value={topic}
                       onChange={e => setTopic(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
                     >
-                      <option value="all">全部章節</option>
-                      {topics.map(t => (
-                        <option key={t.name} value={t.name}>
-                          {t.name}（{t.count} 題）
+                      <option value="all">{t.allTopics}</option>
+                      {topics.map(item => (
+                        <option key={item.name} value={item.name}>
+                          {t.topicCountOption(item.name, item.count)}
                         </option>
                       ))}
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500">難度（Difficulty）</label>
+                    <label htmlFor="practice-difficulty" className="block text-xs font-semibold text-ink-secondary">
+                      {t.difficultyLabel}
+                    </label>
                     <select
+                      id="practice-difficulty"
                       value={difficulty}
                       onChange={e => setDifficulty(e.target.value)}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
                     >
-                      <option value="all">全部難度</option>
+                      <option value="all">{t.allDifficulties}</option>
                       {difficulties.map(d => (
                         <option key={d} value={d}>
                           {d}
@@ -1255,27 +1386,28 @@ export default function ExamWorkspaceClient({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-500">
-                      單次題數{!isEntitled ? '（免費上限 20）' : ''}
+                    <label htmlFor="practice-count" className="block text-xs font-semibold text-ink-secondary">
+                      {t.countLabel(!isEntitled)}
                     </label>
                     <select
+                      id="practice-count"
                       value={count}
                       onChange={e => setCount(Number(e.target.value))}
-                      className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
                     >
                       {[5, 10, 20, ...(isEntitled ? [40, 60] : [])].map(n => (
                         <option key={n} value={n}>
-                          {n} 題
+                          {t.countOption(n)}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                  <div className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                    <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    動態洗牌 A/B/C/D 選項，支援右鍵或按鈕劃掉排除干擾項
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                  <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                    <ShieldCheck className="h-4 w-4 text-jade" aria-hidden="true" />
+                    {t.practiceFooterNote}
                   </div>
                   <button
                     type="button"
@@ -1286,10 +1418,10 @@ export default function ExamWorkspaceClient({
                       })
                     }
                     disabled={loading}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-pine px-6 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
                   >
                     <Play className="h-4 w-4" aria-hidden="true" />
-                    {loading ? '安全發卷中...' : '開始主題刷題'}
+                    {loading ? t.startingQuiz : t.startPracticeBtn}
                   </button>
                 </div>
               </section>
@@ -1297,40 +1429,38 @@ export default function ExamWorkspaceClient({
 
             {/* TAB 2: 1:1 CBE MOCK EXAM */}
             {lobbyTab === 'exam_sim' && (
-              <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="ledger-sheet space-y-5 rounded-xl p-5 sm:p-6">
                 <div>
-                  <div className="text-xs font-bold text-indigo-600">1:1 仿真電腦機考（HKSI CBE）</div>
-                  <h2 className="mt-1 text-lg font-bold text-slate-900">
-                    {exam.examQuestionCount} 題 · {exam.examDurationMinutes} 分鐘 · {exam.passScorePct}% 及格目標線
+                  <h2 className="text-lg font-bold text-ink">
+                    {t.mockHeading(exam.examQuestionCount, exam.examDurationMinutes, exam.passScorePct)}
                   </h2>
-                  <p className="mt-1 text-xs text-slate-600">
-                    完整還原 HKSI 試場規則：考試期間不提前揭曉答案，支援選項刪去法、標記覆核、中英即時對照與斷網無損復原；交卷後自動存入作答歷史並產出完整章節診斷成績單。
-                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.mockDesc}</p>
                 </div>
 
                 {mockPools.length > 0 && isEntitled && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <label className="block text-xs font-semibold text-slate-600">
-                      選擇隔離平行模擬卷（與日常練習零重疊，開考後鎖定版本快照）
+                  <div className="rounded-lg border border-hairline bg-subtle/60 p-4">
+                    <label htmlFor="mock-pool-select" className="block text-xs font-semibold text-ink-secondary">
+                      {t.mockPoolLabel}
                     </label>
                     <select
+                      id="mock-pool-select"
                       value={selectedMockPool}
                       onChange={e => setSelectedMockPool(e.target.value)}
-                      className="mt-2 w-full max-w-xs rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                      className="mt-2 w-full max-w-xs rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink focus:border-pine"
                     >
                       {mockPools.map((mp, i) => (
                         <option key={mp} value={mp}>
-                          平行模擬卷 Mock {i + 1}（{mp.toUpperCase()}）
+                          {t.mockPoolOption(i + 1, mp.toUpperCase())}
                         </option>
                       ))}
                     </select>
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                  <div className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-                    <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                    伺服器端嚴格計時與判題，交卷前絕不下發正解至瀏覽器
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                  <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                    <ShieldCheck className="h-4 w-4 text-jade" aria-hidden="true" />
+                    {t.mockFooterNote}
                   </div>
                   <button
                     type="button"
@@ -1341,10 +1471,10 @@ export default function ExamWorkspaceClient({
                       })
                     }
                     disabled={loading}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-pine px-6 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
                   >
                     <Play className="h-4 w-4" aria-hidden="true" />
-                    {loading ? '安全發卷中...' : '開始 1:1 仿真機考'}
+                    {loading ? t.startingQuiz : t.startMockBtn}
                   </button>
                 </div>
               </section>
@@ -1352,15 +1482,16 @@ export default function ExamWorkspaceClient({
 
             {/* TAB 3: SMART MISTAKE BOOK */}
             {lobbyTab === 'mistakes' && (
-              <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="ledger-sheet space-y-5 rounded-xl p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-bold text-rose-600">智慧錯題本</div>
-                    <h2 className="mt-1 text-lg font-bold text-slate-900">
-                      待攻克錯題（共 {mistakeEntries.length} 題）
+                    <h2 className="text-lg font-bold text-ink">
+                      {t.mistakesHeading(mistakeEntries.length)}
                     </h2>
-                    <p className="mt-1 text-xs text-slate-600">
-                      凡在練習或模擬考中答錯的題目皆會自動收錄；同一題<strong>連續答對 2 次</strong>即自動移出錯題本。
+                    <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                      {t.mistakesDescPrefix}
+                      <strong className="text-ink">{t.mistakesDescStrong}</strong>
+                      {t.mistakesDescSuffix}
                     </p>
                   </div>
 
@@ -1376,70 +1507,66 @@ export default function ExamWorkspaceClient({
                           countOverride: Math.min(filteredMistakeEntries.length, isEntitled ? 100 : 20),
                           labelOverride:
                             mistakeTopicFilter === 'all'
-                              ? `智慧錯題本重刷（${filteredMistakeEntries.length} 題）`
-                              : `錯題本重刷 · ${mistakeTopicFilter}`,
+                              ? t.mistakesDrillAll(filteredMistakeEntries.length)
+                              : t.mistakesDrillTopic(mistakeTopicFilter, filteredMistakeEntries.length),
                         })
                       }
-                      className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-rose-700 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-lg bg-crimson px-5 py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-crimson/90 disabled:opacity-50"
                     >
                       <Play className="h-4 w-4" aria-hidden="true" />
                       {loading
-                        ? '載入錯題中...'
+                        ? t.mistakesLoading
                         : mistakeTopicFilter === 'all'
-                          ? `一鍵重刷全部錯題（${filteredMistakeEntries.length} 題）`
-                          : `重刷 ${mistakeTopicFilter} 錯題（${filteredMistakeEntries.length} 題）`}
+                          ? t.mistakesDrillAll(filteredMistakeEntries.length)
+                          : t.mistakesDrillTopic(mistakeTopicFilter, filteredMistakeEntries.length)}
                     </button>
                   )}
                 </div>
 
                 {mistakeEntries.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-                    <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" aria-hidden="true" />
-                    <div className="mt-2 text-sm font-bold text-slate-800">目前沒有待攻克錯題</div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      在「日常主題刷題」或「1:1 仿真機考」中答錯的題目，會自動出現在這裡方便集中消滅。
-                    </p>
+                  <div className="rounded-lg border border-dashed border-rule bg-subtle/40 p-8 text-center">
+                    <CheckCircle2 className="mx-auto h-7 w-7 text-jade" aria-hidden="true" />
+                    <div className="mt-2 text-sm font-bold text-ink">{t.mistakesEmptyTitle}</div>
+                    <p className="mt-1 text-xs text-ink-muted">{t.mistakesEmptyDesc}</p>
                     <button
                       type="button"
                       onClick={() => setLobbyTab('practice')}
-                      className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                      className="mt-4 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
                     >
-                      前往日常主題刷題
+                      {t.mistakesEmptyCta}
                     </button>
                   </div>
                 ) : (
                   <>
-                    {/* Topic Filter Pills */}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => setMistakeTopicFilter('all')}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                        className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                           mistakeTopicFilter === 'all'
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            ? 'bg-shell text-on-shell'
+                            : 'border border-hairline bg-surface text-ink-secondary hover:bg-subtle'
                         }`}
                       >
-                        全部章節（{mistakeEntries.length}）
+                        {t.allTopicsCount(mistakeEntries.length)}
                       </button>
-                      {mistakeTopics.map(t => (
+                      {mistakeTopics.map(mt => (
                         <button
-                          key={t.topic}
+                          key={mt.topic}
                           type="button"
-                          onClick={() => setMistakeTopicFilter(t.topic)}
-                          className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                            mistakeTopicFilter === t.topic
-                              ? 'bg-rose-600 text-white'
-                              : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                          onClick={() => setMistakeTopicFilter(mt.topic)}
+                          className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                            mistakeTopicFilter === mt.topic
+                              ? 'bg-crimson text-on-shell'
+                              : 'border border-crimson-border bg-crimson-bg text-crimson hover:bg-crimson-bg/70'
                           }`}
                         >
-                          {t.topic}（{t.count}）
+                          {mt.topic} ({mt.count})
                         </button>
                       ))}
                     </div>
 
-                    {/* Mistake Question List */}
-                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                    <div className="divide-y divide-hairline rounded-lg border border-hairline">
                       {filteredMistakeEntries.slice(0, 50).map(item => (
                         <div
                           key={item.questionId}
@@ -1447,24 +1574,24 @@ export default function ExamWorkspaceClient({
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-mono font-bold text-slate-800">{item.questionId}</span>
-                              <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                              <span className="font-mono font-bold text-ink">{item.questionId}</span>
+                              <span className="rounded bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                                 {item.topic}
                               </span>
-                              <span className="text-[11px] text-rose-600">累計答錯 {item.wrong} 次</span>
+                              <span className="text-[11px] text-crimson">{t.wrongTimes(item.wrong)}</span>
                             </div>
                             {item.questionPreview && (
-                              <p className="mt-1 truncate text-xs text-slate-600">{item.questionPreview}</p>
+                              <p className="mt-1 truncate text-xs text-ink-secondary">{item.questionPreview}</p>
                             )}
                           </div>
                           <span
-                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                            className={`shrink-0 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums ${
                               item.streakCorrect === 1
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-rose-100 text-rose-700'
+                                ? 'border-seal-border bg-seal-bg text-seal'
+                                : 'border-crimson-border bg-crimson-bg text-crimson'
                             }`}
                           >
-                            移出進度 {item.streakCorrect}/2
+                            {t.streakProgress(item.streakCorrect)}
                           </span>
                         </div>
                       ))}
@@ -1476,43 +1603,38 @@ export default function ExamWorkspaceClient({
 
             {/* TAB 4: QUIZ HISTORY */}
             {lobbyTab === 'history' && (
-              <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="ledger-sheet space-y-4 rounded-xl p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-bold text-slate-600">作答歷史紀錄</div>
-                    <h2 className="mt-1 text-lg font-bold text-slate-900">
-                      已批改場次（共 {historyList.length} 筆）
+                    <h2 className="text-lg font-bold text-ink">
+                      {t.historyHeading(historyList.length)}
                     </h2>
-                    <p className="mt-1 text-xs text-slate-500">
-                      每次交卷自動保留完整得分、章節表現與當次詳解，點擊任一場次即可隨時重看或重新下載診斷成績單。
-                    </p>
+                    <p className="mt-1 text-xs text-ink-muted">{t.historyDesc}</p>
                   </div>
 
                   {!userId && (
                     <button
                       type="button"
                       onClick={() => setAuthOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-pine-border bg-pine-tint px-3.5 py-2 text-xs font-semibold text-pine hover:bg-pine-tint/70"
                     >
                       <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
-                      目前僅存於本機 · 登入開啟雲端同步
+                      {t.historyLocalBanner}
                     </button>
                   )}
                 </div>
 
                 {historyList.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-                    <History className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
-                    <div className="mt-2 text-sm font-bold text-slate-800">尚無作答歷史紀錄</div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      完成任一場「日常主題刷題」或「1:1 仿真機考」並交卷批改後，系統會自動在此保存紀錄。
-                    </p>
+                  <div className="rounded-lg border border-dashed border-rule bg-subtle/40 p-8 text-center">
+                    <History className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
+                    <div className="mt-2 text-sm font-bold text-ink">{t.historyEmptyTitle}</div>
+                    <p className="mt-1 text-xs text-ink-muted">{t.historyEmptyDesc}</p>
                     <button
                       type="button"
                       onClick={() => setLobbyTab('practice')}
-                      className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                      className="mt-4 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
                     >
-                      立即開始刷題
+                      {t.historyEmptyCta}
                     </button>
                   </div>
                 ) : (
@@ -1520,41 +1642,41 @@ export default function ExamWorkspaceClient({
                     {historyList.map(entry => (
                       <div
                         key={entry.id}
-                        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/40 p-4 transition hover:border-blue-300 hover:bg-white"
+                        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-hairline bg-ground/40 p-4 transition-colors hover:border-pine-border hover:bg-surface"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                                 entry.subMode === 'exam_sim'
-                                  ? 'bg-indigo-100 text-indigo-800'
+                                  ? 'border-pine-border bg-pine-tint text-pine'
                                   : entry.subMode === 'mistake_review'
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : 'bg-blue-100 text-blue-800'
+                                    ? 'border-crimson-border bg-crimson-bg text-crimson'
+                                    : 'border-hairline bg-subtle text-ink-secondary'
                               }`}
                             >
                               {entry.subMode === 'exam_sim'
-                                ? '仿真機考'
+                                ? t.subModeExamSim
                                 : entry.subMode === 'mistake_review'
-                                  ? '錯題重刷'
-                                  : '主題刷題'}
+                                  ? t.subModeMistake
+                                  : t.subModePractice}
                             </span>
-                            <span className="text-sm font-bold text-slate-900">{entry.label}</span>
-                            <span className="text-xs text-slate-400">{formatDateTime(entry.completedAt)}</span>
+                            <span className="text-sm font-bold text-ink">{entry.label}</span>
+                            <span className="font-mono text-xs text-ink-muted">{formatDateTime(entry.completedAt)}</span>
                           </div>
 
-                          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                          <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
                             <span
-                              className={`font-extrabold ${
-                                entry.passed ? 'text-emerald-700' : 'text-rose-600'
+                              className={`font-bold ${
+                                entry.passed ? 'text-jade' : 'text-crimson'
                               }`}
                             >
-                              得分 {entry.accuracyPct}%（{entry.passed ? '達標' : '待加強'}）
+                              {t.historyScore(entry.accuracyPct, entry.passed)}
                             </span>
-                            <span className="text-slate-600">答對 {entry.correctCount}</span>
-                            <span className="text-rose-600">答錯 {entry.wrongCount}</span>
-                            <span className="text-amber-700">未答 {entry.skippedCount}</span>
-                            <span className="text-slate-400">共 {entry.totalQuestions} 題</span>
+                            <span className="text-ink-secondary">{t.historyCorrect(entry.correctCount)}</span>
+                            <span className="text-crimson">{t.historyWrong(entry.wrongCount)}</span>
+                            <span className="text-seal">{t.historySkipped(entry.skippedCount)}</span>
+                            <span className="text-ink-muted">{t.historyTotal(entry.totalQuestions)}</span>
                           </div>
                         </div>
 
@@ -1562,9 +1684,9 @@ export default function ExamWorkspaceClient({
                           <button
                             type="button"
                             onClick={() => openHistoryEntry(entry)}
-                            className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                            className="rounded-lg bg-pine px-3.5 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
                           >
-                            查看診斷與解析
+                            {t.viewReportBtn}
                           </button>
                           <button
                             type="button"
@@ -1577,19 +1699,19 @@ export default function ExamWorkspaceClient({
                                 sessionLabel: entry.label,
                               })
                             }
-                            aria-label="下載此場診斷成績單"
-                            title="下載此場診斷成績單"
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            aria-label={t.posterAria}
+                            title={t.posterAria}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rule bg-surface px-3 py-2 text-xs font-semibold text-ink-secondary hover:bg-subtle hover:text-ink"
                           >
                             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                            成績單
+                            {t.posterBtn}
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteHistory(entry.id)}
-                            aria-label="刪除此筆紀錄"
-                            title="刪除此筆紀錄"
-                            className="rounded-xl p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            aria-label={t.deleteHistoryAria}
+                            title={t.deleteHistoryAria}
+                            className="rounded-lg p-2 text-ink-muted hover:bg-crimson-bg hover:text-crimson"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -1605,281 +1727,374 @@ export default function ExamWorkspaceClient({
 
         {/* STAGE 2: ACTIVE QUIZ (1:1 HKSI CBE Interface) */}
         {stage === 'quiz' && currentQ && (
-          <div className="grid gap-6 lg:grid-cols-[1fr_240px]">
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              {/* Subtle Dynamic Anti-Sharing Session Watermark (INV-07) */}
-              {watermarkTag && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.04]"
-                >
-                  <div className="-rotate-12 whitespace-nowrap font-mono text-3xl font-extrabold tracking-widest text-slate-900">
-                    {watermarkTag} · {watermarkTag}
+          <div className="space-y-4">
+            {/* Timer Milestone Warning Banner (F17) */}
+            {secondsLeft !== null && secondsLeft > 0 && secondsLeft <= 300 && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-semibold ${
+                  secondsLeft <= 60
+                    ? 'border-crimson-border bg-crimson-bg text-crimson'
+                    : 'border-seal-border bg-seal-bg text-seal'
+                }`}
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{secondsLeft <= 60 ? t.timerWarn1Min : t.timerWarn5Min}</span>
+              </div>
+            )}
+
+            <div className="grid gap-6 lg:grid-cols-[1fr_252px]">
+              <div className="ledger-sheet relative overflow-hidden rounded-xl p-5 sm:p-6">
+                {/* Subtle Dynamic Anti-Sharing Session Watermark (INV-07) */}
+                {watermarkTag && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.035]"
+                  >
+                    <div className="-rotate-12 whitespace-nowrap font-mono text-3xl font-extrabold tracking-widest text-ink">
+                      {watermarkTag} · {watermarkTag}
+                    </div>
+                  </div>
+                )}
+
+                {/* Question Statutory Metadata Rail */}
+                <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="font-mono text-sm font-bold tabular-nums text-ink">
+                      {t.questionIndex(idx + 1, questions.length)}
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      {currentQ.topic} · {currentQ.subtopic}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-md border border-hairline bg-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary">
+                      {currentQ.difficulty}
+                    </span>
+                    <button
+                      type="button"
+                      aria-pressed={flagged.has(currentQ.questionId)}
+                      onClick={() =>
+                        setFlagged(prev => {
+                          const next = new Set(prev);
+                          if (next.has(currentQ.questionId)) next.delete(currentQ.questionId);
+                          else next.add(currentQ.questionId);
+                          return next;
+                        })
+                      }
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        flagged.has(currentQ.questionId)
+                          ? 'border-seal-border bg-seal-bg text-seal'
+                          : 'border-hairline bg-surface text-ink-secondary hover:bg-subtle hover:text-ink'
+                      }`}
+                    >
+                      <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                      {flagged.has(currentQ.questionId) ? t.flagged : t.flagForReview}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openReportModal(currentQ.questionId)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        reportedIds.has(currentQ.questionId)
+                          ? 'border-jade-border bg-jade-bg text-jade'
+                          : 'border-hairline bg-surface text-ink-secondary hover:border-crimson-border hover:bg-crimson-bg hover:text-crimson'
+                      }`}
+                    >
+                      <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
+                      {reportedIds.has(currentQ.questionId) ? t.reported : t.reportIssue}
+                    </button>
                   </div>
                 </div>
-              )}
 
-              <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div>
-                  <span className="text-sm font-bold text-slate-900">
-                    第 {idx + 1} / {questions.length} 題
-                  </span>
-                  <span className="ml-2 text-xs text-slate-500">
-                    {currentQ.topic} · {currentQ.subtopic}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-                    {currentQ.difficulty}
-                  </span>
-                  <button
-                    type="button"
-                    aria-pressed={flagged.has(currentQ.questionId)}
-                    onClick={() =>
-                      setFlagged(prev => {
-                        const next = new Set(prev);
-                        if (next.has(currentQ.questionId)) next.delete(currentQ.questionId);
-                        else next.add(currentQ.questionId);
-                        return next;
-                      })
+                <h2 className="relative mt-5 text-base font-bold leading-[1.7] text-ink sm:text-lg">
+                  {renderQuestionStem(currentQ)}
+                </h2>
+
+                {/* Complex MCQ Roman-Numeral Statements Block (I, II, III, IV) */}
+                {currentQ.statements && currentQ.statements.length > 0 && (
+                  <div className="relative mt-4 space-y-2.5 rounded-lg border border-hairline bg-subtle/50 p-4 text-sm text-ink">
+                    {currentQ.statements.map(st => (
+                      <div key={st.id} className="flex items-start gap-2.5">
+                        <span className="min-w-[2.25rem] font-mono text-xs font-bold text-pine">
+                          ({st.id})
+                        </span>
+                        <div className="pretty-text leading-relaxed">{renderStatementText(st)}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Options List with CBE Strikethrough Elimination */}
+                <div className="relative mt-5 space-y-2.5">
+                  {currentQ.options.map(opt => {
+                    const chosen = selectedMap[currentQ.questionId] === opt.value;
+                    const struck = (strikethroughMap[currentQ.questionId] || []).includes(opt.value);
+                    const fb = feedbackMap[currentQ.questionId];
+
+                    let style = 'border-hairline bg-surface hover:border-pine-border hover:bg-pine-tint/40';
+                    if (fb) {
+                      if (opt.value === fb.correctDisplayKey) style = 'border-jade bg-jade-bg';
+                      else if (chosen && !fb.isCorrect) style = 'border-crimson bg-crimson-bg';
+                    } else if (chosen) {
+                      style = 'border-pine bg-pine-tint ring-1 ring-pine';
+                    } else if (struck) {
+                      style = 'border-hairline bg-subtle/40 opacity-55';
                     }
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                      flagged.has(currentQ.questionId)
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
-                  >
-                    <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                    {flagged.has(currentQ.questionId) ? '已標記' : '標記覆核'}
-                  </button>
+
+                    return (
+                      <div
+                        key={opt.value}
+                        onContextMenu={e => {
+                          e.preventDefault();
+                          toggleStrikethrough(currentQ.questionId, opt.value);
+                        }}
+                        className={`flex items-stretch gap-2 rounded-lg border p-2 transition-colors ${style}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => submitChoice(currentQ.questionId, opt.value)}
+                          className="flex flex-1 items-start gap-3 rounded-md p-2 text-left text-sm"
+                        >
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-bold ${
+                              chosen && !fb
+                                ? 'bg-pine text-on-shell'
+                                : fb && opt.value === fb.correctDisplayKey
+                                  ? 'bg-jade text-on-shell'
+                                  : fb && chosen && !fb.isCorrect
+                                    ? 'bg-crimson text-on-shell'
+                                    : 'bg-subtle text-ink-secondary'
+                            }`}
+                          >
+                            {opt.value}
+                          </span>
+                          <span
+                            className={`pretty-text leading-relaxed text-ink ${
+                              struck && !chosen && !fb ? 'line-through text-ink-muted' : ''
+                            }`}
+                          >
+                            {renderOptionText(opt)}
+                          </span>
+                        </button>
+
+                        {!fb && (
+                          <button
+                            type="button"
+                            aria-label={t.strikeAria(opt.value)}
+                            aria-pressed={struck}
+                            title={t.strikeTitle}
+                            onClick={() => toggleStrikethrough(currentQ.questionId, opt.value)}
+                            className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                              struck
+                                ? 'bg-shell text-on-shell'
+                                : 'text-ink-muted hover:bg-subtle hover:text-ink'
+                            }`}
+                          >
+                            <Slash className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span className="text-[11px]">{t.strikeShortLabel}</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Instant Server Feedback (Practice Mode) + Precompiled Statutory Breakdown */}
+                {feedbackMap[currentQ.questionId] && (
+                  <div className="relative mt-5 space-y-3" role="status" aria-live="polite">
+                    <div
+                      className={`rounded-lg border p-4 text-sm ${
+                        feedbackMap[currentQ.questionId].isCorrect
+                          ? 'border-jade-border bg-jade-bg text-ink'
+                          : 'border-crimson-border bg-crimson-bg text-ink'
+                      }`}
+                    >
+                      <div
+                        className={`flex items-center gap-2 font-bold ${
+                          feedbackMap[currentQ.questionId].isCorrect ? 'text-jade' : 'text-crimson'
+                        }`}
+                      >
+                        {feedbackMap[currentQ.questionId].isCorrect ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <XCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        )}
+                        {feedbackMap[currentQ.questionId].isCorrect ? t.correctBanner : t.wrongBanner}
+                        {t.correctAnswerLabel(feedbackMap[currentQ.questionId].correctDisplayKey)}
+                      </div>
+                      <p className="mt-2 leading-relaxed text-ink-secondary">
+                        {feedbackMap[currentQ.questionId].explanation}
+                      </p>
+                      {feedbackMap[currentQ.questionId].reference && (
+                        <div className="mt-2.5 border-t border-hairline/70 pt-2 font-mono text-xs text-ink-muted">
+                          {t.statutoryRefLabel}
+                          {feedbackMap[currentQ.questionId].reference}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-lg border border-pine-border bg-pine-tint/50 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-pine">
+                          <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
+                          {t.breakdownTitle}
+                        </div>
+                        {!breakdownMap[currentQ.questionId] && (
+                          <button
+                            type="button"
+                            disabled={breakdownLoading}
+                            onClick={() => loadStatutoryBreakdown(currentQ.questionId)}
+                            className="rounded-md bg-pine px-3 py-1 text-xs font-semibold text-on-shell hover:bg-pine-hover disabled:opacity-50"
+                          >
+                            {breakdownLoading ? t.breakdownLoading : t.breakdownExpandBtn}
+                          </button>
+                        )}
+                      </div>
+                      {breakdownMap[currentQ.questionId] && (
+                        <div className="mt-3 whitespace-pre-wrap rounded-md border border-hairline bg-surface p-3.5 text-xs leading-relaxed text-ink">
+                          {breakdownMap[currentQ.questionId]}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {errorMsg && (
+                  <div role="alert" className="mt-4 rounded-lg border border-seal-border bg-seal-bg p-3 text-xs font-medium text-seal">
+                    {errorMsg}
+                  </div>
+                )}
+
+                <div className="relative mt-6 flex items-center justify-between border-t border-hairline pt-4">
                   <button
                     type="button"
-                    onClick={() => openReportModal(currentQ.questionId)}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                      reportedIds.has(currentQ.questionId)
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700'
-                    }`}
+                    disabled={idx === 0}
+                    onClick={() => setIdx(i => Math.max(0, i - 1))}
+                    className="rounded-lg border border-rule bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink disabled:opacity-40"
                   >
-                    <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
-                    {reportedIds.has(currentQ.questionId) ? '已反饋' : '錯題反饋'}
+                    {t.prevQuestion}
                   </button>
-                </div>
-              </div>
-
-              <h2 className="relative mt-5 text-lg font-bold leading-relaxed text-slate-900">
-                {renderQuestionStem(currentQ)}
-              </h2>
-
-              {/* Complex MCQ Roman-Numeral Statements Block (I, II, III, IV) */}
-              {currentQ.statements && currentQ.statements.length > 0 && (
-                <div className="relative mt-4 space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4 text-sm text-slate-800">
-                  {currentQ.statements.map(st => (
-                    <div key={st.id} className="flex items-start gap-2.5">
-                      <span className="min-w-[2rem] font-mono text-xs font-bold text-slate-600">
-                        ({st.id})
-                      </span>
-                      <div className="pretty-text leading-relaxed">{renderStatementText(st)}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Options List with CBE Strikethrough Elimination */}
-              <div className="relative mt-5 space-y-3">
-                {currentQ.options.map(opt => {
-                  const chosen = selectedMap[currentQ.questionId] === opt.value;
-                  const struck = (strikethroughMap[currentQ.questionId] || []).includes(opt.value);
-                  const fb = feedbackMap[currentQ.questionId];
-
-                  let style = 'border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/40';
-                  if (fb) {
-                    if (opt.value === fb.correctDisplayKey) style = 'border-emerald-500 bg-emerald-50';
-                    else if (chosen && !fb.isCorrect) style = 'border-red-400 bg-red-50';
-                  } else if (chosen) {
-                    style = 'border-blue-600 bg-blue-50 ring-1 ring-blue-600';
-                  } else if (struck) {
-                    style = 'border-slate-200 bg-slate-50/70 opacity-55';
-                  }
-
-                  return (
-                    <div
-                      key={opt.value}
-                      onContextMenu={e => {
-                        e.preventDefault();
-                        toggleStrikethrough(currentQ.questionId, opt.value);
-                      }}
-                      className={`flex items-stretch gap-2 rounded-xl border p-2 transition ${style}`}
-                    >
+                  <div className="flex gap-2">
+                    {idx < questions.length - 1 ? (
                       <button
                         type="button"
-                        onClick={() => submitChoice(currentQ.questionId, opt.value)}
-                        className="flex flex-1 items-start gap-3 rounded-lg p-2 text-left text-sm"
+                        onClick={() => setIdx(i => i + 1)}
+                        className="rounded-lg bg-pine px-5 py-2 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover"
                       >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-slate-100 font-bold text-slate-700">
-                          {opt.value}
-                        </span>
-                        <span
-                          className={`pretty-text leading-relaxed text-slate-800 ${
-                            struck && !chosen && !fb ? 'line-through text-slate-400' : ''
-                          }`}
-                        >
-                          {renderOptionText(opt)}
-                        </span>
+                        {t.nextQuestion}
                       </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSubmitConfirmOpen(true)}
+                        disabled={loading}
+                        className="rounded-lg bg-jade px-5 py-2 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover"
+                      >
+                        {loading ? t.gradingBusy : t.submitAndViewReport}
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-                      {!fb && (
-                        <button
-                          type="button"
-                          aria-label={`劃掉排除選項 ${opt.value}`}
-                          aria-pressed={struck}
-                          title="刪去法：劃掉排除此干擾項（亦可直接對選項按滑鼠右鍵）"
-                          onClick={() => toggleStrikethrough(currentQ.questionId, opt.value)}
-                          className={`inline-flex shrink-0 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition ${
-                            struck
-                              ? 'bg-slate-700 text-white'
-                              : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
-                          }`}
-                        >
-                          <Slash className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                <div className="relative mt-3 hidden items-center justify-end font-mono text-[11px] text-ink-muted lg:flex">
+                  {t.shortcutHintDesktop}
+                </div>
               </div>
 
-              {/* Instant Server Feedback (Practice Mode) + Zero-Hallucination Precompiled Statutory Breakdown */}
-              {feedbackMap[currentQ.questionId] && (
-                <div className="relative mt-5 space-y-3">
-                  <div
-                    className={`rounded-xl p-4 text-sm ${
-                      feedbackMap[currentQ.questionId].isCorrect
-                        ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200'
-                        : 'bg-red-50 text-red-900 ring-1 ring-red-200'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 font-bold">
-                      {feedbackMap[currentQ.questionId].isCorrect ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-red-600" aria-hidden="true" />
-                      )}
-                      {feedbackMap[currentQ.questionId].isCorrect ? '答對！' : '答錯（已自動加入智慧錯題本）'}（正確答案：
-                      {feedbackMap[currentQ.questionId].correctDisplayKey}）
-                    </div>
-                    <p className="mt-2 leading-relaxed">{feedbackMap[currentQ.questionId].explanation}</p>
-                    {feedbackMap[currentQ.questionId].reference && (
-                      <div className="mt-2 text-xs opacity-75">
-                        公開法規依據：{feedbackMap[currentQ.questionId].reference}
-                      </div>
+              {/* Signature Move: Compact 60-Question CBE Matrix Navigator */}
+              <aside id="question-navigator" className="ledger-sheet h-fit overflow-hidden rounded-xl">
+                <div className="border-b border-hairline bg-subtle/60 px-4 py-3">
+                  <div className="flex items-center justify-between font-mono text-xs font-bold tabular-nums text-ink">
+                    <span>{t.navigatorTitle(answeredCount, questions.length)}</span>
+                    {flaggedCount > 0 && (
+                      <span className="inline-flex items-center gap-1 text-seal">
+                        <Flag className="h-3 w-3" aria-hidden="true" />
+                        {flaggedCount}
+                      </span>
                     )}
                   </div>
+                </div>
 
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-900">
-                        <BookOpenCheck className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                        法規條文與考場陷阱深度拆解（受控審定版）
-                      </div>
-                      {!breakdownMap[currentQ.questionId] && (
+                <div className="p-4">
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {questions.map((q, i) => {
+                      const answered = Boolean(selectedMap[q.questionId]);
+                      const isFlg = flagged.has(q.questionId);
+                      const active = i === idx;
+                      return (
                         <button
+                          key={q.questionId}
                           type="button"
-                          disabled={breakdownLoading}
-                          onClick={() => loadStatutoryBreakdown(currentQ.questionId)}
-                          className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                          aria-label={t.navigatorJumpAria(i + 1)}
+                          onClick={() => setIdx(i)}
+                          className={`rounded-md py-1.5 font-mono text-xs font-bold tabular-nums transition-colors ${
+                            active
+                              ? 'bg-pine text-on-shell'
+                              : isFlg
+                                ? 'border border-seal-border bg-seal-bg text-seal'
+                                : answered
+                                  ? 'border border-jade-border bg-jade-bg text-jade'
+                                  : 'border border-hairline bg-ground text-ink-secondary hover:bg-subtle hover:text-ink'
+                          }`}
                         >
-                          {breakdownLoading ? '載入中...' : '展開考場排除要點'}
+                          {i + 1}
                         </button>
-                      )}
-                    </div>
-                    {breakdownMap[currentQ.questionId] && (
-                      <div className="mt-3 whitespace-pre-wrap rounded-lg bg-white p-3 text-xs leading-relaxed text-slate-800 ring-1 ring-indigo-100">
-                        {breakdownMap[currentQ.questionId]}
-                      </div>
-                    )}
+                      );
+                    })}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitConfirmOpen(true)}
+                    disabled={loading}
+                    className="mt-4 w-full rounded-lg bg-shell py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover"
+                  >
+                    {t.submitEarlyBtn}
+                  </button>
                 </div>
-              )}
+              </aside>
+            </div>
 
-              {errorMsg && (
-                <div className="mt-4 rounded-xl bg-amber-50 p-3 text-xs font-medium text-amber-900">
-                  {errorMsg}
-                </div>
-              )}
-
-              <div className="relative mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+            {/* Sticky Mobile Bottom Action Bar (MTR thumb zone) */}
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface px-4 py-2.5 shadow-lg lg:hidden">
+              <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
                 <button
                   type="button"
                   disabled={idx === 0}
                   onClick={() => setIdx(i => Math.max(0, i - 1))}
-                  className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-40"
+                  className="rounded-lg border border-rule bg-surface px-3.5 py-2.5 text-xs font-semibold text-ink-secondary hover:bg-subtle disabled:opacity-40"
                 >
-                  上一題
+                  {t.prevQuestion}
                 </button>
-                <div className="flex gap-2">
-                  {idx < questions.length - 1 ? (
-                    <button
-                      type="button"
-                      onClick={() => setIdx(i => i + 1)}
-                      className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                    >
-                      下一題
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={finishQuiz}
-                      disabled={loading}
-                      className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                    >
-                      {loading ? '批改中...' : '交卷並查看診斷報告'}
-                    </button>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    document.getElementById('question-navigator')?.scrollIntoView({ behavior: 'smooth' })
+                  }
+                  className="rounded-lg border border-hairline bg-subtle px-3.5 py-2.5 font-mono text-xs font-bold tabular-nums text-ink hover:bg-hairline"
+                >
+                  {t.mobileNavBtn} {answeredCount}/{questions.length}
+                </button>
+                {idx < questions.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setIdx(i => i + 1)}
+                    className="rounded-lg bg-pine px-4 py-2.5 text-xs font-semibold text-on-shell hover:bg-pine-hover"
+                  >
+                    {t.nextQuestion}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => setSubmitConfirmOpen(true)}
+                    className="rounded-lg bg-jade px-4 py-2.5 text-xs font-semibold text-on-shell hover:bg-pine-hover"
+                  >
+                    {loading ? t.gradingBusy : t.submitConfirmSubmitNow}
+                  </button>
+                )}
               </div>
             </div>
-
-            {/* Right Sidebar: Question Navigator Grid */}
-            <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="text-xs font-bold text-slate-900">
-                題號導覽（已答 {Object.keys(selectedMap).length} / {questions.length}）
-              </div>
-              <div className="mt-3 grid grid-cols-5 gap-1.5">
-                {questions.map((q, i) => {
-                  const answered = Boolean(selectedMap[q.questionId]);
-                  const isFlg = flagged.has(q.questionId);
-                  const active = i === idx;
-                  return (
-                    <button
-                      key={q.questionId}
-                      type="button"
-                      aria-label={`跳至第 ${i + 1} 題`}
-                      onClick={() => setIdx(i)}
-                      className={`rounded-lg py-1.5 text-xs font-bold transition ${
-                        active
-                          ? 'bg-blue-600 text-white'
-                          : isFlg
-                            ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-400'
-                            : answered
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {i + 1}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={finishQuiz}
-                disabled={loading}
-                className="mt-4 w-full rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
-              >
-                提前交卷批改
-              </button>
-            </aside>
           </div>
         )}
 
@@ -1887,11 +2102,11 @@ export default function ExamWorkspaceClient({
         {stage === 'result' && summary && (
           <div className="space-y-6">
             {/* History Save / Review Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs">
-              <div className="font-semibold text-blue-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-pine-border bg-pine-tint px-4 py-2.5 text-xs">
+              <div className="font-semibold text-pine">
                 {resultMeta?.fromHistory
-                  ? `歷史紀錄回顧：${resultMeta.label}（${formatDateTime(resultMeta.completedAt)}）`
-                  : `✓ 本次作答（${resultMeta?.label || '測驗'}）已自動保存至「作答歷史」${userId ? '並同步至雲端' : ''}`}
+                  ? t.resultFromHistory(resultMeta.label, formatDateTime(resultMeta.completedAt))
+                  : t.resultSaved(resultMeta?.label || t.tabPractice, Boolean(userId))}
               </div>
               <button
                 type="button"
@@ -1899,18 +2114,20 @@ export default function ExamWorkspaceClient({
                   setLobbyTab('history');
                   setStage('lobby');
                 }}
-                className="font-bold text-blue-700 hover:underline"
+                className="font-semibold text-pine underline-offset-4 hover:underline"
               >
-                前往作答歷史列表 →
+                {t.goHistoryList}
               </button>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="ledger-sheet rounded-xl p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                      summary.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                      summary.passed
+                        ? 'border-jade-border bg-jade-bg text-jade'
+                        : 'border-crimson-border bg-crimson-bg text-crimson'
                     }`}
                   >
                     {summary.passed ? (
@@ -1919,32 +2136,32 @@ export default function ExamWorkspaceClient({
                       <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                     )}
                     {summary.passed
-                      ? `達平台練習目標（≥ ${summary.passScorePct}% 及格線）`
-                      : `未達 ${summary.passScorePct}% 目標線，答錯題目已收錄至智慧錯題本`}
+                      ? t.resultPassed(summary.passScorePct)
+                      : t.resultFailed(summary.passScorePct)}
                   </span>
 
-                  <div className="mt-3 text-4xl font-extrabold text-slate-900">
+                  <div className="mt-3 font-mono text-4xl font-bold tabular-nums text-ink">
                     {summary.accuracyPct}%{' '}
-                    <span className="text-base font-semibold text-slate-500">
-                      （已作答 {summary.answeredCount} / {summary.totalQuestions} 題）
+                    <span className="font-sans text-base font-medium text-ink-muted">
+                      {t.resultAnsweredOf(summary.answeredCount, summary.totalQuestions)}
                     </span>
                   </div>
 
                   {/* Explicit 3-stat pills: Correct / Wrong / Skipped */}
-                  <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
-                    <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-emerald-700">
-                      答對 {summary.correctCount} 題
+                  <div className="mt-3 flex flex-wrap gap-2 font-mono text-xs font-semibold tabular-nums">
+                    <span className="rounded-md border border-jade-border bg-jade-bg px-2.5 py-1 text-jade">
+                      {t.resultCorrectPill(summary.correctCount)}
                     </span>
-                    <span className="rounded-lg bg-rose-50 px-2.5 py-1 text-rose-700">
-                      答錯 {summary.wrongCount} 題
+                    <span className="rounded-md border border-crimson-border bg-crimson-bg px-2.5 py-1 text-crimson">
+                      {t.resultWrongPill(summary.wrongCount)}
                     </span>
-                    <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-amber-800">
-                      未作答 {summary.skippedCount} 題
+                    <span className="rounded-md border border-seal-border bg-seal-bg px-2.5 py-1 text-seal">
+                      {t.resultSkippedPill(summary.skippedCount)}
                     </span>
                   </div>
 
-                  <p className="mt-2 text-xs text-slate-500">
-                    說明：以上為本次測驗觀察得分與章節表現，不代表官方通過概率預測（鎖定題庫版本：{summary.bundleVersion || 'p1-v1.5.0'}）。
+                  <p className="mt-2.5 text-xs text-ink-muted">
+                    {t.resultDisclaimer(summary.bundleVersion || 'p1-v1.5.0')}
                   </p>
                 </div>
 
@@ -1960,10 +2177,10 @@ export default function ExamWorkspaceClient({
                         sessionLabel: resultMeta?.label,
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-surface px-4 py-2.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    下載診斷成績單
+                    {t.downloadPosterBtn}
                   </button>
 
                   {wrongReviews.length > 0 && (
@@ -1976,12 +2193,12 @@ export default function ExamWorkspaceClient({
                           subMode: 'mistake_review',
                           onlyQuestionIds: wrongReviews.map(r => r.questionId),
                           countOverride: wrongReviews.length,
-                          labelOverride: `重刷本次錯題（${wrongReviews.length} 題）`,
+                          labelOverride: t.retakeWrongBtn(wrongReviews.length),
                         })
                       }
-                      className="rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                      className="rounded-lg bg-crimson px-4 py-2.5 text-xs font-semibold text-on-shell hover:bg-crimson/90 disabled:opacity-50"
                     >
-                      重刷本次錯題（{wrongReviews.length}）
+                      {t.retakeWrongBtn(wrongReviews.length)}
                     </button>
                   )}
 
@@ -1991,31 +2208,36 @@ export default function ExamWorkspaceClient({
                       setLobbyTab('practice');
                       setStage('lobby');
                     }}
-                    className="rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700"
+                    className="rounded-lg bg-pine px-4 py-2.5 text-xs font-semibold text-on-shell hover:bg-pine-hover"
                   >
-                    返回刷題大廳
+                    {t.backLobbyBtn}
                   </button>
                 </div>
               </div>
 
-              {/* Topic Weakness Breakdown */}
-              <div className="mt-6 border-t border-slate-100 pt-5">
-                <h3 className="text-sm font-bold text-slate-900">
-                  各考綱章節觀察得分（共 {summary.topicBreakdown.length} 章）
-                </h3>
+              {/* Topic Weakness Breakdown with 70% Pass Benchmark Line */}
+              <div className="mt-6 border-t border-hairline pt-5">
+                <h2 className="text-sm font-bold text-ink">
+                  {t.topicBreakdownTitle(summary.topicBreakdown.length)}
+                </h2>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {summary.topicBreakdown.map(t => (
-                    <div key={t.topic} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                  {summary.topicBreakdown.map(tb => (
+                    <div key={tb.topic} className="rounded-lg border border-hairline bg-ground/50 p-3.5">
                       <div className="flex items-center justify-between text-xs font-semibold">
-                        <span className="text-slate-800">{t.topic}</span>
-                        <span className={t.accuracyPct >= 70 ? 'text-emerald-700' : 'text-red-600'}>
-                          {t.accuracyPct}% ({t.correct}/{t.total})
+                        <span className="text-ink">{tb.topic}</span>
+                        <span className={`font-mono tabular-nums ${tb.accuracyPct >= 70 ? 'text-jade' : 'text-crimson'}`}>
+                          {tb.accuracyPct}% ({tb.correct}/{tb.total})
                         </span>
                       </div>
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                      <div className="relative mt-2 h-2 overflow-hidden rounded-full bg-subtle">
                         <div
-                          className={`h-full rounded-full ${t.accuracyPct >= 70 ? 'bg-emerald-500' : 'bg-red-500'}`}
-                          style={{ width: `${t.accuracyPct}%` }}
+                          className={`h-full rounded-full ${tb.accuracyPct >= 70 ? 'bg-jade' : 'bg-crimson'}`}
+                          style={{ width: `${tb.accuracyPct}%` }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          title="70%"
+                          className="absolute inset-y-0 left-[70%] w-0.5 bg-ink/40"
                         />
                       </div>
                     </div>
@@ -2024,32 +2246,32 @@ export default function ExamWorkspaceClient({
               </div>
             </div>
 
-            {/* Review Section: Separated Wrong vs Skipped Tabs (Scheme B: Skipped hidden by default!) */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-                <div className="flex gap-2">
+            {/* Review Section: Separated Wrong vs Skipped Tabs */}
+            <div className="ledger-sheet rounded-xl p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => setResultTab('wrong')}
-                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                    className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
                       resultTab === 'wrong'
-                        ? 'bg-rose-600 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        ? 'bg-crimson text-on-shell'
+                        : 'border border-hairline bg-subtle text-ink-secondary hover:bg-hairline'
                     }`}
                   >
-                    本次答錯詳解（{wrongReviews.length} 題）
+                    {t.wrongTabLabel(wrongReviews.length)}
                   </button>
                   {skippedReviews.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setResultTab('skipped')}
-                      className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                      className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
                         resultTab === 'skipped'
-                          ? 'bg-amber-600 text-white shadow-sm'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          ? 'bg-seal text-on-shell'
+                          : 'border border-hairline bg-subtle text-ink-secondary hover:bg-hairline'
                       }`}
                     >
-                      未作答題目（{skippedReviews.length} 題 · 預設隱藏答案）
+                      {t.skippedTabLabel(skippedReviews.length)}
                     </button>
                   )}
                 </div>
@@ -2064,13 +2286,13 @@ export default function ExamWorkspaceClient({
                         subMode: 'topic_practice',
                         onlyQuestionIds: skippedReviews.map(r => r.questionId),
                         countOverride: Math.min(skippedReviews.length, isEntitled ? 100 : 20),
-                        labelOverride: `補做未作答題目（${skippedReviews.length} 題）`,
+                        labelOverride: t.redoSkippedBtn(skippedReviews.length),
                       })
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-seal px-3.5 py-2 text-xs font-semibold text-on-shell hover:bg-seal/90 disabled:opacity-50"
                   >
                     <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    補做這 {skippedReviews.length} 道未答題
+                    {t.redoSkippedBtn(skippedReviews.length)}
                   </button>
                 )}
               </div>
@@ -2079,51 +2301,54 @@ export default function ExamWorkspaceClient({
               {resultTab === 'wrong' && (
                 <div className="mt-4">
                   {wrongReviews.length === 0 ? (
-                    <div className="rounded-xl bg-emerald-50/70 p-5 text-center">
-                      <p className="text-sm font-bold text-emerald-800">
-                        {summary.answeredCount === 0
-                          ? '本次尚未作答任何題目。'
-                          : '太棒了！已作答的題目全數答對，沒有答錯題目。'}
+                    <div className="rounded-lg border border-jade-border bg-jade-bg/70 p-5 text-center">
+                      <p className="text-sm font-bold text-jade">
+                        {summary.answeredCount === 0 ? t.wrongEmptyNoneAnswered : t.wrongEmptyAllCorrect}
                       </p>
                       {skippedReviews.length > 0 && (
-                        <p className="mt-1 text-xs text-slate-600">
-                          另有 {skippedReviews.length} 題未作答（已預設隱藏答案以避免劇透，可切換上方分頁查看或補做）。
+                        <p className="mt-1 text-xs text-ink-secondary">
+                          {t.wrongEmptyHasSkipped(skippedReviews.length)}
                         </p>
                       )}
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-hairline">
                       {wrongReviews.map(r => (
                         <div key={r.questionId} className="py-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="text-xs font-semibold text-slate-500">
-                              第 {r.position} 題 · {r.topic} · {r.questionId}
+                            <div className="font-mono text-xs font-semibold text-ink-muted">
+                              {t.reviewPos(r.position, r.topic, r.questionId)}
                             </div>
                             <button
                               type="button"
                               onClick={() => openReportModal(r.questionId)}
-                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
                                 reportedIds.has(r.questionId)
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700'
+                                  ? 'border-jade-border bg-jade-bg text-jade'
+                                  : 'border-hairline bg-surface text-ink-secondary hover:border-crimson-border hover:bg-crimson-bg hover:text-crimson'
                               }`}
                             >
                               <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
-                              {reportedIds.has(r.questionId) ? '已反饋' : '錯題反饋'}
+                              {reportedIds.has(r.questionId) ? t.reported : t.reportIssue}
                             </button>
                           </div>
-                          <div className="mt-1 text-sm font-bold text-slate-900">{r.question}</div>
-                          <div className="mt-2 space-y-1 rounded-xl bg-slate-50 p-3 text-xs">
-                            <div className="text-red-700">
-                              你的答案：{r.selectedDisplayKey}. {r.selectedLabel}
+                          <div className="mt-1.5 text-sm font-bold leading-relaxed text-ink">{r.question}</div>
+                          <div className="mt-2.5 space-y-1.5 rounded-lg border border-hairline bg-subtle/50 p-3 text-xs">
+                            <div className="text-crimson">
+                              {t.yourAnswer}
+                              {r.selectedDisplayKey}. {r.selectedLabel}
                             </div>
-                            <div className="font-semibold text-emerald-700">
-                              正確答案：{r.correctDisplayKey}. {r.correctLabel}
+                            <div className="font-semibold text-jade">
+                              {t.correctAnswerPrefix}
+                              {r.correctDisplayKey}. {r.correctLabel}
                             </div>
                           </div>
-                          <p className="mt-2 text-xs leading-relaxed text-slate-700">{r.explanation}</p>
+                          <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">{r.explanation}</p>
                           {r.reference && (
-                            <div className="mt-1 text-[11px] text-slate-400">公開法規出處：{r.reference}</div>
+                            <div className="mt-1.5 font-mono text-[11px] text-ink-muted">
+                              {t.statutoryRefLabel}
+                              {r.reference}
+                            </div>
                           )}
                         </div>
                       ))}
@@ -2132,22 +2357,24 @@ export default function ExamWorkspaceClient({
                 </div>
               )}
 
-              {/* TAB B: SKIPPED QUESTIONS (Hidden by default; per-question manual reveal) */}
+              {/* TAB B: SKIPPED QUESTIONS */}
               {resultTab === 'skipped' && (
                 <div className="mt-4 space-y-4">
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-                    為避免劇透影響後續刷題效果，未作答題目<strong>預設不展示正確答案與解析</strong>。建議直接點擊右上角「補做未答題」，或針對單題手動點擊「揭曉答案」。
+                  <div className="rounded-lg border border-seal-border bg-seal-bg/70 px-4 py-3 text-xs text-seal">
+                    {t.skippedNoticePrefix}
+                    <strong>{t.skippedNoticeStrong}</strong>
+                    {t.skippedNoticeSuffix}
                   </div>
 
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-hairline">
                     {skippedReviews.map(r => {
                       const isRevealed = revealedSkippedIds.has(r.questionId);
                       return (
                         <div key={r.questionId} className="py-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="text-xs font-semibold text-slate-500">
-                              第 {r.position} 題 · {r.topic} · {r.questionId} ·{' '}
-                              <span className="text-amber-700">未作答</span>
+                            <div className="font-mono text-xs font-semibold text-ink-muted">
+                              {t.reviewPos(r.position, r.topic, r.questionId)} ·{' '}
+                              <span className="font-sans text-seal">{t.unansweredTag}</span>
                             </div>
                             <button
                               type="button"
@@ -2159,36 +2386,40 @@ export default function ExamWorkspaceClient({
                                   return next;
                                 })
                               }
-                              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                              className={`inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
                                 isRevealed
-                                  ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                                  : 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                                  ? 'border-hairline bg-subtle text-ink-secondary hover:bg-hairline'
+                                  : 'border-seal-border bg-seal-bg text-seal hover:bg-seal-bg/70'
                               }`}
                             >
                               {isRevealed ? (
                                 <>
                                   <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                                  隱藏答案
+                                  {t.hideAnswer}
                                 </>
                               ) : (
                                 <>
                                   <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                  揭曉答案
+                                  {t.revealAnswer}
                                 </>
                               )}
                             </button>
                           </div>
 
-                          <div className="mt-1 text-sm font-bold text-slate-900">{r.question}</div>
+                          <div className="mt-1.5 text-sm font-bold leading-relaxed text-ink">{r.question}</div>
 
                           {isRevealed && (
-                            <div className="mt-3 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs">
-                              <div className="font-semibold text-emerald-800">
-                                正確答案：{r.correctDisplayKey}. {r.correctLabel}
+                            <div className="mt-3 space-y-2 rounded-lg border border-jade-border bg-jade-bg/60 p-3.5 text-xs">
+                              <div className="font-semibold text-jade">
+                                {t.correctAnswerPrefix}
+                                {r.correctDisplayKey}. {r.correctLabel}
                               </div>
-                              <p className="leading-relaxed text-slate-700">{r.explanation}</p>
+                              <p className="leading-relaxed text-ink-secondary">{r.explanation}</p>
                               {r.reference && (
-                                <div className="text-[11px] text-slate-500">公開法規出處：{r.reference}</div>
+                                <div className="font-mono text-[11px] text-ink-muted">
+                                  {t.statutoryRefLabel}
+                                  {r.reference}
+                                </div>
                               )}
                             </div>
                           )}
@@ -2203,9 +2434,165 @@ export default function ExamWorkspaceClient({
         )}
       </main>
 
+      {/* Mid-Exam Exit Confirmation Modal (F16) */}
+      {exitConfirmOpen && stage === 'quiz' && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-shell-deep/55 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exit-confirm-title"
+          onClick={e => {
+            if (e.target === e.currentTarget) setExitConfirmOpen(false);
+          }}
+        >
+          <div className="ledger-modal w-full max-w-md rounded-xl p-6">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-seal-border bg-seal-bg text-seal">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 id="exit-confirm-title" className="text-base font-bold text-ink">
+                  {t.exitConfirmTitle}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                  {mode === 'exam_sim' ? t.exitConfirmDescMock : t.exitConfirmDescPractice}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setExitConfirmOpen(false)}
+                className="rounded-lg border border-rule bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary hover:bg-subtle"
+              >
+                {t.submitConfirmKeepWorking}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExitConfirmOpen(false);
+                  router.push('/');
+                }}
+                className="rounded-lg bg-shell px-5 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
+              >
+                {t.exitConfirmLeave}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pre-Submit Confirmation Modal (F5) */}
+      {submitConfirmOpen && stage === 'quiz' && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-shell-deep/55 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submit-confirm-title"
+          onClick={e => {
+            if (e.target === e.currentTarget && !loading) setSubmitConfirmOpen(false);
+          }}
+        >
+          <div className="ledger-modal w-full max-w-md rounded-xl p-6">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-seal-border bg-seal-bg text-seal">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 id="submit-confirm-title" className="text-base font-bold text-ink">
+                  {t.submitConfirmTitle}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                  {mode === 'exam_sim' ? t.submitConfirmDescMock : t.submitConfirmDescPractice}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-hairline bg-subtle/60 p-3 text-center">
+              <div>
+                <div className="text-[11px] font-medium text-ink-muted">{t.submitConfirmAnswered}</div>
+                <div className="mt-0.5 font-mono text-lg font-bold tabular-nums text-jade">
+                  {answeredCount}/{questions.length}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-medium text-ink-muted">{t.submitConfirmUnanswered}</div>
+                <div
+                  className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
+                    unansweredCount > 0 ? 'text-seal' : 'text-ink'
+                  }`}
+                >
+                  {unansweredCount}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] font-medium text-ink-muted">{t.submitConfirmFlagged}</div>
+                <div
+                  className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
+                    flaggedCount > 0 ? 'text-seal' : 'text-ink'
+                  }`}
+                >
+                  {flaggedCount}
+                </div>
+              </div>
+            </div>
+
+            {firstUnansweredIdx >= 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIdx(firstUnansweredIdx);
+                  setSubmitConfirmOpen(false);
+                }}
+                className="mt-3 w-full rounded-lg border border-seal-border bg-seal-bg py-2 text-xs font-semibold text-seal hover:bg-seal-bg/70"
+              >
+                {t.submitConfirmJumpUnanswered} (#{firstUnansweredIdx + 1})
+              </button>
+            )}
+
+            {firstUnansweredIdx < 0 && firstFlaggedIdx >= 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIdx(firstFlaggedIdx);
+                  setSubmitConfirmOpen(false);
+                }}
+                className="mt-3 w-full rounded-lg border border-seal-border bg-seal-bg py-2 text-xs font-semibold text-seal hover:bg-seal-bg/70"
+              >
+                {t.submitConfirmJumpFlagged} (#{firstFlaggedIdx + 1})
+              </button>
+            )}
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setSubmitConfirmOpen(false)}
+                className="rounded-lg border border-rule bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary hover:bg-subtle"
+              >
+                {t.submitConfirmKeepWorking}
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setSubmitConfirmOpen(false);
+                  void finishQuiz();
+                }}
+                className="rounded-lg bg-jade px-5 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover disabled:opacity-50"
+              >
+                {loading ? t.gradingBusy : t.submitConfirmSubmitNow}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Inline Auth Modal for One-Click Cloud Sync */}
       <AuthModal
         open={authOpen}
+        lang={lang}
         onClose={() => setAuthOpen(false)}
         onSignedIn={email => {
           setUserEmail(email);
@@ -2216,7 +2603,7 @@ export default function ExamWorkspaceClient({
       {/* Optional-Reason Question Feedback Modal */}
       {reportTargetId && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-shell-deep/55 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="report-modal-title"
@@ -2224,22 +2611,20 @@ export default function ExamWorkspaceClient({
             if (e.target === e.currentTarget && !reportBusy) setReportTargetId(null);
           }}
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
-            <div className="flex items-start justify-between gap-3">
+          <div className="ledger-modal w-full max-w-md rounded-xl p-5">
+            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
               <div>
-                <h3 id="report-modal-title" className="text-base font-bold text-slate-900">
-                  錯題反饋
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  題號：<span className="font-mono font-semibold text-slate-700">{reportTargetId}</span>（原因與說明皆可選填，直接送出亦可）
-                </p>
+                <h2 id="report-modal-title" className="text-base font-bold text-ink">
+                  {t.reportModalTitle}
+                </h2>
+                <p className="mt-0.5 font-mono text-xs text-ink-muted">{t.reportModalSubtitle(reportTargetId)}</p>
               </div>
               <button
                 type="button"
-                aria-label="關閉視窗"
+                aria-label={copy.common.close}
                 disabled={reportBusy}
                 onClick={() => setReportTargetId(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1 text-ink-muted hover:bg-subtle hover:text-ink"
               >
                 <XCircle className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -2247,15 +2632,15 @@ export default function ExamWorkspaceClient({
 
             <form onSubmit={submitQuestionReport} className="mt-4 space-y-4">
               <div>
-                <div className="mb-2 text-xs font-semibold text-slate-700">問題類型（選填）</div>
+                <div className="mb-2 text-xs font-semibold text-ink-secondary">{t.reportReasonLabel}</div>
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      ['wrong_answer', '答案有誤'],
-                      ['outdated_law', '法規已過時'],
-                      ['ambiguous', '題意／選項不清'],
-                      ['typo', '錯字／翻譯問題'],
-                      ['other', '其他'],
+                      ['wrong_answer', t.reportReasons.wrong_answer],
+                      ['outdated_law', t.reportReasons.outdated_law],
+                      ['ambiguous', t.reportReasons.ambiguous],
+                      ['typo', t.reportReasons.typo],
+                      ['other', t.reportReasons.other],
                     ] as const
                   ).map(([val, label]) => {
                     const active = reportReason === val;
@@ -2264,10 +2649,10 @@ export default function ExamWorkspaceClient({
                         key={val}
                         type="button"
                         onClick={() => setReportReason(active ? '' : val)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                           active
-                            ? 'bg-blue-600 text-white'
-                            : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-pine text-on-shell'
+                            : 'border border-hairline bg-subtle text-ink-secondary hover:bg-hairline'
                         }`}
                       >
                         {label}
@@ -2278,8 +2663,8 @@ export default function ExamWorkspaceClient({
               </div>
 
               <div>
-                <label htmlFor="report-detail" className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  補充原因（選填，可留空）
+                <label htmlFor="report-detail" className="mb-1.5 block text-xs font-semibold text-ink-secondary">
+                  {t.reportDetailLabel}
                 </label>
                 <textarea
                   id="report-detail"
@@ -2287,13 +2672,13 @@ export default function ExamWorkspaceClient({
                   maxLength={1000}
                   value={reportDetail}
                   onChange={e => setReportDetail(e.target.value)}
-                  placeholder="例如：答案應為 B、條文已修訂或文字有誤…（不填也可直接按送出）"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  placeholder={t.reportDetailPlaceholder}
+                  className="w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-pine"
                 />
               </div>
 
               {reportError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <div role="alert" className="rounded-lg border border-crimson-border bg-crimson-bg px-3 py-2 text-xs text-crimson">
                   {reportError}
                 </div>
               )}
@@ -2303,16 +2688,16 @@ export default function ExamWorkspaceClient({
                   type="button"
                   disabled={reportBusy}
                   onClick={() => setReportTargetId(null)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-lg border border-rule bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary hover:bg-subtle"
                 >
-                  取消
+                  {copy.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={reportBusy}
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                  className="rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover disabled:opacity-60"
                 >
-                  {reportBusy ? '送出中...' : '送出反饋'}
+                  {reportBusy ? t.reportSubmitting : t.reportSubmitBtn}
                 </button>
               </div>
             </form>
