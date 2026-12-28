@@ -39,3 +39,36 @@ export function generateRedemptionCode(prefix = 'FPS'): string {
   }
   return `${cleanPrefix}-${part1}-${part2}`;
 }
+
+export interface StockCodeCandidate {
+  is_active: boolean;
+  used_count: number;
+  max_uses: number;
+  expires_at: string | null;
+}
+
+/**
+ * Counts currently usable redemption codes and returns how many new codes
+ * are needed to reach `targetStock`.
+ */
+export function computeReplenishDeficit(
+  rows: StockCodeCandidate[],
+  targetStock: number,
+  nowMs = Date.now()
+): { currentAvailable: number; deficit: number } {
+  const safeTarget = Math.max(0, Math.trunc(targetStock));
+  let currentAvailable = 0;
+  for (const row of rows) {
+    if (!row.is_active) continue;
+    if (row.used_count >= row.max_uses) continue;
+    if (row.expires_at) {
+      const expMs = new Date(row.expires_at).getTime();
+      if (!Number.isNaN(expMs) && expMs <= nowMs) continue;
+    }
+    currentAvailable += 1;
+  }
+  return {
+    currentAvailable,
+    deficit: Math.max(0, safeTarget - currentAvailable),
+  };
+}

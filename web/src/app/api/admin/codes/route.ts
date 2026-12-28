@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateRedemptionCode, verifyAdminSecret } from '@/lib/admin-auth';
+import {
+  computeReplenishDeficit,
+  generateRedemptionCode,
+  verifyAdminSecret,
+} from '@/lib/admin-auth';
 import { getExamMeta, getProductSku } from '@/lib/catalog';
 import { enforceApiRateLimit } from '@/lib/rate-limit';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
@@ -91,6 +95,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    const mode = body.mode === 'replenish' ? 'replenish' : 'create';
     const skuCode = String(body.skuCode || '').trim();
     const sku = getProductSku(skuCode);
     if (!sku) {
@@ -106,17 +111,7 @@ export async function POST(req: NextRequest) {
       targetExamId = requestedExam;
     }
 
-    const count = Math.trunc(Number(body.count ?? 1));
-    if (!Number.isFinite(count) || count < 1 || count > 50) {
-      return NextResponse.json({ error: '一次產生數量須介於 1 至 50 之間' }, { status: 400 });
-    }
-
-    const maxUses = Math.trunc(Number(body.maxUses ?? 1));
-    if (!Number.isFinite(maxUses) || maxUses < 1 || maxUses > 1000) {
-      return NextResponse.json({ error: '可用次數須介於 1 至 1000 之間' }, { status: 400 });
-    }
-
-    const defaultBatch = `fps-${new Date().toISOString().slice(0, 7)}`;
+    const defaultBatch = `${mode === 'replenish' ? 'fps-stock' : 'fps'}-${new Date().toISOString().slice(0, 7)}`;
     const batchLabel = String(body.batchLabel || defaultBatch).trim().slice(0, 80) || defaultBatch;
 
     let expiresAt: string | null = null;
@@ -126,6 +121,92 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: '無效的過期日期格式' }, { status: 400 });
       }
       expiresAt = parsed.toISOString();
+    }
+
+    if (mode === 'replenish') {
+      const targetStock = Math.trunc(Number(body.targetStock ?? 10));
+      if (!Number.isFinite(targetStock) || targetStock < 1 || targetStock > 50) {
+        return NextResponse.json({ error: '目標庫存數量須介於 1 至 50 之間' }, { status: 400 });
+      }
+
+      let stockQuery = admin
+        .from('redemption_codes')
+        .select('is_active, used_count, max_uses, expires_at')
+        .eq('sku_code', sku.skuCode)
+        .eq('is_active', true);
+
+      if (targetExamId) {
+        stockQuery = stockQuery.eq('target_exam_id', targetExamId);
+      } else {
+        stockQuery = stockQuery.is('target_exam_id', null);
+      }
+
+      const { data: existingRows, error: stockErr } = await stockQuery;
+      if (stockErr) {
+        return NextResponse.json({ error: stockErr.message }, { status: 500 });
+      }
+
+      const { currentAvailable, deficit } = computeReplenishDeficit(existingRows || [], targetStock);
+      if (deficit === 0) {
+        return NextResponse.json(
+          {
+            success: true,
+            replenished: 0,
+            currentAvailable,
+            targetStock,
+            codes: [] as RedemptionCodeRow[],
+          },
+          { status: 200 }
+        );
+      }
+
+      const prefix = body.prefix ? String(body.prefix).trim() : 'FPS';
+      const generated = new Set<string>();
+      while (generated.size < deficit) {
+        generated.add(generateRedemptionCode(prefix));
+      }
+
+      const rows = [...generated].map(code => ({
+        code,
+        sku_code: sku.skuCode,
+        target_exam_id: targetExamId,
+        batch_label: batchLabel,
+        max_uses: 1,
+        used_count: 0,
+        expires_at: expiresAt,
+        is_active: true,
+      }));
+
+      const { data: inserted, error: insertErr } = await admin
+        .from('redemption_codes')
+        .insert(rows)
+        .select('code, sku_code, target_exam_id, batch_label, max_uses, used_count, expires_at, is_active, created_at');
+
+      if (insertErr) {
+        return NextResponse.json({ error: insertErr.message }, { status: 500 });
+      }
+
+      const createdRows = (inserted || []) as RedemptionCodeRow[];
+      return NextResponse.json(
+        {
+          success: true,
+          replenished: createdRows.length,
+          currentAvailable: currentAvailable + createdRows.length,
+          targetStock,
+          codes: createdRows,
+        },
+        { status: 201 }
+      );
+    }
+
+    const count = Math.trunc(Number(body.count ?? 1));
+    if (!Number.isFinite(count) || count < 1 || count > 50) {
+      return NextResponse.json({ error: '一次產生數量須介於 1 至 50 之間' }, { status: 400 });
+    }
+
+    const maxUses = Math.trunc(Number(body.maxUses ?? 1));
+    if (!Number.isFinite(maxUses) || maxUses < 1 || maxUses > 1000) {
+      return NextResponse.json({ error: '可用次數須介於 1 至 1000 之間' }, { status: 400 });
     }
 
     const customCodeRaw = body.customCode ? String(body.customCode).trim().toUpperCase() : '';

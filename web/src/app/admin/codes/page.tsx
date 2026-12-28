@@ -8,6 +8,7 @@ import {
   Copy,
   KeyRound,
   LogOut,
+  PackagePlus,
   PlusCircle,
   RefreshCw,
   Search,
@@ -85,7 +86,30 @@ export default function AdminCodesPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [togglingCode, setTogglingCode] = useState<string | null>(null);
 
+  // One-click stock replenish state
+  const [replenishSku, setReplenishSku] = useState('single-90d');
+  const [replenishExam, setReplenishExam] = useState('hksi-p1');
+  const [targetStock, setTargetStock] = useState(10);
+  const [replenishBusy, setReplenishBusy] = useState(false);
+  const [replenishMsg, setReplenishMsg] = useState<{ type: 'ok' | 'info' | 'err'; text: string } | null>(null);
+
   const selectedSku = useMemo(() => getProductSku(skuCode), [skuCode]);
+  const selectedReplenishSku = useMemo(() => getProductSku(replenishSku), [replenishSku]);
+
+  const replenishStockInfo = useMemo(() => {
+    const isExam = selectedReplenishSku?.scopeType === 'exam';
+    let available = 0;
+    for (const row of codes) {
+      if (row.sku_code !== replenishSku) continue;
+      if (isExam && row.target_exam_id !== replenishExam) continue;
+      if (!isExam && row.target_exam_id !== null) continue;
+      if (getCodeStatus(row) === 'available') available += 1;
+    }
+    return {
+      available,
+      deficit: Math.max(0, targetStock - available),
+    };
+  }, [codes, replenishSku, replenishExam, selectedReplenishSku, targetStock]);
 
   const fetchCodes = useCallback(async (secret: string) => {
     setLoading(true);
@@ -200,6 +224,54 @@ export default function AdminCodesPage() {
       setCreateError('網路錯誤，請重試');
     } finally {
       setCreateBusy(false);
+    }
+  }
+
+  async function handleReplenishStock() {
+    if (!adminSecret) return;
+    setReplenishBusy(true);
+    setReplenishMsg(null);
+    setCreateError(null);
+
+    try {
+      const res = await fetch('/api/admin/codes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-secret': adminSecret,
+        },
+        body: JSON.stringify({
+          mode: 'replenish',
+          skuCode: replenishSku,
+          targetExamId: selectedReplenishSku?.scopeType === 'exam' ? replenishExam : null,
+          targetStock,
+          batchLabel: `fps-stock-${new Date().toISOString().slice(0, 7)}`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setReplenishMsg({ type: 'err', text: data.error || '補充庫存失敗' });
+        return;
+      }
+
+      const created: RedemptionCodeRow[] = data.codes || [];
+      if (created.length === 0) {
+        setReplenishMsg({
+          type: 'info',
+          text: `庫存已充足（目前可用 ${data.currentAvailable} 組，達目標水位 ${data.targetStock} 組），未新增兌換碼。`,
+        });
+      } else {
+        setRecentlyCreated(created);
+        setCodes(prev => [...created, ...prev]);
+        setReplenishMsg({
+          type: 'ok',
+          text: `已自動補足 ${created.length} 組新兌換碼，目前可用庫存達 ${data.currentAvailable} 組！`,
+        });
+      }
+    } catch {
+      setReplenishMsg({ type: 'err', text: '網路錯誤，請重試' });
+    } finally {
+      setReplenishBusy(false);
     }
   }
 
@@ -400,6 +472,134 @@ export default function AdminCodesPage() {
             <div className="text-xs text-slate-500">已停用／過期</div>
             <div className="mt-1 text-2xl font-bold text-slate-600">{stats.inactive}</div>
           </div>
+        </section>
+
+        {/* One-Click Inventory Replenish Card */}
+        <section className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 to-white p-5 shadow-sm">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <PackagePlus className="h-5 w-5 text-indigo-600" />
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">一鍵補充庫存</h2>
+                <p className="text-xs text-slate-500">
+                  自動檢查目前可用兌換碼數量，不足目標水位時只補足缺口，不會重複超發
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-white px-3 py-1 font-medium text-slate-700 border border-slate-200">
+                目前可用：<strong className="text-indigo-700">{replenishStockInfo.available}</strong> / {targetStock} 組
+              </span>
+              {replenishStockInfo.deficit > 0 ? (
+                <span className="rounded-full bg-amber-100 px-2.5 py-1 font-semibold text-amber-800">
+                  缺口 {replenishStockInfo.deficit} 組
+                </span>
+              ) : (
+                <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-semibold text-emerald-800">
+                  庫存充足
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">補充方案</label>
+              <select
+                value={replenishSku}
+                onChange={e => setReplenishSku(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+              >
+                {PRODUCT_SKUS.map(sku => (
+                  <option key={sku.skuCode} value={sku.skuCode}>
+                    {sku.name['zh-Hant']}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {selectedReplenishSku?.scopeType === 'exam' ? (
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">指定科目</label>
+                <select
+                  value={replenishExam}
+                  onChange={e => setReplenishExam(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                >
+                  {HKSI_EXAMS.map(exam => (
+                    <option key={exam.id} value={exam.id}>
+                      {exam.code} — {exam.title['zh-Hant']}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">適用範圍</label>
+                <div className="rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm text-slate-600">
+                  {selectedReplenishSku?.scopeType === 'all' ? '全站 8 科' : selectedReplenishSku?.scopeExams.join(', ')}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">目標保持庫存（組）</label>
+              <div className="flex items-center gap-1.5">
+                {[5, 10, 20].map(preset => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setTargetStock(preset)}
+                    className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
+                      targetStock === preset
+                        ? 'bg-indigo-600 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={targetStock}
+                  onChange={e => setTargetStock(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                  className="w-full min-w-[60px] rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <button
+                type="button"
+                disabled={replenishBusy}
+                onClick={handleReplenishStock}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition"
+              >
+                <PackagePlus className="h-4 w-4" />
+                {replenishBusy
+                  ? '補充中...'
+                  : replenishStockInfo.deficit > 0
+                    ? `一鍵補足 ${replenishStockInfo.deficit} 組至 ${targetStock} 組`
+                    : `檢查庫存（目前 ${replenishStockInfo.available} 組）`}
+              </button>
+            </div>
+          </div>
+
+          {replenishMsg && (
+            <div
+              className={`mt-3 rounded-xl px-3.5 py-2 text-xs ${
+                replenishMsg.type === 'ok'
+                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : replenishMsg.type === 'info'
+                    ? 'border border-indigo-200 bg-indigo-50 text-indigo-800'
+                    : 'border border-rose-200 bg-rose-50 text-rose-700'
+              }`}
+            >
+              {replenishMsg.text}
+            </div>
+          )}
         </section>
 
         {/* Generate New Code Card */}

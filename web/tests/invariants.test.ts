@@ -30,6 +30,7 @@ import {
   clearReceiptsForTests,
 } from '../src/lib/receipts';
 import {
+  computeReplenishDeficit,
   generateRedemptionCode,
   verifyAdminSecretValue,
 } from '../src/lib/admin-auth';
@@ -384,6 +385,32 @@ test('ADMIN-CODES: Secret guard (401) & unambiguous FPS redemption code generato
   assert.equal(verifyAdminSecretValue('short', 'short'), false);
   assert.equal(verifyAdminSecretValue('wrong_secret_1234', 'super_secret_admin_key_v15'), false);
   assert.equal(verifyAdminSecretValue('super_secret_admin_key_v15', 'super_secret_admin_key_v15'), true);
+
+  // 2b. Inventory replenish deficit ignores inactive, exhausted, and expired codes
+  const now = Date.parse('2026-12-28T12:00:00Z');
+  const stockCheck = computeReplenishDeficit(
+    [
+      { is_active: true, used_count: 0, max_uses: 1, expires_at: null }, // valid
+      { is_active: true, used_count: 0, max_uses: 1, expires_at: '2027-01-01T00:00:00Z' }, // valid
+      { is_active: true, used_count: 1, max_uses: 1, expires_at: null }, // exhausted
+      { is_active: false, used_count: 0, max_uses: 1, expires_at: null }, // inactive
+      { is_active: true, used_count: 0, max_uses: 1, expires_at: '2026-12-27T00:00:00Z' }, // expired
+    ],
+    10,
+    now
+  );
+  assert.deepEqual(stockCheck, { currentAvailable: 2, deficit: 8 });
+  assert.deepEqual(
+    computeReplenishDeficit(
+      [
+        { is_active: true, used_count: 0, max_uses: 1, expires_at: null },
+        { is_active: true, used_count: 0, max_uses: 1, expires_at: null },
+      ],
+      2,
+      now
+    ),
+    { currentAvailable: 2, deficit: 0 }
+  );
 
   // 3. /api/admin/codes GET/POST/PATCH MUST reject unauthorized callers with 401
   const prevSecret = process.env.ADMIN_API_SECRET;
