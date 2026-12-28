@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import { ExamMeta, Lang } from '@/lib/catalog';
 import type { PublicOption, PublicQuizQuestion, PublicStatement } from '@/lib/quiz-engine';
+import { getSupabaseBrowser } from '@/lib/supabase-browser';
 
 interface Props {
   exam: ExamMeta;
@@ -98,9 +100,11 @@ export default function ExamWorkspaceClient({
   difficulties,
   initialEntitled,
 }: Props) {
+  const router = useRouter();
   const [lang, setLang] = useState<Lang>(initialLang);
   const [bilingualCompare, setBilingualCompare] = useState(false);
   const [isEntitled, setIsEntitled] = useState(initialEntitled);
+  const [userId, setUserId] = useState<string | null>(null);
   const [stage, setStage] = useState<'lobby' | 'quiz' | 'result'>('lobby');
   const [isOffline, setIsOffline] = useState(false);
 
@@ -120,7 +124,36 @@ export default function ExamWorkspaceClient({
 
   // Quick redeem state
   const [redeemInput, setRedeemInput] = useState('');
-  const [redeemNote, setRedeemNote] = useState<string | null>(null);
+  const [redeemNote, setRedeemNote] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  // Sync auth userId & cross-tab entitlement changes
+  useEffect(() => {
+    const sb = getSupabaseBrowser();
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => {
+        if (data.session?.user?.id) setUserId(data.session.user.id);
+      });
+    }
+    const syncEntitlement = async () => {
+      try {
+        const res = await fetch('/api/entitlements', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const unlocked = Boolean(
+          data.hasAllAccess || (Array.isArray(data.unlockedExams) && data.unlockedExams.includes(exam.id))
+        );
+        setIsEntitled(unlocked);
+        router.refresh();
+      } catch {
+        // Ignore network errors
+      }
+    };
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === 'quz_entitlement_sync') void syncEntitlement();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [exam.id, router]);
 
   // Active session state (STRICT INV-01: ZERO correct answers exist in client state until graded!)
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -459,15 +492,33 @@ export default function ExamWorkspaceClient({
     const res = await fetch('/api/billing/redeem', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: redeemInput }),
+      body: JSON.stringify({ code: redeemInput, userId }),
     });
     const data = await res.json();
     if (!res.ok) {
-      setRedeemNote(data.error || '無效的兌換碼');
+      setRedeemNote({ type: 'err', text: data.error || '無效的兌換碼' });
     } else {
-      setIsEntitled(true);
+      const unlockedList: string[] = Array.isArray(data.unlockedExams) ? data.unlockedExams : [];
+      const coversThisExam = unlockedList.includes(exam.id);
+      if (coversThisExam) {
+        setIsEntitled(true);
+        setRedeemNote({
+          type: 'ok',
+          text: `已解鎖：${data.planLabel}，現在可使用全部 ${totalQuestions} 題並開立公司報銷收據！`,
+        });
+      } else {
+        setRedeemNote({
+          type: 'err',
+          text: `已兌換「${data.planLabel}」，但此方案未包含 HKSI ${exam.code}。`,
+        });
+      }
       setRedeemInput('');
-      setRedeemNote(`已解鎖：${data.planLabel}，現在可使用完整題庫並開立公司報銷收據！`);
+      try {
+        localStorage.setItem('quz_entitlement_sync', String(Date.now()));
+      } catch {
+        // Ignore storage errors
+      }
+      router.refresh();
     }
   }
 
@@ -757,25 +808,44 @@ export default function ExamWorkspaceClient({
                     下載公司報銷 PDF 收據
                   </Link>
                 ) : (
-                  <form onSubmit={handleQuickRedeem} className="flex gap-2">
-                    <input
-                      value={redeemInput}
-                      onChange={e => setRedeemInput(e.target.value)}
-                      placeholder="輸入 FPS 兌換碼"
-                      aria-label="輸入 FPS 兌換碼"
-                      className="w-40 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs uppercase"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-600"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href="/#pricing"
+                      className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
                     >
-                      <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                      解鎖
-                    </button>
-                  </form>
+                      查看 FPS / 方案定價
+                    </Link>
+                    <form onSubmit={handleQuickRedeem} className="flex gap-2">
+                      <input
+                        value={redeemInput}
+                        onChange={e => setRedeemInput(e.target.value)}
+                        placeholder="輸入 FPS 兌換碼"
+                        aria-label="輸入 FPS 兌換碼"
+                        className="w-36 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-mono uppercase"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!redeemInput.trim()}
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-600 disabled:opacity-50"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                        解鎖
+                      </button>
+                    </form>
+                  </div>
                 )}
               </div>
-              {redeemNote && <div className="mt-2 text-xs font-semibold text-blue-700">{redeemNote}</div>}
+              {redeemNote && (
+                <div
+                  className={`mt-2 rounded-lg px-3 py-2 text-xs font-semibold ${
+                    redeemNote.type === 'ok'
+                      ? 'bg-emerald-100/80 text-emerald-800'
+                      : 'bg-red-50 text-red-700'
+                  }`}
+                >
+                  {redeemNote.text}
+                </div>
+              )}
             </div>
 
             {/* Mode Cards */}

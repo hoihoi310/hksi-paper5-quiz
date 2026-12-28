@@ -57,28 +57,37 @@ export default function AccountPage() {
       // Ignore storage errors
     }
 
-    Promise.all([fetch('/api/entitlements'), fetch('/api/billing/receipt')])
-      .then(async ([entRes, rcptRes]) => {
-        if (entRes.ok) {
-          const entData = await entRes.json();
-          const hasPaid = Boolean(entData.hasAllAccess || (entData.unlockedExams || []).length > 0);
-          setEntitled(hasPaid);
-          setPlanLabel(entData.planLabel || '免費體驗版');
-          setValidUntil(entData.validUntil || null);
-        }
-        if (rcptRes.ok) {
-          const rcptData = await rcptRes.json();
-          const latest: ReceiptRecord | undefined = rcptData.receipts?.[0];
-          if (latest) {
-            setReceipt(latest);
-            setCompanyTitle(latest.companyTitle);
-            setCandidateName(latest.candidateName);
+    const loadAccount = () => {
+      Promise.all([fetch('/api/entitlements', { cache: 'no-store' }), fetch('/api/billing/receipt', { cache: 'no-store' })])
+        .then(async ([entRes, rcptRes]) => {
+          if (entRes.ok) {
+            const entData = await entRes.json();
+            const hasPaid = Boolean(entData.hasAllAccess || (entData.unlockedExams || []).length > 0);
+            setEntitled(hasPaid);
+            setPlanLabel(entData.planLabel || '免費體驗版');
+            setValidUntil(entData.validUntil || null);
           }
-        }
-      })
-      .catch(() => {
-        setPlanLabel('免費體驗版');
-      });
+          if (rcptRes.ok) {
+            const rcptData = await rcptRes.json();
+            const latest: ReceiptRecord | undefined = rcptData.receipts?.[0];
+            if (latest) {
+              setReceipt(latest);
+              setCompanyTitle(latest.companyTitle);
+              setCandidateName(latest.candidateName);
+            }
+          }
+        })
+        .catch(() => {
+          setPlanLabel('免費體驗版');
+        });
+    };
+
+    loadAccount();
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === 'quz_entitlement_sync') loadAccount();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   function handleSaveExamDate(e: React.FormEvent) {

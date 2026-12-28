@@ -2,13 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Award,
   BookMarked,
   BookOpen,
   CheckCircle2,
   Clock,
+  Copy,
   CreditCard,
+  ExternalLink,
   FileText,
   KeyRound,
   Lock,
@@ -17,10 +20,22 @@ import {
   ShieldCheck,
   Sparkles,
   Unlock,
+  X,
 } from 'lucide-react';
 import { ExamMeta, Lang, ProductSku } from '@/lib/catalog';
 import { getSupabaseBrowser } from '@/lib/supabase-browser';
 import AuthModal from './AuthModal';
+
+interface FpsCheckoutInfo {
+  skuCode: string;
+  planName: string;
+  amountHkd: number;
+  fpsId: string | null;
+  receiverName: string;
+  whatsappUrl: string | null;
+  referenceNote: string;
+  demoCodeHint: string | null;
+}
 
 interface ExamCardData {
   meta: ExamMeta;
@@ -42,6 +57,7 @@ export default function CatalogClient({
   initialPlanLabel,
   initialHasAllAccess,
 }: Props) {
+  const router = useRouter();
   const [lang, setLang] = useState<Lang>('zh-Hant');
   const [track, setTrack] = useState<'all' | 'type14' | 'type6' | 'type9'>('all');
   const [planLabel, setPlanLabel] = useState(initialPlanLabel);
@@ -53,30 +69,64 @@ export default function CatalogClient({
   // Auth modal state
   const [authOpen, setAuthOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
     const sb = getSupabaseBrowser();
-    if (!sb) return;
-    sb.auth.getSession().then(({ data }) => {
-      if (data.session?.user?.email) setUserEmail(data.session.user.email);
-    });
-  }, []);
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => {
+        if (data.session?.user?.email) setUserEmail(data.session.user.email);
+        if (data.session?.user?.id) setUserId(data.session.user.id);
+      });
+    }
+
+    const syncEntitlements = async () => {
+      try {
+        const res = await fetch('/api/entitlements', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        setPlanLabel(data.planLabel || '免費體驗版');
+        setHasAllAccess(Boolean(data.hasAllAccess));
+        setUnlockedIds(new Set<string>(data.unlockedExams || []));
+        router.refresh();
+      } catch {
+        // Ignore network errors
+      }
+    };
+
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === 'quz_entitlement_sync') void syncEntitlements();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [router]);
 
   async function handleSignOut() {
     const sb = getSupabaseBrowser();
     if (sb) await sb.auth.signOut();
     setUserEmail(null);
+    setUserId(null);
   }
 
   // Redeem / Checkout modal state
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [redeemCode, setRedeemCode] = useState('');
   const [redeemMsg, setRedeemMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
-  const [checkoutInfo, setCheckoutInfo] = useState<string | null>(null);
+  const [fpsInfo, setFpsInfo] = useState<FpsCheckoutInfo | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+  const [selectedTargetExam, setSelectedTargetExam] = useState<string>('hksi-p1');
+  const [copiedField, setCopiedField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const visibleExams =
     track === 'all' ? exams : exams.filter(e => e.meta.licenseTracks.includes(track));
+
+  function copyText(label: string, value: string) {
+    navigator.clipboard?.writeText(value).then(() => {
+      setCopiedField(label);
+      setTimeout(() => setCopiedField(prev => (prev === label ? null : prev)), 2000);
+    });
+  }
 
   async function handleRedeem(e: React.FormEvent) {
     e.preventDefault();
@@ -86,7 +136,7 @@ export default function CatalogClient({
       const res = await fetch('/api/billing/redeem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: redeemCode }),
+        body: JSON.stringify({ code: redeemCode, userId }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -96,22 +146,30 @@ export default function CatalogClient({
         const nextUnlocked = new Set<string>(data.unlockedExams || []);
         setUnlockedIds(nextUnlocked);
         if (nextUnlocked.size >= exams.length) setHasAllAccess(true);
-        setRedeemMsg({ type: 'ok', text: `已成功解鎖：${data.planLabel}！` });
+        setRedeemMsg({ type: 'ok', text: `已成功解鎖：${data.planLabel}！所有頁面權益已同步更新。` });
         setRedeemCode('');
+        try {
+          localStorage.setItem('quz_entitlement_sync', String(Date.now()));
+        } catch {
+          // Ignore storage errors
+        }
+        router.refresh();
       }
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleCheckout(skuCode: string, provider: 'lemonsqueezy' | 'fps') {
+  async function handleCheckout(skuCode: string, provider: 'lemonsqueezy' | 'fps', examOverride?: string) {
     setBusy(true);
-    setCheckoutInfo(null);
+    setCheckoutNotice(null);
+    setRedeemMsg(null);
+    const targetExamId = examOverride || selectedTargetExam;
     try {
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skuCode, targetExamId: 'hksi-p1', provider }),
+        body: JSON.stringify({ skuCode, targetExamId, provider, email: userEmail }),
       });
       const data = await res.json();
       if (data.mode === 'redirect' && data.checkoutUrl) {
@@ -119,12 +177,21 @@ export default function CatalogClient({
         return;
       }
       if (data.mode === 'fps_manual') {
-        setCheckoutInfo(
-          `FPS 轉數快付款（0% 手續費）｜金額：HK$${data.amountHkd}｜FPS ID：${data.fpsId}（${data.receiverName}）｜備註：${data.referenceNote}。${data.demoCodeHint}`
-        );
+        setFpsInfo({
+          skuCode: data.skuCode,
+          planName: data.planName || skuCode,
+          amountHkd: data.amountHkd,
+          fpsId: data.fpsId || null,
+          receiverName: data.receiverName || 'Quz Learning',
+          whatsappUrl: data.whatsappUrl || null,
+          referenceNote: data.referenceNote,
+          demoCodeHint: data.demoCodeHint || null,
+        });
         setRedeemOpen(true);
       } else {
-        setCheckoutInfo(data.message || data.error || '請完成金流設定');
+        setFpsInfo(null);
+        setCheckoutNotice(data.message || data.error || '請改用 FPS 轉數快通道開通。');
+        setRedeemOpen(true);
       }
     } finally {
       setBusy(false);
@@ -215,45 +282,163 @@ export default function CatalogClient({
         </div>
       </header>
 
-      {/* Redeem / FPS Panel */}
+      {/* Centered FPS Payment & Redemption Modal */}
       {redeemOpen && (
-        <div className="border-b border-blue-100 bg-blue-50/70">
-          <div className="mx-auto max-w-6xl px-4 py-4">
-            <form onSubmit={handleRedeem} className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="flex-1">
-                <div className="text-sm font-semibold text-slate-900">輸入 FPS 轉數快 / B2B 團隊兌換碼</div>
-                <div className="text-xs text-slate-600">
-                  個人免公司收款通道：轉帳後輸入核銷碼即時開通權益（本機體驗測試碼：<code className="rounded bg-white px-1.5 py-0.5 font-mono text-blue-700">FPS-DEMO-HKSI</code> 或 <code className="rounded bg-white px-1.5 py-0.5 font-mono text-blue-700">PAPER5-VIP</code>）
-                </div>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4 backdrop-blur-xs"
+          onClick={e => {
+            if (e.target === e.currentTarget) setRedeemOpen(false);
+          }}
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {fpsInfo ? `FPS 轉數快開通 · ${fpsInfo.planName}` : '輸入 FPS / B2B 兌換碼解鎖'}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  0% 手續費香港 FPS 轉數快通道，完成核銷即時全站同步開通權益並支援開立公司報銷收據。
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setRedeemOpen(false)}
+                aria-label="關閉視窗"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {checkoutNotice && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                {checkoutNotice}
+              </div>
+            )}
+
+            {fpsInfo && (
+              <div className="mt-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs">
+                {(fpsInfo.skuCode === 'single-30d' || fpsInfo.skuCode === 'single-90d') && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-700">選擇開通考科</span>
+                    <select
+                      value={selectedTargetExam}
+                      onChange={e => {
+                        const nextExam = e.target.value;
+                        setSelectedTargetExam(nextExam);
+                        void handleCheckout(fpsInfo.skuCode, 'fps', nextExam);
+                      }}
+                      className="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+                    >
+                      <option value="hksi-p1">HKSI Paper 1（410 題 v3.6）</option>
+                      <option value="hksi-p5">HKSI Paper 5（1,000 題）</option>
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+                  <span className="text-slate-600">應付金額（一次性，無續費）</span>
+                  <span className="text-base font-extrabold text-blue-700">HK${fpsInfo.amountHkd}</span>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-600">FPS 轉數快識別碼（{fpsInfo.receiverName}）</span>
+                    {fpsInfo.fpsId ? (
+                      <button
+                        type="button"
+                        onClick={() => copyText('fpsId', fpsInfo.fpsId!)}
+                        className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 font-mono font-bold text-slate-900 ring-1 ring-slate-200 hover:bg-slate-50"
+                      >
+                        {fpsInfo.fpsId}
+                        <Copy className="h-3 w-3 text-blue-600" />
+                        {copiedField === 'fpsId' && <span className="text-[10px] text-emerald-600">已複製</span>}
+                      </button>
+                    ) : (
+                      <span className="font-semibold text-amber-700">請聯絡客服取得最新 FPS 收款碼</span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-600">轉帳備註（Reference）</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText('ref', fpsInfo.referenceNote)}
+                      className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 font-mono font-bold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50"
+                    >
+                      {fpsInfo.referenceNote}
+                      <Copy className="h-3 w-3" />
+                      {copiedField === 'ref' && <span className="text-[10px] text-emerald-600">已複製</span>}
+                    </button>
+                  </div>
+                </div>
+
+                {fpsInfo.whatsappUrl && (
+                  <a
+                    href={`${fpsInfo.whatsappUrl}?text=${encodeURIComponent(`你好，我已完成 FPS 轉帳 HK$${fpsInfo.amountHkd}（備註：${fpsInfo.referenceNote}），請發送兌換碼。`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    透過 WhatsApp 傳送轉帳截圖領取兌換碼
+                  </a>
+                )}
+
+                {fpsInfo.demoCodeHint && (
+                  <div className="rounded-lg bg-white/80 p-2 text-[11px] text-slate-600">
+                    {fpsInfo.demoCodeHint}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <form onSubmit={handleRedeem} className="mt-4 space-y-2.5">
+              <label className="block text-xs font-semibold text-slate-700">
+                已有兌換碼？輸入並立即開通：
+              </label>
               <div className="flex gap-2">
                 <input
                   value={redeemCode}
                   onChange={e => setRedeemCode(e.target.value)}
-                  placeholder="輸入兌換碼..."
-                  className="w-48 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase tracking-wider"
+                  placeholder="例如：QUZ-XXXX-XXXX"
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase tracking-wider focus:border-blue-500 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  disabled={busy}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  disabled={busy || !redeemCode.trim()}
+                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
-                  立即解鎖
+                  {busy ? '核銷中...' : '立即解鎖'}
                 </button>
               </div>
             </form>
-            {checkoutInfo && (
-              <div className="mt-2 rounded-lg bg-white p-3 text-xs text-slate-700 ring-1 ring-blue-200">
-                {checkoutInfo}
-              </div>
-            )}
+
             {redeemMsg && (
               <div
-                className={`mt-2 rounded-lg p-2.5 text-xs font-medium ${
-                  redeemMsg.type === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
+                className={`mt-3 rounded-xl p-3 text-xs font-medium ${
+                  redeemMsg.type === 'ok'
+                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : 'border border-red-200 bg-red-50 text-red-700'
                 }`}
               >
-                {redeemMsg.text}
+                <div>{redeemMsg.text}</div>
+                {redeemMsg.type === 'ok' && (
+                  <div className="mt-2 flex gap-2">
+                    <Link
+                      href={`/exams/${selectedTargetExam}?lang=${lang}`}
+                      className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+                    >
+                      立即開始刷題 →
+                    </Link>
+                    <Link
+                      href="/account"
+                      className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-100"
+                    >
+                      下載公司報銷收據
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -272,7 +457,7 @@ export default function CatalogClient({
             <span className="text-blue-400">用 HK$188 買一次過關的把握</span>
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            完整對齊 SFC Type 1/4（證券）、Type 6（機構融資）及 Type 9（資產管理）掛牌路徑。支援 1:1 仿真機考倒數計時、動態選項洗牌、章節弱點診斷與繁/簡/英切換，每科提供 60 題免費體驗。
+            完整對齊 SFC Type 1/4（證券）、Type 6（機構融資）及 Type 9（資產管理）掛牌路徑。支援 1:1 仿真機考倒數計時、動態選項洗牌、章節弱點診斷與繁/簡/英切換，Paper 1 提供 30 題、Paper 5 提供 60 題免費體驗。
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
@@ -454,24 +639,40 @@ export default function CatalogClient({
                 </div>
 
                 <div className="mt-6 space-y-2">
-                  <button
-                    onClick={() => handleCheckout(sku.skuCode, 'lemonsqueezy')}
-                    disabled={busy}
-                    className={`w-full rounded-xl py-2.5 text-xs font-semibold transition ${
-                      sku.recommended
-                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                        : 'bg-slate-900 text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    信用卡 / Apple Pay 立即開通
-                  </button>
-                  <button
-                    onClick={() => handleCheckout(sku.skuCode, 'fps')}
-                    disabled={busy}
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                  >
-                    FPS 轉數快 / PayMe 兌換
-                  </button>
+                  {hasAllAccess ? (
+                    <div className="space-y-2">
+                      <div className="rounded-xl bg-emerald-50 py-2 text-center text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+                        ✓ 已開通全站完整權益
+                      </div>
+                      <Link
+                        href="/account"
+                        className="block w-full rounded-xl border border-slate-200 bg-white py-2 text-center text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        查看收據與備考進度
+                      </Link>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => handleCheckout(sku.skuCode, 'lemonsqueezy')}
+                        disabled={busy}
+                        className={`w-full rounded-xl py-2.5 text-xs font-semibold transition ${
+                          sku.recommended
+                            ? 'bg-blue-600 text-white hover:bg-blue-700'
+                            : 'bg-slate-900 text-white hover:bg-slate-800'
+                        }`}
+                      >
+                        信用卡 / Apple Pay 立即開通
+                      </button>
+                      <button
+                        onClick={() => handleCheckout(sku.skuCode, 'fps')}
+                        disabled={busy}
+                        className="w-full rounded-xl border border-slate-200 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        FPS 轉數快 / PayMe 兌換
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}

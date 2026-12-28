@@ -5,9 +5,11 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const skuCode = String(body.skuCode || 'single-90d');
-    const targetExamId = body.targetExamId ? String(body.targetExamId) : 'hksi-p5';
+    const targetExamId = body.targetExamId ? String(body.targetExamId) : 'hksi-p1';
     const provider = String(body.provider || 'lemonsqueezy');
     const userEmail = body.email ? String(body.email) : undefined;
+    const isProd = process.env.NODE_ENV === 'production';
+    const allowDemo = !isProd || process.env.ALLOW_DEMO_CODES === 'true';
 
     const product = getProductSku(skuCode);
     if (!product) {
@@ -16,15 +18,18 @@ export async function POST(req: NextRequest) {
 
     // Channel 1: Hong Kong Individual-Friendly Manual FPS / PayMe (0% fee, redemption code unlock)
     if (provider === 'fps') {
+      const fpsId = process.env.NEXT_PUBLIC_FPS_ID || '';
+      const whatsappUrl = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || '';
       return NextResponse.json({
         mode: 'fps_manual',
         skuCode: product.skuCode,
+        planName: product.name['zh-Hant'],
         amountHkd: product.priceHkd,
-        fpsId: process.env.NEXT_PUBLIC_FPS_ID || '168888888 (請於 .env 設定)',
-        receiverName: process.env.NEXT_PUBLIC_FPS_RECEIVER || 'Quz HKSI Prep',
-        whatsappUrl: process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || 'https://wa.me/85200000000',
+        fpsId: fpsId || null,
+        receiverName: process.env.NEXT_PUBLIC_FPS_RECEIVER || 'Quz Learning',
+        whatsappUrl: whatsappUrl || null,
         referenceNote: `QUZ-${skuCode.toUpperCase()}-${targetExamId.toUpperCase()}`,
-        demoCodeHint: '本機測試可輸入兌換碼 FPS-DEMO-HKSI 立即體驗完整解鎖',
+        demoCodeHint: allowDemo ? '本機測試可輸入兌換碼 FPS-DEMO-HKSI 立即體驗完整解鎖' : null,
       });
     }
 
@@ -78,14 +83,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ mode: 'redirect', checkoutUrl: lsData?.data?.attributes?.url });
     }
 
-    // Fallback instructions when payment env keys are not yet populated in local dev
+    // Fallback instructions when card payment env keys are not yet configured
     return NextResponse.json({
       mode: 'setup_required',
       provider,
       skuCode: product.skuCode,
+      planName: product.name['zh-Hant'],
       amountHkd: product.priceHkd,
-      message:
-        '尚未填入 LEMONSQUEEZY_API_KEY 或 STRIPE_SECRET_KEY。你可以立即使用 FPS 兌換碼通道（測試碼：FPS-DEMO-HKSI）驗證完整解鎖流程，或在 .env.local 填入 Lemon Squeezy 個人帳戶密鑰啟用線上刷卡收款。',
+      message: isProd
+        ? '信用卡 / Apple Pay 線上收款正在開通中，現階段請使用 0% 手續費「FPS 轉數快 / PayMe 兌換」通道即時解鎖。'
+        : '尚未填入 LEMONSQUEEZY_API_KEY。本機開發可改用 FPS 轉數快通道（測試碼：FPS-DEMO-HKSI）驗證完整解鎖流程。',
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Checkout error';

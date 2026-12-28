@@ -54,7 +54,7 @@ export async function getActiveEntitlements(userId?: string | null): Promise<{
   validUntil: string | null;
 }> {
   const unlocked = new Set<string>();
-  let planLabel = '免費體驗版（每科 60 題）';
+  let planLabel = '免費體驗版';
   let validUntil: string | null = null;
 
   // 1. Check Supabase user_entitlements if user is authenticated & Supabase is active
