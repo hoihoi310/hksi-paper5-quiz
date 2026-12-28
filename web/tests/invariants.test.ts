@@ -29,6 +29,15 @@ import {
   updateReceiptTitleOnce,
   clearReceiptsForTests,
 } from '../src/lib/receipts';
+import {
+  generateRedemptionCode,
+  verifyAdminSecretValue,
+} from '../src/lib/admin-auth';
+import {
+  GET as adminCodesGet,
+  POST as adminCodesPost,
+  PATCH as adminCodesPatch,
+} from '../src/app/api/admin/codes/route';
 import { clearKillSwitchForTests } from '../src/lib/kill-switch';
 import {
   enforceApiRateLimit,
@@ -359,6 +368,49 @@ test('INV-06: Sliding-Window Rate Limiting (429) & Zero Runtime LLM Token Drain'
     if (origKey) process.env.GEMINI_API_KEY = origKey;
     else delete process.env.GEMINI_API_KEY;
     if (origFlag) process.env.ENABLE_LIVE_AI_TUTOR = origFlag;
+    resetRateLimitStoreForTests();
+  }
+});
+
+test('ADMIN-CODES: Secret guard (401) & unambiguous FPS redemption code generator', async () => {
+  resetRateLimitStoreForTests();
+
+  // 1. Code generator produces unambiguous uppercase FPS-XXXX-XXXX format
+  const code = generateRedemptionCode('FPS');
+  assert.match(code, /^FPS-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+  assert.equal(/[01OIL]/.test(code.slice(4)), false, 'Generated code must exclude ambiguous chars 0/1/O/I/L');
+
+  // 2. Constant-time admin secret verification enforces >= 12 char secret
+  assert.equal(verifyAdminSecretValue('short', 'short'), false);
+  assert.equal(verifyAdminSecretValue('wrong_secret_1234', 'super_secret_admin_key_v15'), false);
+  assert.equal(verifyAdminSecretValue('super_secret_admin_key_v15', 'super_secret_admin_key_v15'), true);
+
+  // 3. /api/admin/codes GET/POST/PATCH MUST reject unauthorized callers with 401
+  const prevSecret = process.env.ADMIN_API_SECRET;
+  process.env.ADMIN_API_SECRET = 'super_secret_admin_key_v15';
+  try {
+    const unauthGet = new NextRequest('http://localhost:3000/api/admin/codes', {
+      method: 'GET',
+      headers: { 'x-admin-secret': 'bad_key_123456' },
+    });
+    assert.equal((await adminCodesGet(unauthGet)).status, 401);
+
+    const unauthPost = new NextRequest('http://localhost:3000/api/admin/codes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-secret': '' },
+      body: JSON.stringify({ skuCode: 'single-90d', targetExamId: 'hksi-p1' }),
+    });
+    assert.equal((await adminCodesPost(unauthPost)).status, 401);
+
+    const unauthPatch = new NextRequest('http://localhost:3000/api/admin/codes', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'FPS-TEST-0001', isActive: false }),
+    });
+    assert.equal((await adminCodesPatch(unauthPatch)).status, 401);
+  } finally {
+    if (prevSecret) process.env.ADMIN_API_SECRET = prevSecret;
+    else delete process.env.ADMIN_API_SECRET;
     resetRateLimitStoreForTests();
   }
 });
