@@ -15,6 +15,7 @@ import {
   KeyRound,
   Languages,
   Lock,
+  MessageSquareWarning,
   Play,
   RotateCcw,
   ShieldCheck,
@@ -171,6 +172,14 @@ export default function ExamWorkspaceClient({
   // Precompiled statutory breakdown state (zero live LLM cost)
   const [breakdownLoading, setBreakdownLoading] = useState(false);
   const [breakdownMap, setBreakdownMap] = useState<Record<string, string>>({});
+
+  // Question issue / error feedback modal state (reason & detail both optional)
+  const [reportTargetId, setReportTargetId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState<string>('');
+  const [reportDetail, setReportDetail] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportedIds, setReportedIds] = useState<Set<string>>(new Set());
 
   const sessionStorageKey = `quz_v15_active_session_${exam.id}`;
   const statsStorageKey = `quz_v15_question_stats_${exam.id}`;
@@ -519,6 +528,47 @@ export default function ExamWorkspaceClient({
         // Ignore storage errors
       }
       router.refresh();
+    }
+  }
+
+  function openReportModal(questionId: string) {
+    setReportTargetId(questionId);
+    setReportReason('');
+    setReportDetail('');
+    setReportError(null);
+  }
+
+  async function submitQuestionReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reportTargetId || reportBusy) return;
+    setReportBusy(true);
+    setReportError(null);
+    try {
+      const res = await fetch('/api/quiz/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          examId: exam.id,
+          questionId: reportTargetId,
+          reason: reportReason || 'other',
+          detail: reportDetail.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setReportError(data.error || '提交反饋失敗，請稍後再試');
+        return;
+      }
+      setReportedIds(prev => {
+        const next = new Set(prev);
+        next.add(reportTargetId);
+        return next;
+      });
+      setReportTargetId(null);
+    } catch {
+      setReportError('無法連線至伺服器，請稍後再試');
+    } finally {
+      setReportBusy(false);
     }
   }
 
@@ -1043,6 +1093,18 @@ export default function ExamWorkspaceClient({
                     <Flag className="h-3.5 w-3.5" aria-hidden="true" />
                     {flagged.has(currentQ.questionId) ? '已標記' : '標記覆核'}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => openReportModal(currentQ.questionId)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                      reportedIds.has(currentQ.questionId)
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700'
+                    }`}
+                  >
+                    <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
+                    {reportedIds.has(currentQ.questionId) ? '已反饋' : '錯題反饋'}
+                  </button>
                 </div>
               </div>
 
@@ -1352,8 +1414,22 @@ export default function ExamWorkspaceClient({
                 <div className="mt-4 divide-y divide-slate-100">
                   {summary.reviews.map(r => (
                     <div key={r.questionId} className="py-4">
-                      <div className="text-xs font-semibold text-slate-500">
-                        第 {r.position} 題 · {r.topic} · {r.questionId}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="text-xs font-semibold text-slate-500">
+                          第 {r.position} 題 · {r.topic} · {r.questionId}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openReportModal(r.questionId)}
+                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                            reportedIds.has(r.questionId)
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700'
+                          }`}
+                        >
+                          <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
+                          {reportedIds.has(r.questionId) ? '已反饋' : '錯題反饋'}
+                        </button>
                       </div>
                       <div className="mt-1 text-sm font-bold text-slate-900">{r.question}</div>
                       <div className="mt-2 space-y-1 rounded-xl bg-slate-50 p-3 text-xs">
@@ -1374,6 +1450,113 @@ export default function ExamWorkspaceClient({
           </div>
         )}
       </main>
+
+      {/* Optional-Reason Question Feedback Modal */}
+      {reportTargetId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-modal-title"
+          onClick={e => {
+            if (e.target === e.currentTarget && !reportBusy) setReportTargetId(null);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 id="report-modal-title" className="text-base font-bold text-slate-900">
+                  錯題反饋
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  題號：<span className="font-mono font-semibold text-slate-700">{reportTargetId}</span>（原因與說明皆可選填，直接送出亦可）
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="關閉視窗"
+                disabled={reportBusy}
+                onClick={() => setReportTargetId(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <XCircle className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={submitQuestionReport} className="mt-4 space-y-4">
+              <div>
+                <div className="mb-2 text-xs font-semibold text-slate-700">問題類型（選填）</div>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ['wrong_answer', '答案有誤'],
+                      ['outdated_law', '法規已過時'],
+                      ['ambiguous', '題意／選項不清'],
+                      ['typo', '錯字／翻譯問題'],
+                      ['other', '其他'],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const active = reportReason === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        onClick={() => setReportReason(active ? '' : val)}
+                        className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                          active
+                            ? 'bg-blue-600 text-white'
+                            : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="report-detail" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                  補充原因（選填，可留空）
+                </label>
+                <textarea
+                  id="report-detail"
+                  rows={3}
+                  maxLength={1000}
+                  value={reportDetail}
+                  onChange={e => setReportDetail(e.target.value)}
+                  placeholder="例如：答案應為 B、條文已修訂或文字有誤…（不填也可直接按送出）"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              {reportError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {reportError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={reportBusy}
+                  onClick={() => setReportTargetId(null)}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  disabled={reportBusy}
+                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {reportBusy ? '送出中...' : '送出反饋'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

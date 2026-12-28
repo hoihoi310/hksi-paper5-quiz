@@ -39,6 +39,7 @@ import {
   POST as adminCodesPost,
   PATCH as adminCodesPatch,
 } from '../src/app/api/admin/codes/route';
+import { normalizeQuestionReportInput } from '../src/lib/question-reports';
 import { clearKillSwitchForTests } from '../src/lib/kill-switch';
 import {
   enforceApiRateLimit,
@@ -440,4 +441,33 @@ test('ADMIN-CODES: Secret guard (401) & unambiguous FPS redemption code generato
     else delete process.env.ADMIN_API_SECRET;
     resetRateLimitStoreForTests();
   }
+});
+
+test('QUIZ-REPORT: Optional reason & detail normalization + canonical exam:questionId', () => {
+  // 1. Submitting with NO reason and NO detail is allowed (defaults to reason='other', detail='')
+  const minimal = normalizeQuestionReportInput({ examId: 'hksi-p1', questionId: 'P1-T8-001' });
+  assert.equal(minimal.ok, true);
+  if (minimal.ok) {
+    assert.equal(minimal.dbQuestionId, 'hksi-p1:P1-T8-001');
+    assert.equal(minimal.reason, 'other');
+    assert.equal(minimal.detail, '');
+  }
+
+  // 2. Submitting with explicit reason and detail preserves both without double-prefixing
+  const full = normalizeQuestionReportInput({
+    examId: 'hksi-p1',
+    questionId: 'hksi-p1:P1-T8-001',
+    reason: 'wrong_answer',
+    detail: '  答案應為 B  ',
+  });
+  assert.equal(full.ok, true);
+  if (full.ok) {
+    assert.equal(full.dbQuestionId, 'hksi-p1:P1-T8-001');
+    assert.equal(full.reason, 'wrong_answer');
+    assert.equal(full.detail, '答案應為 B');
+  }
+
+  // 3. Missing questionId is rejected
+  const invalid = normalizeQuestionReportInput({ examId: 'hksi-p1', questionId: '   ' });
+  assert.equal(invalid.ok, false);
 });
