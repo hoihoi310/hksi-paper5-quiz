@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ArrowLeft, CheckCircle2, Play } from 'lucide-react';
 import { getSeoGuide, SEO_GUIDES } from '@/lib/seo-guides';
+import { getExamBankSummary } from '@/lib/quiz-engine';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 
 export function generateStaticParams() {
@@ -33,6 +34,16 @@ export default async function GuideDetailPage({
   const guide = getSeoGuide(slug);
   if (!guide) notFound();
 
+  const isExamLive = getExamBankSummary(guide.examId).totalQuestions > 0;
+  const ctaHref = isExamLive ? `/exams/${guide.examId}` : '/exams/hksi-p1';
+  const ctaHeaderLabel = isExamLive ? `免費試刷 ${guide.examCode}` : '免費試刷 Paper 1';
+  const ctaBoxLabel = isExamLive
+    ? `免登入試刷 ${guide.freeTrialCount} 題陷阱自測`
+    : `${guide.examCode} 新版籌備中 · 先試刷 Paper 1`;
+  const ctaBoxDesc = isExamLive
+    ? `免登入立即體驗 HKSI ${guide.examCode} 精選 ${guide.freeTrialCount} 題高頻陷阱自測 ＋ 1:1 仿真機考（支援刪去法與中英對照），作答後即看三段式法理拆解與章節弱點診斷。`
+    : `HKSI ${guide.examCode} 新版雙語題庫正在進行法源核對與盲審籌備中；歡迎先免登入體驗已上線的 Paper 1 核心法規卷 1:1 仿真機考與三段式法理拆解。`;
+
   const faqJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -62,11 +73,11 @@ export default async function GuideDetailPage({
           <div className="flex items-center gap-2">
             <ThemeSwitcher />
             <Link
-              href={`/exams/${guide.examId}`}
+              href={ctaHref}
               className="inline-flex items-center gap-1.5 rounded-md bg-surface px-3 py-1.5 text-xs font-semibold text-shell transition-colors hover:bg-subtle"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              免費試刷 {guide.examCode}
+              {ctaHeaderLabel}
             </Link>
           </div>
         </div>
@@ -126,15 +137,15 @@ export default async function GuideDetailPage({
         <section className="mt-8 rounded-xl border border-shell-muted bg-shell p-6 text-on-shell">
           <h2 className="text-lg font-bold">背完速查表，馬上測測你離 70% 及格線還有多遠？</h2>
           <p className="mt-1.5 text-xs leading-relaxed text-on-shell-muted">
-            免登入立即體驗 HKSI {guide.examCode} 精選 {guide.freeTrialCount} 題高頻陷阱自測 ＋ 1:1 仿真機考（支援刪去法與中英對照），作答後即看三段式法理拆解與章節弱點診斷。
+            {ctaBoxDesc}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
-              href={`/exams/${guide.examId}`}
+              href={ctaHref}
               className="inline-flex items-center gap-2 rounded-lg bg-surface px-5 py-2.5 text-xs font-semibold text-shell transition-colors hover:bg-subtle"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
-              免登入試刷 {guide.freeTrialCount} 題陷阱自測
+              {ctaBoxLabel}
             </Link>
             <Link
               href="/#pricing"

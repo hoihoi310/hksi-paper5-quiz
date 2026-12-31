@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   BookOpen,
   BookOpenCheck,
+  Calculator,
   CheckCircle2,
   Clock,
   Cloud,
@@ -60,6 +61,7 @@ import {
   type QuizSubMode,
 } from '@/lib/workspace-storage';
 import AuthModal from './AuthModal';
+import ScientificCalculator from './ScientificCalculator';
 import ThemeSwitcher from './ThemeSwitcher';
 
 interface Props {
@@ -87,6 +89,7 @@ interface PersistedSessionState {
   subMode?: QuizSubMode;
   sessionLabel?: string;
   expiresAt: string | null;
+  startedAt?: string | null;
   questions: PublicQuizQuestion[];
   idx: number;
   selectedMap: Record<string, 'A' | 'B' | 'C' | 'D'>;
@@ -145,6 +148,9 @@ export default function ExamWorkspaceClient({
   // Active session state (STRICT INV-01: ZERO correct answers exist in client state until graded!)
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [startedAt, setStartedAt] = useState<string | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [questions, setQuestions] = useState<PublicQuizQuestion[]>([]);
   const [idx, setIdx] = useState(0);
   const [selectedMap, setSelectedMap] = useState<Record<string, 'A' | 'B' | 'C' | 'D'>>({});
@@ -338,6 +344,7 @@ export default function ExamWorkspaceClient({
         subMode: activeSubMode,
         sessionLabel: activeSessionLabel,
         expiresAt,
+        startedAt,
         questions,
         idx,
         selectedMap,
@@ -356,6 +363,7 @@ export default function ExamWorkspaceClient({
     activeSubMode,
     activeSessionLabel,
     expiresAt,
+    startedAt,
     questions,
     idx,
     selectedMap,
@@ -421,6 +429,25 @@ export default function ExamWorkspaceClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, expiresAt]);
 
+  // Elapsed stopwatch for untimed practice sessions
+  useEffect(() => {
+    if (stage !== 'quiz' || expiresAt || !startedAt) return;
+    const tick = () => {
+      const elapsed = Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+      setElapsedSeconds(elapsed);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [stage, expiresAt, startedAt]);
+
+  // Close floating calculator whenever leaving quiz stage
+  useEffect(() => {
+    if (stage !== 'quiz') {
+      setCalculatorOpen(false);
+    }
+  }, [stage]);
+
   function recordQuestionStat(
     questionId: string,
     isCorrect: boolean,
@@ -460,6 +487,11 @@ export default function ExamWorkspaceClient({
         (restorableSession.mode === 'exam_sim' ? '1:1 仿真機考' : '日常主題刷題')
     );
     setExpiresAt(restorableSession.expiresAt);
+    const restoredStart = restorableSession.startedAt || new Date().toISOString();
+    setStartedAt(restoredStart);
+    setElapsedSeconds(
+      Math.max(0, Math.floor((Date.now() - new Date(restoredStart).getTime()) / 1000))
+    );
     setQuestions(restorableSession.questions);
     setIdx(restorableSession.idx);
     setSelectedMap(restorableSession.selectedMap);
@@ -566,6 +598,9 @@ export default function ExamWorkspaceClient({
       setActiveSessionLabel(computedLabel);
       setSessionId(data.sessionId);
       setExpiresAt(data.expiresAt || null);
+      setStartedAt(new Date().toISOString());
+      setElapsedSeconds(0);
+      setCalculatorOpen(false);
       setQuestions(data.questions || []);
       setIdx(0);
       setSelectedMap({});
@@ -885,9 +920,10 @@ export default function ExamWorkspaceClient({
   }
 
   function formatTime(sec: number) {
-    const m = Math.floor(sec / 60);
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
     const s = sec % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
 
   function formatDateTime(iso: string) {
@@ -1040,19 +1076,40 @@ export default function ExamWorkspaceClient({
                 </button>
               ))}
 
-            {stage === 'quiz' && secondsLeft !== null && (
+            {stage === 'quiz' && (
               <span
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-mono text-xs font-bold tabular-nums ${
-                  secondsLeft <= 60
-                    ? 'bg-crimson text-on-shell'
-                    : secondsLeft < 300
-                      ? 'bg-seal text-on-shell'
-                      : 'bg-surface text-shell'
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
+                  secondsLeft !== null
+                    ? secondsLeft <= 60
+                      ? 'bg-crimson text-on-shell'
+                      : secondsLeft < 300
+                        ? 'bg-seal text-on-shell'
+                        : 'bg-surface text-shell'
+                    : 'border border-on-shell/20 bg-shell-muted text-on-shell'
                 }`}
               >
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {formatTime(secondsLeft)}
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden font-sans text-[11px] font-semibold opacity-80 sm:inline">
+                  {secondsLeft !== null ? t.timeRemaining : t.timeElapsed}
+                </span>
+                <span>{formatTime(secondsLeft !== null ? secondsLeft : elapsedSeconds)}</span>
               </span>
+            )}
+
+            {stage === 'quiz' && (
+              <button
+                type="button"
+                aria-pressed={calculatorOpen}
+                onClick={() => setCalculatorOpen(v => !v)}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                  calculatorOpen
+                    ? 'bg-surface text-shell'
+                    : 'border border-on-shell/20 bg-shell-muted text-on-shell hover:bg-shell-deep'
+                }`}
+              >
+                <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">{t.calculator}</span>
+              </button>
             )}
 
             {stage === 'quiz' && hasBilingualCurrent && (
@@ -1772,6 +1829,19 @@ export default function ExamWorkspaceClient({
                     <span className="rounded-md border border-hairline bg-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary">
                       {currentQ.difficulty}
                     </span>
+                    <button
+                      type="button"
+                      aria-pressed={calculatorOpen}
+                      onClick={() => setCalculatorOpen(v => !v)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        calculatorOpen
+                          ? 'border-pine bg-pine text-on-shell'
+                          : 'border-hairline bg-surface text-ink-secondary hover:bg-subtle hover:text-ink'
+                      }`}
+                    >
+                      <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.calculator}
+                    </button>
                     <button
                       type="button"
                       aria-pressed={flagged.has(currentQ.questionId)}
@@ -2590,6 +2660,12 @@ export default function ExamWorkspaceClient({
       )}
 
       {/* Inline Auth Modal for One-Click Cloud Sync */}
+      <ScientificCalculator
+        open={calculatorOpen && stage === 'quiz'}
+        onClose={() => setCalculatorOpen(false)}
+        lang={lang}
+      />
+
       <AuthModal
         open={authOpen}
         lang={lang}

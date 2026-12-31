@@ -282,6 +282,15 @@ export interface UiCopy {
     shortcutHintDesktop: string;
     timerWarn5Min: string;
     timerWarn1Min: string;
+    timeRemaining: string;
+    timeElapsed: string;
+    calculator: string;
+    calcBasic: string;
+    calcScientific: string;
+    calcDigitGrouping: string;
+    calcCopy: string;
+    calcCopied: string;
+    calcClose: string;
     mobileNavBtn: string;
     exitConfirmTitle: string;
     exitConfirmDescMock: string;
@@ -375,11 +384,11 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       signInSync: '登入同步',
       menuOpenAria: '開啟導覽選單',
       menuCloseAria: '關閉導覽選單',
-      heroBadge: '伺服器端防盜題判卷引擎 · 現已上線 Paper 1（v3.6）& Paper 5',
+      heroBadge: '伺服器端防盜題判卷引擎 · 現已上線 Paper 1（v3.6）',
       heroTitlePrefix: '一次補考 HKSI 要 HK$1,800–2,000，',
       heroTitleHighlight: '用 HK$188 買一次過關的把握',
       heroDesc:
-        '專為香港 SFC 持牌代表與負責人員打造。現已開放 Paper 1（410 題雙語核對 v3.6）及 Paper 5（1,000 題），支援 1:1 仿真機考倒數、動態選項洗牌、章節弱點診斷與繁/簡/英即時切換，免登入即可免費試刷。',
+        '專為香港 SFC 持牌代表與負責人員打造。現已開放 Paper 1（410 題雙語核對 v3.6），支援 1:1 仿真機考倒數、動態選項洗牌、章節弱點診斷與繁/簡/英即時切換，免登入即可免費試刷。',
       heroPrimaryCta: '立即免費試刷 Paper 1（必考法規核心）',
       heroSecondaryCta: '查看單科通行證 / 公司報銷收據',
       liveSectionTitle: '現已上線考科（立即免費試刷）',
@@ -406,7 +415,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       roadmapMeta: (q, min) => `${q} 題 · ${min} 分鐘`,
       pricingTitle: '透明一次性 Pass 定價（無自動續費陷阱）',
       pricingDesc:
-        '支援信用卡 / Apple Pay（Lemon Squeezy 個人合規代收）與 0% 手續費香港 FPS 轉數快 / PayMe 兌換碼解鎖。目前開放單科通行證（Paper 1 / Paper 5），跨卷套票將於對應考科上線後開放。',
+        '支援信用卡 / Apple Pay（Lemon Squeezy 個人合規代收）與 0% 手續費香港 FPS 轉數快 / PayMe 兌換碼解鎖。目前開放單科通行證（Paper 1），跨卷套票將於對應考科上線後開放。',
       recommendedBadge: '最多考生選擇',
       comingSoonBundleBadge: '隨新考科上線開放',
       selectExamLabel: '選擇開通考科',
@@ -415,7 +424,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       viewAccountReceipts: '查看收據與備考進度',
       payCardCta: '信用卡 / Apple Pay 立即開通',
       payFpsCta: 'FPS 轉數快 / PayMe 兌換',
-      bundleGatedNote: '目前僅上線 Paper 1 & Paper 5；為保障權益，跨卷套票將於對應考科齊備後開放購買。',
+      bundleGatedNote: '目前僅上線 Paper 1；為保障權益，跨卷套票將於對應考科齊備後開放購買。',
       bundleGatedCta: '暫未開放購買（考科籌備中）',
       legalPrefix: '付款即表示你已閱讀並同意本平台之 ',
       legalTerms: '服務條款、7 天退款政策與責任上限免責聲明',
@@ -619,6 +628,15 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       shortcutHintDesktop: '快捷鍵：A–D / 1–4 選答 · ←/→ 切換題目 · F 標記覆核',
       timerWarn5Min: '提醒：剩餘時間不足 5 分鐘，請留意未作答與已標記題目。',
       timerWarn1Min: '最後 1 分鐘！時間歸零時系統將自動交卷並鎖定答案。',
+      timeRemaining: '剩餘時間',
+      timeElapsed: '已用時間',
+      calculator: '計算機',
+      calcBasic: '基本',
+      calcScientific: '科學',
+      calcDigitGrouping: '千分位',
+      calcCopy: '複製',
+      calcCopied: '已複製',
+      calcClose: '關閉計算機',
       mobileNavBtn: '題號',
       exitConfirmTitle: '確定暫時離開目前測驗？',
       exitConfirmDescMock: '離開後 1:1 仿真機考的後端倒數計時仍會繼續運行；你目前的作答與標記已暫存在本機，稍後可於大廳恢復。',
@@ -630,7 +648,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       wrongBanner: '答錯（已自動加入智慧錯題本）',
       correctAnswerLabel: key => `（正確答案：${key}）`,
       statutoryRefLabel: '公開法規依據：',
-      breakdownTitle: '法規條文與考場陷阱深度拆解（受控審定版）',
+      breakdownTitle: '法規條文與考場陷阱深度拆解',
       breakdownLoading: '載入中...',
       breakdownExpandBtn: '展開考場排除要點',
       prevQuestion: '上一題',
@@ -717,11 +735,11 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       signInSync: '登录同步',
       menuOpenAria: '打开导航菜单',
       menuCloseAria: '关闭导航菜单',
-      heroBadge: '服务器端防盗题判卷引擎 · 现已上线 Paper 1（v3.6）& Paper 5',
+      heroBadge: '服务器端防盗题判卷引擎 · 现已上线 Paper 1（v3.6）',
       heroTitlePrefix: '一次补考 HKSI 要 HK$1,800–2,000，',
       heroTitleHighlight: '用 HK$188 买一次过关的把握',
       heroDesc:
-        '专为香港 SFC 持牌代表与负责人员打造。现已开放 Paper 1（410 题双语核对 v3.6）及 Paper 5（1,000 题），支持 1:1 仿真机考倒计时、动态选项洗牌、章节弱点诊断与繁/简/英即时切换，免登录即可免费试刷。',
+        '专为香港 SFC 持牌代表与负责人员打造。现已开放 Paper 1（410 题双语核对 v3.6），支持 1:1 仿真机考倒计时、动态选项洗牌、章节弱点诊断与繁/简/英即时切换，免登录即可免费试刷。',
       heroPrimaryCta: '立即免费试刷 Paper 1（必考法规核心）',
       heroSecondaryCta: '查看单科通行证 / 公司报销收据',
       liveSectionTitle: '现已上线考科（立即免费试刷）',
@@ -748,7 +766,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       roadmapMeta: (q, min) => `${q} 题 · ${min} 分钟`,
       pricingTitle: '透明一次性 Pass 定价（无自动续费陷阱）',
       pricingDesc:
-        '支持信用卡 / Apple Pay（Lemon Squeezy 个人合规代收）与 0% 手续费香港 FPS 转数快 / PayMe 兑换码解锁。目前开放单科通行证（Paper 1 / Paper 5），跨卷套票将于对应考科上线后开放。',
+        '支持信用卡 / Apple Pay（Lemon Squeezy 个人合规代收）与 0% 手续费香港 FPS 转数快 / PayMe 兑换码解锁。目前开放单科通行证（Paper 1），跨卷套票将于对应考科上线后开放。',
       recommendedBadge: '最多考生选择',
       comingSoonBundleBadge: '随新考科上线开放',
       selectExamLabel: '选择开通考科',
@@ -757,7 +775,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       viewAccountReceipts: '查看收据与备考进度',
       payCardCta: '信用卡 / Apple Pay 立即开通',
       payFpsCta: 'FPS 转数快 / PayMe 兑换',
-      bundleGatedNote: '目前仅上线 Paper 1 & Paper 5；为保障权益，跨卷套票将于对应考科齐备后开放购买。',
+      bundleGatedNote: '目前仅上线 Paper 1；为保障权益，跨卷套票将于对应考科齐备后开放购买。',
       bundleGatedCta: '暂未开放购买（考科筹备中）',
       legalPrefix: '付款即表示你已阅读并同意本平台之 ',
       legalTerms: '服务条款、7 天退款政策与责任上限免责声明',
@@ -961,6 +979,15 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       shortcutHintDesktop: '快捷键：A–D / 1–4 选答 · ←/→ 切换题目 · F 标记复核',
       timerWarn5Min: '提醒：剩余时间不足 5 分钟，请留意未作答与已标记题目。',
       timerWarn1Min: '最后 1 分钟！时间归零时系统将自动交卷并锁定答案。',
+      timeRemaining: '剩余时间',
+      timeElapsed: '已用时间',
+      calculator: '计算器',
+      calcBasic: '基本',
+      calcScientific: '科学',
+      calcDigitGrouping: '千分位',
+      calcCopy: '复制',
+      calcCopied: '已复制',
+      calcClose: '关闭计算器',
       mobileNavBtn: '题号',
       exitConfirmTitle: '确定暂时离开当前测验？',
       exitConfirmDescMock: '离开后 1:1 仿真机考的后端倒计时仍会继续运行；你当前的作答与标记已暂存在本机，稍后可于大厅恢复。',
@@ -972,7 +999,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       wrongBanner: '答错（已自动加入智能错题本）',
       correctAnswerLabel: key => `（正确答案：${key}）`,
       statutoryRefLabel: '公开法规依据：',
-      breakdownTitle: '法规条文与考场陷阱深度拆解（受控审定版）',
+      breakdownTitle: '法规条文与考场陷阱深度拆解',
       breakdownLoading: '加载中...',
       breakdownExpandBtn: '展开考场排除要点',
       prevQuestion: '上一题',
@@ -1059,11 +1086,11 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       signInSync: 'Sign In',
       menuOpenAria: 'Open navigation menu',
       menuCloseAria: 'Close navigation menu',
-      heroBadge: 'Server-Graded Anti-Leak Engine · Paper 1 (v3.6) & Paper 5 Live Now',
+      heroBadge: 'Server-Graded Anti-Leak Engine · Paper 1 (v3.6) Live Now',
       heroTitlePrefix: 'An HKSI resit costs HK$1,800–2,000. ',
       heroTitleHighlight: 'Pass first time from HK$188.',
       heroDesc:
-        'Built for Hong Kong SFC Representatives and Responsible Officers. Paper 1 (410 bilingual v3.6 questions) and Paper 5 (1,000 questions) are live now with 1:1 CBE countdown mocks, shuffled options, chapter diagnostics, and instant zh-Hant / zh-Hans / EN switching.',
+        'Built for Hong Kong SFC Representatives and Responsible Officers. Paper 1 (410 bilingual v3.6 questions) is live now with 1:1 CBE countdown mocks, shuffled options, chapter diagnostics, and instant zh-Hant / zh-Hans / EN switching.',
       heroPrimaryCta: 'Try Paper 1 Free (Core Regulation)',
       heroSecondaryCta: 'View Single-Exam Passes & PDF Receipts',
       liveSectionTitle: 'Live HKSI LE Papers (Free Trial Available)',
@@ -1090,7 +1117,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       roadmapMeta: (q, min) => `${q} Qs · ${min} min`,
       pricingTitle: 'One-Time Fixed-Term Passes (No Auto-Renewal)',
       pricingDesc:
-        'Pay by Card / Apple Pay (Lemon Squeezy) or 0%-fee Hong Kong FPS / PayMe redemption code. Single-exam passes are live for Paper 1 & Paper 5; multi-paper bundles unlock once their papers launch.',
+        'Pay by Card / Apple Pay (Lemon Squeezy) or 0%-fee Hong Kong FPS / PayMe redemption code. Single-exam passes are live for Paper 1; multi-paper bundles unlock once their papers launch.',
       recommendedBadge: 'Most Popular',
       comingSoonBundleBadge: 'Unlocks as Papers Launch',
       selectExamLabel: 'Select Paper',
@@ -1099,7 +1126,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       viewAccountReceipts: 'View Receipts & Study Plan',
       payCardCta: 'Unlock via Card / Apple Pay',
       payFpsCta: 'Pay via HK FPS / Redeem Code',
-      bundleGatedNote: 'Only Paper 1 & Paper 5 are live today. Multi-paper bundles open once all included papers launch.',
+      bundleGatedNote: 'Only Paper 1 is live today. Multi-paper bundles open once all included papers launch.',
       bundleGatedCta: 'Coming Soon (Papers in Preparation)',
       legalPrefix: 'By purchasing, you agree to our ',
       legalTerms: 'Terms of Service, 7-Day Refund Policy & Liability Cap',
@@ -1303,6 +1330,15 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       shortcutHintDesktop: 'Shortcuts: A–D / 1–4 answer · ←/→ prev/next · F flag',
       timerWarn5Min: '5 minutes remaining. Review any unanswered or flagged questions.',
       timerWarn1Min: 'Final minute! Your exam will auto-submit when the timer reaches 00:00.',
+      timeRemaining: 'Time Left',
+      timeElapsed: 'Elapsed',
+      calculator: 'Calculator',
+      calcBasic: 'Basic',
+      calcScientific: 'Scientific',
+      calcDigitGrouping: 'Digit Grouping',
+      calcCopy: 'Copy',
+      calcCopied: 'Copied',
+      calcClose: 'Close calculator',
       mobileNavBtn: 'Grid',
       exitConfirmTitle: 'Leave this active session?',
       exitConfirmDescMock: 'The server countdown for your 1:1 CBE mock will keep running while you are away. Your answers and flags are saved locally so you can resume.',

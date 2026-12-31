@@ -94,7 +94,6 @@ export const HKSI_EXAMS: ExamMeta[] = [
     examDurationMinutes: 60,
     passScorePct: 70,
     freeSampleLimit: 60,
-    badge: '1,000 題已上線',
   },
   {
     id: 'hksi-p6',

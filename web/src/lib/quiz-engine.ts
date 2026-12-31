@@ -254,8 +254,6 @@ export function loadExamBank(examId: string): StoredQuestion[] {
     let targetDir: string | null = null;
     if (fs.existsSync(examSubDir)) {
       targetDir = examSubDir;
-    } else if (examId === 'hksi-p5' && fs.existsSync(dbRoot)) {
-      targetDir = dbRoot;
     }
 
     if (targetDir) {

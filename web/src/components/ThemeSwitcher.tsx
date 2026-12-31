@@ -15,7 +15,6 @@ interface ThemeOption {
   groundColor: string;
   accentColor: string;
   label: Record<Lang, string>;
-  hint: Record<Lang, string>;
 }
 
 const THEME_OPTIONS: ThemeOption[] = [
@@ -29,11 +28,6 @@ const THEME_OPTIONS: ThemeOption[] = [
       'zh-Hans': '牛津讲义',
       en: 'Oxford',
     },
-    hint: {
-      'zh-Hant': '預設 · 藏青頂欄與象牙紙底',
-      'zh-Hans': '默认 · 藏青顶栏与象牙纸底',
-      en: 'Default · Navy & ivory paper',
-    },
   },
   {
     id: 'uworld',
@@ -44,11 +38,6 @@ const THEME_OPTIONS: ThemeOption[] = [
       'zh-Hant': '考場儀表',
       'zh-Hans': '考场仪表',
       en: 'Exam Pro',
-    },
-    hint: {
-      'zh-Hant': 'CFA / UWorld 高清晰冷白配色',
-      'zh-Hans': 'CFA / UWorld 高清晰冷白配色',
-      en: 'CFA / UWorld crisp slate & blue',
     },
   },
   {
@@ -61,11 +50,6 @@ const THEME_OPTIONS: ThemeOption[] = [
       'zh-Hans': '靛蓝和纸',
       en: 'Indigo',
     },
-    hint: {
-      'zh-Hant': '京都藍染、和紙底與朱印標記',
-      'zh-Hans': '京都蓝染、和纸底与朱印标记',
-      en: 'Kyoto indigo, washi & vermilion',
-    },
   },
   {
     id: 'sepia',
@@ -76,11 +60,6 @@ const THEME_OPTIONS: ThemeOption[] = [
       'zh-Hant': '夜讀護眼',
       'zh-Hans': '夜读护眼',
       en: 'Sepia',
-    },
-    hint: {
-      'zh-Hant': '零藍光暖米紙面，適合晚間長刷',
-      'zh-Hans': '零蓝光暖米纸面，适合晚间长刷',
-      en: 'Warm low-blue-light night reading',
     },
   },
 ];
@@ -183,7 +162,7 @@ export default function ThemeSwitcher({ lang = 'zh-Hant', compact = false }: Pro
         <div
           role="menu"
           aria-label={ARIA_LABELS[lang]}
-          className="ledger-modal absolute right-0 z-50 mt-2 w-60 rounded-xl p-1.5 text-ink"
+          className="ledger-modal absolute right-0 z-50 mt-2 w-44 rounded-xl p-1.5 text-ink"
         >
           <div className="px-2.5 py-1.5 text-[11px] font-semibold text-ink-muted">
             {ARIA_LABELS[lang]}
@@ -214,9 +193,6 @@ export default function ThemeSwitcher({ lang = 'zh-Hant', compact = false }: Pro
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-bold leading-tight">{opt.label[lang]}</span>
-                    <span className="mt-0.5 block truncate text-[11px] text-ink-muted">
-                      {opt.hint[lang]}
-                    </span>
                   </span>
                   {selected && <Check className="h-3.5 w-3.5 shrink-0 text-pine" aria-hidden="true" />}
                 </button>

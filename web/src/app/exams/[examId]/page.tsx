@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import ExamWorkspaceClient from '@/components/ExamWorkspaceClient';
 import { getExamMeta, Lang } from '@/lib/catalog';
 import { isExamEntitled } from '@/lib/entitlements';
@@ -20,6 +20,7 @@ export default async function ExamPage({
 
   const lang: Lang = sp.lang === 'zh-Hans' || sp.lang === 'en' ? sp.lang : 'zh-Hant';
   const summary = getExamBankSummary(examId);
+  if (summary.totalQuestions === 0) redirect('/');
   const entitled = await isExamEntitled(examId);
 
   return (

@@ -20,11 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Prepare site entry point
-        run: cp hksi_paper5_quiz_supabase.html index.html
+      - name: Prepare isolated static artifact (never expose database/*.json or sources/)
+        run: |
+          mkdir -p _site/supabase
+          cp hksi_paper5_quiz_supabase.html _site/index.html
+          if [ -f supabase/config.js ]; then cp supabase/config.js _site/supabase/config.js; fi
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
     environment:

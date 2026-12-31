@@ -548,7 +548,6 @@ export default function AccountPage() {
                 className="mt-1 w-full rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink focus:border-pine disabled:bg-subtle"
               >
                 <option value="hksi-p1">HKSI Paper 1</option>
-                <option value="hksi-p5">HKSI Paper 5</option>
               </select>
             </div>
             <div>
