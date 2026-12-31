@@ -93,7 +93,8 @@ export const HKSI_EXAMS: ExamMeta[] = [
     examQuestionCount: 40,
     examDurationMinutes: 60,
     passScorePct: 70,
-    freeSampleLimit: 60,
+    freeSampleLimit: 20,
+    badge: 'v3.5 220 題練習＋2 套模考（共 300 題）',
   },
   {
     id: 'hksi-p6',
