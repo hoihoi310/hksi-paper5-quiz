@@ -23,6 +23,7 @@ import {
 } from '../src/lib/quiz-engine';
 import {
   getServerSigningSecret,
+  canUseRedemption,
   signEntitlementPayload,
   verifyEntitlementToken,
 } from '../src/lib/entitlements';
@@ -590,6 +591,18 @@ test('Resume ignores corrupt and expired snapshots and retains the original exam
 import { passExpiry, startedAt } from '../src/lib/campaign';
 import { studyAccess } from '../src/lib/entitlements';
 import { POST as checkout } from '../src/app/api/billing/checkout/route';
+
+test('A signed-out browser cannot inherit account or legacy redemptions', () => {
+  const pass = { unlockedExams: ['hksi-p1'], validUntil: '2030-01-01', planLabel: 'Test' };
+  assert.equal(canUseRedemption(pass, null, false), false);
+  const owned = { ...pass, ownerId: 'a' };
+  assert.equal(canUseRedemption(owned, null, false), false);
+  assert.equal(canUseRedemption(owned, 'b', false), false);
+  assert.equal(canUseRedemption(owned, 'a', true), true);
+  const guest = { ...pass, ownerId: null };
+  assert.equal(canUseRedemption(guest, null, false), true);
+  assert.equal(canUseRedemption(guest, null, true), false);
+});
 
 test('One-time pass uses a fixed account window, survives closure and never creates a payment', async () => {
   const day = 86400000;

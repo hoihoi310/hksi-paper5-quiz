@@ -89,8 +89,20 @@ with sync_playwright() as pw:
     page.evaluate("document.documentElement.style.fontSize = '100%'")
     report.click()
     page.get_by_role('button', name='前往作答歷史列表').click()
-    for label in ['立即刷題', '錯題本', '模考']:
-        assert page.locator('main nav').get_by_role('button', name=label).bounding_box()['y'] < 390
+    settings = page.locator('main details')
+    assert not page.locator('#practice-topic').is_visible()
+    settings.locator('summary').click()
+    assert page.locator('#practice-topic').is_visible()
+    settings.locator('summary').click()
+    for width in [360, 384, 412, 1280]:
+        page.set_viewport_size({'width': width, 'height': 760})
+        boxes = [page.locator('main nav').get_by_role('button', name=label).bounding_box()
+                 for label in ['立即刷題', '錯題本', '模考']]
+        assert len({box['width'] for box in boxes}) == 1
+        assert boxes[0]['y'] < boxes[1]['y'] < boxes[2]['y'] < settings.bounding_box()['y']
+        assert page.get_by_role('button', name='登入同步進度').bounding_box()['y'] < boxes[0]['y']
+        assert page.get_by_role('button', name='作答歷史').bounding_box()['y'] < boxes[0]['y']
+    page.set_viewport_size({'width': 384, 'height': 760})
     page.locator('main nav').get_by_role('button', name='錯題本').click()
     page.get_by_text('練習紀錄' * 16).wait_for()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -111,6 +123,18 @@ with sync_playwright() as pw:
     page.keyboard.press('Escape')
     assert page.get_by_role('heading', name='答案解析').count() == 0
     assert page.evaluate("localStorage.getItem('quz_last_paper')") == 'hksi-p1'
+    # Simulate a saved restricted session after the account has signed out.
+    page.evaluate('''() => {
+      const key = 'quz_v15_active_session_hksi-p1';
+      const saved = JSON.parse(localStorage.getItem(key));
+      saved.questions[0].questionId = 'restricted-layout-only';
+      saved.mode = 'practice';
+      localStorage.setItem(key, JSON.stringify(saved));
+    }''')
+    page.goto(url + '&view=resume')
+    page.get_by_role('button', name='立即刷題').wait_for()
+    page.get_by_text('免費體驗模式', exact=False).wait_for()
+    assert not page.locator('main article').count()
     # Add a second catalog entry in the verifier sandbox, without real paper content.
     fixture = Path('../database/hksi-p5')
     assert fixture.resolve().parents[1].name.startswith('.verify-')

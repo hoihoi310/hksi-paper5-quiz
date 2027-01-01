@@ -172,7 +172,7 @@ export default function CatalogClient({
     try {
       const res = await fetch('/api/billing/redeem', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...await getBrowserAuthHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: redeemCode, userId }),
       });
       const data = await res.json();

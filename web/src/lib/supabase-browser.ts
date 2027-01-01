@@ -49,19 +49,29 @@ export function watchAccess(onChange: (access: Awaited<ReturnType<typeof import(
   const storage = (event: StorageEvent) => {
     if (event.key === 'quz_entitlement_sync') void refresh();
   };
-  const subscription = getSupabaseBrowser()?.auth.onAuthStateChange((_, session) => {
+  const subscription = getSupabaseBrowser()?.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      // Pause device redemptions for guests without destroying an existing pass.
+      document.cookie = 'quz_signed_out=1; Path=/; SameSite=Lax; Max-Age=34560000';
+    }
+    if (!session) onChange({
+      unlockedExams: [], hasAllAccess: false, hasPaid: false, validUntil: null,
+      planLabel: '免費體驗版', freeUntil: null, passExpired: false,
+    });
     onUser?.(session?.user.id ?? null, session?.user.email ?? null);
     ++version;
     window.clearTimeout(timer);
     timer = window.setTimeout(refresh, 0);
   });
   if (!subscription) void refresh();
+  window.addEventListener('pageshow', refresh);
   window.addEventListener('focus', refresh);
   window.addEventListener('storage', storage);
   return () => {
     ++version;
     window.clearTimeout(timer);
     subscription?.data.subscription.unsubscribe();
+    window.removeEventListener('pageshow', refresh);
     window.removeEventListener('focus', refresh);
     window.removeEventListener('storage', storage);
   };

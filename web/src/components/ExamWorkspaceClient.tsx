@@ -79,7 +79,7 @@ interface Props {
   mockPools: string[];
   topics: { name: string; count: number }[];
   difficulties: string[];
-  initialEntitled: boolean;
+  freeIds: string[];
 }
 
 interface AnswerFeedback {
@@ -120,12 +120,12 @@ export default function ExamWorkspaceClient({
   mockPools,
   topics,
   difficulties,
-  initialEntitled,
+  freeIds,
 }: Props) {
   const router = useRouter();
   const [lang, setLang] = useState<Lang>(initialLang);
   const [bilingualCompare, setBilingualCompare] = useState(false);
-  const [isEntitled, setIsEntitled] = useState(initialEntitled);
+  const [isEntitled, setIsEntitled] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -150,7 +150,11 @@ export default function ExamWorkspaceClient({
   // Persistent local + cloud-synced workspace data
   const [statsMap, setStatsMap] = useState<Record<string, QuestionLocalStat>>({});
   const [historyList, setHistoryList] = useState<QuizHistoryEntry[]>([]);
-  const [restorableSession, setRestorableSession] = useState<PersistedSessionState | null>(null);
+  const [savedSession, setRestorableSession] = useState<PersistedSessionState | null>(null);
+  const restorableSession = savedSession && (isEntitled || (
+    savedSession.questions.every(q => freeIds.includes(q.questionId)) &&
+    (!savedSession.stream?.next || savedSession.stream.next.questions.every(q => freeIds.includes(q.questionId)))
+  )) ? savedSession : null;
 
   // Compact redeem drawer state
   const [showRedeemForm, setShowRedeemForm] = useState(false);
@@ -249,16 +253,6 @@ export default function ExamWorkspaceClient({
     };
 
     if (sb) {
-      sb.auth.getSession().then(({ data }) => {
-        if (cancelled) return;
-        const user = data.session?.user;
-        if (user?.id) {
-          setUserId(user.id);
-          setUserEmail(user.email || null);
-          void runCloudSync(user.id);
-        }
-      });
-
       const {
         data: { subscription },
       } = sb.auth.onAuthStateChange((_event, session) => {
@@ -272,6 +266,7 @@ export default function ExamWorkspaceClient({
           setUserId(null);
           setUserEmail(null);
           setSyncStatus('local');
+          if (_event === 'SIGNED_OUT') window.location.reload();
         }
       });
 
@@ -321,7 +316,7 @@ export default function ExamWorkspaceClient({
   }, [exam.id, sessionStorageKey]);
 
   useEffect(() => {
-    if (restorableSession && (isEntitled || restorableSession.mode === 'practice') && new URLSearchParams(window.location.search).get('view') === 'resume') {
+    if (restorableSession && new URLSearchParams(window.location.search).get('view') === 'resume') {
       window.history.replaceState(window.history.state, '', window.location.pathname + '?lang=' + lang);
       restoreSavedSession(restorableSession);
       setRestorableSession(null);
@@ -816,7 +811,7 @@ export default function ExamWorkspaceClient({
     try {
       const res = await fetch('/api/billing/redeem', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...await getBrowserAuthHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: redeemInput, userId }),
       });
       const data = await res.json();
@@ -1125,7 +1120,7 @@ export default function ExamWorkspaceClient({
                   <Cloud className="h-3 w-3" aria-hidden="true" />
                   {syncStatus === 'syncing' ? t.syncing : t.synced}
                 </span>
-              ) : (
+              ) : stage !== 'lobby' || !enrolmentOpen || isEntitled ? (
                 <button
                   type="button"
                   onClick={() => setAuthOpen(true)}
@@ -1134,7 +1129,7 @@ export default function ExamWorkspaceClient({
                   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.signInSync}
                 </button>
-              ))}
+              ) : null)}
 
             <ThemeSwitcher lang={lang} compact />
             <select
@@ -1154,19 +1149,108 @@ export default function ExamWorkspaceClient({
       <main className="mx-auto max-w-5xl px-3 pt-3 [overflow-wrap:anywhere] sm:px-4 sm:pt-5 [&_select]:max-w-full">
         {/* STAGE 1: LOBBY */}
         {stage === 'lobby' && (
-          <div className="space-y-5">
+          <div className="space-y-2">
+            {/* Compact Entitlement Strip */}
+            <div
+              className={`rounded-xl border px-4 py-3 ${
+                isEntitled ? 'border-jade-border bg-jade-bg/80' : 'border-seal-border bg-seal-bg/80'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                  {isEntitled ? (
+                    <Unlock className="h-4 w-4 text-jade" aria-hidden="true" />
+                  ) : (
+                    <Lock className="h-4 w-4 text-seal" aria-hidden="true" />
+                  )}
+                  <span>
+                    {isEntitled ? t.entitledBanner(totalQuestions) : t.freeBanner(freeQuestions, totalQuestions)}
+                  </span>
+                </div>
+
+                {freeUntil ? (
+                  <span className="text-sm font-semibold text-jade">{pass.label} · {copy.catalog.validTo} {new Date(freeUntil).toLocaleDateString(lang)}</span>
+                ) : enrolmentOpen && !isEntitled ? (
+                  userId ? (expired && <span className="text-sm">{pass.expired}</span>) :
+                    <button className="min-h-11 rounded-md bg-pine px-3 py-2 text-sm font-semibold text-on-shell" onClick={() => setAuthOpen(true)}>{t.signInSync} · {pass.label}</button>
+                ) : isEntitled ? (
+                  <Link
+                    href="/account"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-jade-border bg-surface px-2.5 py-1 text-xs font-semibold text-jade hover:bg-jade-bg"
+                  >
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.receiptShortcut}
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href="/#pricing"
+                      className="rounded-md border border-seal-border bg-surface px-2.5 py-1 text-xs font-semibold text-seal hover:bg-seal-bg"
+                    >
+                      {t.viewPlans}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setShowRedeemForm(v => !v)}
+                      className="inline-flex items-center gap-1 rounded-md bg-pine px-2.5 py-1 text-xs font-semibold text-on-shell hover:bg-pine-hover"
+                    >
+                      <KeyRound className="h-3 w-3" aria-hidden="true" />
+                      {showRedeemForm ? t.hideRedeem : t.openRedeem}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {!isEntitled && showRedeemForm && (
+                <form onSubmit={handleQuickRedeem} className="mt-3 flex flex-wrap gap-2 border-t border-seal-border/70 pt-3">
+                  <input
+                    value={redeemInput}
+                    onChange={e => setRedeemInput(e.target.value)}
+                    placeholder={t.redeemPlaceholder}
+                    aria-label={t.redeemPlaceholder}
+                    className="w-52 rounded-md border border-rule bg-surface px-3 py-1.5 font-mono text-xs uppercase text-ink focus:border-pine"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!redeemInput.trim()}
+                    className="inline-flex items-center gap-1 rounded-md bg-pine px-3.5 py-1.5 text-xs font-semibold text-on-shell hover:bg-pine-hover disabled:opacity-50"
+                  >
+                    {t.redeemConfirm}
+                  </button>
+                </form>
+              )}
+
+              {redeemNote && (
+                <div
+                  role={redeemNote.type === 'err' ? 'alert' : 'status'}
+                  aria-live="polite"
+                  className={`mt-2 rounded-md border px-3 py-1.5 text-xs font-semibold ${
+                    redeemNote.type === 'ok'
+                      ? 'border-jade-border bg-jade-bg text-jade'
+                      : 'border-crimson-border bg-crimson-bg text-crimson'
+                  }`}
+                >
+                  {redeemNote.text}
+                </div>
+              )}
+            </div>
+            <button type="button" aria-pressed={lobbyTab === 'history'}
+              onClick={() => { setLobbyTab(lobbyTab === 'history' ? 'practice' : 'history'); setErrorMsg(null); }}
+              className="flex min-h-11 items-center gap-2 text-sm font-semibold text-pine aria-pressed:underline">
+              <History size={16} aria-hidden/>{t.tabHistory}{historyList.length > 0 && ' · ' + historyList.length}
+            </button>
             <nav aria-label={t.tabNavAria} className="space-y-2">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2">
                 <button type="button" disabled={loading}
                   onClick={() => resumePractice ? restoreSavedSession(restorableSession)
                     : void startSession({ mode: 'practice', subMode: 'topic_practice' })}
-                  className="col-span-2 flex min-h-14 items-center justify-center gap-2 rounded-lg bg-pine px-3 py-3 text-lg font-bold text-on-shell hover:bg-pine-hover disabled:opacity-50 sm:col-span-1">
+                  className="flex min-h-14 items-center justify-center gap-2 rounded-lg bg-pine px-3 py-3 text-lg font-bold text-on-shell hover:bg-pine-hover disabled:opacity-50">
                   <Play size={18} aria-hidden/>
                   {loading ? t.startingQuiz : resumePractice ? copy.catalog.continueStudy : actions[0]}
                 </button>
                 {([['mistakes', actions[1], AlertTriangle], ['exam_sim', actions[2], Clock]] as const).map(([id, label, Icon]) =>
                   <button key={id} aria-pressed={lobbyTab === id}
-                    onClick={() => { setLobbyTab(id); setErrorMsg(null); }}
+                    onClick={() => { setLobbyTab(lobbyTab === id ? 'practice' : id); setErrorMsg(null); }}
                     className="flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-lg border border-rule bg-surface px-2 py-2 font-bold text-pine hover:bg-subtle aria-pressed:border-pine aria-pressed:bg-pine-tint">
                     <Icon size={18} aria-hidden/>{label}
                     {id === 'mistakes' && mistakeEntries.length > 0 &&
@@ -1175,14 +1259,6 @@ export default function ExamWorkspaceClient({
                 )}
               </div>
               {lobbyTab === 'practice' && !resumePractice && <PracticeNote hint={t.practiceOrderHint} note={t.practiceFooterNote}/>}
-              <div className="flex flex-wrap justify-between gap-x-3 border-b border-rule text-sm font-semibold text-ink-secondary">
-                {([['practice', actions[3], BookOpen], ['history', t.tabHistory, History]] as const).map(([id, label, Icon]) =>
-                  <button key={id} aria-pressed={lobbyTab === id} onClick={() => { setLobbyTab(id); setErrorMsg(null); }}
-                    className="flex min-h-11 items-center gap-2 border-b-2 border-transparent aria-pressed:border-pine aria-pressed:text-pine">
-                    <Icon size={16} aria-hidden/>{label}{id === 'history' && historyList.length > 0 && ' · ' + historyList.length}
-                  </button>
-                )}
-              </div>
             </nav>
             {/* Crash / MTR Offline Resume Banner */}
             {restorableSession && (!restorableSession.stream || lobbyTab === 'practice') && (
@@ -1221,58 +1297,6 @@ export default function ExamWorkspaceClient({
               <div role="alert" className="rounded-lg border border-crimson-border bg-crimson-bg p-3.5 text-sm font-medium text-crimson">
                 {errorMsg}
               </div>
-            )}
-
-            {/* TAB 1: DAILY TOPIC PRACTICE */}
-            {lobbyTab === 'practice' && (
-              <section className="ledger-sheet space-y-4 rounded-xl p-3 sm:p-6">
-                <div>
-                  <h2 className="text-lg font-bold text-ink">{t.practiceHeading}</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.practiceDesc}</p>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="practice-topic" className="block text-xs font-semibold text-ink-secondary">
-                      {t.topicLabel}
-                    </label>
-                    <select
-                      id="practice-topic"
-                      value={topic}
-                      onChange={e => setTopic(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
-                    >
-                      <option value="all">{t.allTopics}</option>
-                      {topics.map(item => (
-                        <option key={item.name} value={item.name}>
-                          {t.topicCountOption(item.name, item.count)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="practice-difficulty" className="block text-xs font-semibold text-ink-secondary">
-                      {t.difficultyLabel}
-                    </label>
-                    <select
-                      id="practice-difficulty"
-                      value={difficulty}
-                      onChange={e => setDifficulty(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
-                    >
-                      <option value="all">{t.allDifficulties}</option>
-                      {difficulties.map(d => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                </div>
-
-              </section>
             )}
 
             {/* TAB 2: 1:1 CBE MOCK EXAM */}
@@ -1571,90 +1595,59 @@ export default function ExamWorkspaceClient({
                 )}
               </section>
             )}
-            {/* Compact Entitlement Strip */}
-            <div
-              className={`rounded-xl border px-4 py-3 ${
-                isEntitled ? 'border-jade-border bg-jade-bg/80' : 'border-seal-border bg-seal-bg/80'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-                  {isEntitled ? (
-                    <Unlock className="h-4 w-4 text-jade" aria-hidden="true" />
-                  ) : (
-                    <Lock className="h-4 w-4 text-seal" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isEntitled ? t.entitledBanner(totalQuestions) : t.freeBanner(freeQuestions, totalQuestions)}
-                  </span>
+
+            <details className="border-t border-rule">
+              <summary className="cursor-pointer py-3 text-sm font-semibold text-pine">
+                <BookOpen className="mx-2 inline" size={16} aria-hidden/>{actions[3]}
+              </summary>
+              <div className="ledger-sheet space-y-4 rounded-xl p-3 sm:p-6">
+                <div>
+                  <h2 className="text-lg font-bold text-ink">{t.practiceHeading}</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.practiceDesc}</p>
                 </div>
 
-                {freeUntil ? (
-                  <span className="text-sm font-semibold text-jade">{pass.label} · {copy.catalog.validTo} {new Date(freeUntil).toLocaleDateString(lang)}</span>
-                ) : enrolmentOpen && !isEntitled ? (
-                  userId ? (expired && <span className="text-sm">{pass.expired}</span>) :
-                    <button className="min-h-11 rounded-md bg-pine px-4 py-2 font-semibold text-on-shell" onClick={() => setAuthOpen(true)}>{pass.invite}</button>
-                ) : isEntitled ? (
-                  <Link
-                    href="/account"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-jade-border bg-surface px-2.5 py-1 text-xs font-semibold text-jade hover:bg-jade-bg"
-                  >
-                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t.receiptShortcut}
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href="/#pricing"
-                      className="rounded-md border border-seal-border bg-surface px-2.5 py-1 text-xs font-semibold text-seal hover:bg-seal-bg"
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="practice-topic" className="block text-xs font-semibold text-ink-secondary">
+                      {t.topicLabel}
+                    </label>
+                    <select
+                      id="practice-topic"
+                      value={topic}
+                      onChange={e => setTopic(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
                     >
-                      {t.viewPlans}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setShowRedeemForm(v => !v)}
-                      className="inline-flex items-center gap-1 rounded-md bg-pine px-2.5 py-1 text-xs font-semibold text-on-shell hover:bg-pine-hover"
-                    >
-                      <KeyRound className="h-3 w-3" aria-hidden="true" />
-                      {showRedeemForm ? t.hideRedeem : t.openRedeem}
-                    </button>
+                      <option value="all">{t.allTopics}</option>
+                      {topics.map(item => (
+                        <option key={item.name} value={item.name}>
+                          {t.topicCountOption(item.name, item.count)}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                )}
-              </div>
 
-              {!isEntitled && showRedeemForm && (
-                <form onSubmit={handleQuickRedeem} className="mt-3 flex flex-wrap gap-2 border-t border-seal-border/70 pt-3">
-                  <input
-                    value={redeemInput}
-                    onChange={e => setRedeemInput(e.target.value)}
-                    placeholder={t.redeemPlaceholder}
-                    aria-label={t.redeemPlaceholder}
-                    className="w-52 rounded-md border border-rule bg-surface px-3 py-1.5 font-mono text-xs uppercase text-ink focus:border-pine"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!redeemInput.trim()}
-                    className="inline-flex items-center gap-1 rounded-md bg-pine px-3.5 py-1.5 text-xs font-semibold text-on-shell hover:bg-pine-hover disabled:opacity-50"
-                  >
-                    {t.redeemConfirm}
-                  </button>
-                </form>
-              )}
+                  <div>
+                    <label htmlFor="practice-difficulty" className="block text-xs font-semibold text-ink-secondary">
+                      {t.difficultyLabel}
+                    </label>
+                    <select
+                      id="practice-difficulty"
+                      value={difficulty}
+                      onChange={e => setDifficulty(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
+                    >
+                      <option value="all">{t.allDifficulties}</option>
+                      {difficulties.map(d => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-              {redeemNote && (
-                <div
-                  role={redeemNote.type === 'err' ? 'alert' : 'status'}
-                  aria-live="polite"
-                  className={`mt-2 rounded-md border px-3 py-1.5 text-xs font-semibold ${
-                    redeemNote.type === 'ok'
-                      ? 'border-jade-border bg-jade-bg text-jade'
-                      : 'border-crimson-border bg-crimson-bg text-crimson'
-                  }`}
-                >
-                  {redeemNote.text}
                 </div>
-              )}
-            </div>
+              </div>
+            </details>
 
           </div>
         )}

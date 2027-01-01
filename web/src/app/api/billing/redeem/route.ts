@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ENTITLEMENT_COOKIE, signEntitlementPayload } from '@/lib/entitlements';
 import { enforceApiRateLimit } from '@/lib/rate-limit';
-import { getSupabaseAdmin } from '@/lib/supabase-admin';
+import { getRequestUser, getSupabaseAdmin } from '@/lib/supabase-admin';
 import { getProductSku, HKSI_EXAMS } from '@/lib/catalog';
 
 const DEMO_CODES: Record<string, { unlockedExams: string[]; planLabel: string; durationDays: number }> = {
@@ -25,7 +25,10 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const rawCode = String(body.code || '').trim().toUpperCase();
-    const userId = body.userId ? String(body.userId) : null;
+    const userId = (await getRequestUser(req))?.id ?? null;
+    if (body.userId && body.userId !== userId) {
+      return NextResponse.json({ error: '請重新登入後再兌換' }, { status: 401 });
+    }
 
     if (!rawCode) {
       return NextResponse.json({ error: '請輸入兌換碼' }, { status: 400 });
@@ -132,7 +135,7 @@ export async function POST(req: NextRequest) {
     }
 
     const validUntil = new Date(Date.now() + durationDays * 86400_000).toISOString();
-    const token = signEntitlementPayload({ unlockedExams, planLabel, validUntil });
+    const token = signEntitlementPayload({ ownerId: userId, unlockedExams, planLabel, validUntil });
 
     const res = NextResponse.json({
       success: true,
@@ -141,6 +144,7 @@ export async function POST(req: NextRequest) {
       validUntil,
     });
 
+    if (!userId) res.cookies.delete('quz_signed_out');
     res.cookies.set(ENTITLEMENT_COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',

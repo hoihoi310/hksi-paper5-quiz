@@ -7,6 +7,7 @@ import { HKSI_EXAMS } from './catalog';
 export const ENTITLEMENT_COOKIE = 'quz_entitlement_token';
 
 interface CookieEntitlementPayload {
+  ownerId?: string | null; // null = explicit guest redemption, missing = legacy cookie
   unlockedExams: string[]; // ['*'] for all exams, or ['hksi-p5', ...]
   planLabel: string;
   validUntil: string;
@@ -48,6 +49,12 @@ export function verifyEntitlementToken(token: string | undefined): CookieEntitle
   }
 }
 
+export function canUseRedemption(pass: CookieEntitlementPayload, userId: string | null | undefined, signedOut: boolean) {
+  if (pass.ownerId === undefined) return Boolean(userId);
+  if (pass.ownerId === null) return !signedOut || Boolean(userId);
+  return pass.ownerId === userId;
+}
+
 export async function getActiveEntitlements(userId?: string | null): Promise<{
   unlockedExams: string[];
   hasAllAccess: boolean;
@@ -87,7 +94,7 @@ export async function getActiveEntitlements(userId?: string | null): Promise<{
     const cookieStore = await cookies();
     const token = cookieStore.get(ENTITLEMENT_COOKIE)?.value;
     const parsed = verifyEntitlementToken(token);
-    if (parsed) {
+    if (parsed && canUseRedemption(parsed, userId, cookieStore.has('quz_signed_out'))) {
       if (parsed.unlockedExams.includes('*')) {
         HKSI_EXAMS.forEach(e => unlocked.add(e.id));
       } else {
