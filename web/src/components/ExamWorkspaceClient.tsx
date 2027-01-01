@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import ContinuousPractice from './ContinuousPractice';
+import ContinuousPractice, { QuizTools } from './ContinuousPractice';
 import { openStream, type Stream } from '@/lib/practice-stream';
 import { useRouter } from 'next/navigation';
 import {
@@ -10,7 +10,7 @@ import {
   ArrowLeft,
   BookOpen,
   BookOpenCheck,
-  Calculator,
+  Ellipsis,
   CheckCircle2,
   Clock,
   Cloud,
@@ -22,7 +22,6 @@ import {
   Flag,
   History,
   KeyRound,
-  Languages,
   Lock,
   LogIn,
   MessageSquareWarning,
@@ -43,6 +42,7 @@ import { watchAccess, getBrowserAuthHeaders, getSupabaseBrowser } from '@/lib/su
 import { downloadDiagnosticScorePoster } from '@/lib/score-poster';
 import {
   activeSessionKey,
+  rememberPaper,
   claimPracticeHint,
   practiceReviewOrder,
   readActiveSession,
@@ -311,7 +311,12 @@ export default function ExamWorkspaceClient({
 
     const target = new URLSearchParams(window.location.search).get('view');
     if (target === 'exam_sim' || target === 'mistakes' || target === 'history') setLobbyTab(target);
+    rememberPaper(exam.id);
     const saved = readActiveSession(exam.id);
+    if (saved?.stream) {
+      setTopic(saved.stream.topic);
+      setDifficulty(saved.stream.difficulty);
+    }
     setRestorableSession(saved);
 
     return () => {
@@ -426,7 +431,7 @@ export default function ExamWorkspaceClient({
 
   // Elapsed stopwatch for untimed practice sessions
   useEffect(() => {
-    if (stage !== 'quiz' || expiresAt || !startedAt) return;
+    if ((stage !== 'quiz' && stage !== 'stream') || expiresAt || !startedAt) return;
     const tick = () => {
       const elapsed = Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
       setElapsedSeconds(elapsed);
@@ -523,6 +528,10 @@ export default function ExamWorkspaceClient({
 
   function beginPractice(next: Stream) {
     setStream(next);
+    setStartedAt(new Date().toISOString());
+    setElapsedSeconds(0);
+    setExpiresAt(null);
+    setSecondsLeft(null);
     setActiveSubMode('topic_practice');
     setMode('practice');
     setRestorableSession(null);
@@ -635,6 +644,7 @@ export default function ExamWorkspaceClient({
       setActiveSubMode(targetSubMode);
       setActiveSessionLabel(computedLabel);
       setSessionId(data.sessionId);
+      window.scrollTo(0, 0);
       setExpiresAt(data.expiresAt || null);
       setStartedAt(new Date().toISOString());
       setElapsedSeconds(0);
@@ -783,6 +793,7 @@ export default function ExamWorkspaceClient({
   }
 
   function openHistoryEntry(entry: QuizHistoryEntry) {
+    window.scrollTo(0, 0);
     setSummary(historyEntryToSummary(entry));
     setResultMeta({
       label: entry.label,
@@ -981,9 +992,15 @@ export default function ExamWorkspaceClient({
   }
 
   const currentQ = questions[idx];
-  const hasBilingualCurrent = Boolean(currentQ?.questionEn);
+  const toolsMenu = useRef<HTMLDialogElement>(null);
   const watermarkTag = sessionId ? `QUZ-${exam.code.replace(/\s+/g, '')}-${sessionId.slice(-8).toUpperCase()}` : '';
-  const latestHistory = historyList[0] || null;
+  const resumePractice = restorableSession?.stream &&
+    restorableSession.stream.topic === topic && restorableSession.stream.difficulty === difficulty;
+  const actions = {
+    'zh-Hant': ['立即刷題', '錯題本', '模考', '刷題設定'],
+    'zh-Hans': ['立即刷题', '错题本', '模考', '刷题设置'],
+    en: ['Practise now', 'Mistakes', 'Mock exam', 'Practice settings'],
+  }[lang];
   const answeredCount = Object.keys(selectedMap).length;
   const unansweredCount = Math.max(0, questions.length - answeredCount);
   const flaggedCount = flagged.size;
@@ -1003,7 +1020,7 @@ export default function ExamWorkspaceClient({
       return;
     }
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (toolsMenu.current?.open || ev.metaKey || ev.ctrlKey || ev.altKey) return;
       const tag = (ev.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
@@ -1055,10 +1072,35 @@ export default function ExamWorkspaceClient({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [reportTargetId, reportBusy]);
 
+  const timer = (
+    <header className="sticky top-0 z-20 shrink-0 bg-shell text-on-shell">
+      <div className="mx-auto flex min-h-12 max-w-5xl items-center justify-between gap-2 px-3">
+        <h1 className="min-w-0 truncate text-sm font-bold">{exam.code}<span className="hidden sm:inline"> · {exam.title[lang]}</span></h1>
+        <span
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-sm font-bold tabular-nums ${
+            secondsLeft !== null
+              ? secondsLeft <= 60
+                ? 'bg-crimson text-on-shell'
+                : secondsLeft < 300
+                  ? 'bg-seal text-on-shell'
+                  : 'bg-shell-muted text-on-shell'
+              : 'border border-on-shell/20 bg-shell-muted text-on-shell'
+          }`}
+        >
+          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="sr-only sm:not-sr-only font-sans text-[11px] font-semibold opacity-80 sm:inline">
+            {secondsLeft !== null ? t.timeRemaining : t.timeElapsed}
+          </span>
+          <span>{formatTime(secondsLeft !== null ? secondsLeft : elapsedSeconds)}</span>
+        </span>
+      </div>
+    </header>
+  );
+
   return (
     <div className={`min-h-screen bg-ground text-ink ${stage === 'stream' ? '' : stage === 'quiz' ? 'pb-24 lg:pb-16' : 'pb-16'}`}>
       {stage === 'stream' && stream ? <ContinuousPractice
-        initial={stream} exam={exam} lang={lang} setLang={setLang} bilingual={bilingualCompare}
+        initial={stream} timer={timer} exam={exam} lang={lang} setLang={setLang} bilingual={bilingualCompare}
         toggleLanguage={() => setBilingualCompare(v => !v)} renderStem={renderQuestionStem}
         renderStatement={renderStatementText} renderOption={renderOptionText}
         onCalculate={() => setCalculatorOpen(true)} onReport={openReportModal} onRecord={recordQuestionStat}
@@ -1066,16 +1108,10 @@ export default function ExamWorkspaceClient({
         explain={loadStatutoryBreakdown} explaining={breakdownLoading} error={errorMsg} access={isEntitled}
         onFinish={finishPractice} onLeave={() => router.push('/')}
       /> : <>
-      <header className="sticky top-0 z-20 border-b border-shell-muted bg-shell text-on-shell">
+      {stage === 'quiz' ? timer : <header className="sm:sticky top-0 z-20 border-b border-shell-muted bg-shell text-on-shell">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <Link
             href="/"
-            onClick={e => {
-              if (stage === 'quiz') {
-                e.preventDefault();
-                setExitConfirmOpen(true);
-              }
-            }}
             className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-on-shell/90 transition-colors hover:bg-shell-muted hover:text-on-shell sm:text-sm"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -1100,8 +1136,7 @@ export default function ExamWorkspaceClient({
               </span>
             )}
 
-            {stage !== 'quiz' &&
-              (userId ? (
+            {(userId ? (
                 <span
                   title={userEmail || t.synced}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold ${
@@ -1126,60 +1161,7 @@ export default function ExamWorkspaceClient({
                 </button>
               ))}
 
-            {stage === 'quiz' && (
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-mono text-xs font-bold tabular-nums ${
-                  secondsLeft !== null
-                    ? secondsLeft <= 60
-                      ? 'bg-crimson text-on-shell'
-                      : secondsLeft < 300
-                        ? 'bg-seal text-on-shell'
-                        : 'bg-surface text-shell'
-                    : 'border border-on-shell/20 bg-shell-muted text-on-shell'
-                }`}
-              >
-                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="hidden font-sans text-[11px] font-semibold opacity-80 sm:inline">
-                  {secondsLeft !== null ? t.timeRemaining : t.timeElapsed}
-                </span>
-                <span>{formatTime(secondsLeft !== null ? secondsLeft : elapsedSeconds)}</span>
-              </span>
-            )}
-
-            {stage === 'quiz' && (
-              <button
-                type="button"
-                aria-pressed={calculatorOpen}
-                onClick={() => setCalculatorOpen(v => !v)}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  calculatorOpen
-                    ? 'bg-surface text-shell'
-                    : 'border border-on-shell/20 bg-shell-muted text-on-shell hover:bg-shell-deep'
-                }`}
-              >
-                <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">{t.calculator}</span>
-              </button>
-            )}
-
-            {stage === 'quiz' && hasBilingualCurrent && (
-              <button
-                type="button"
-                aria-pressed={bilingualCompare}
-                onClick={() => setBilingualCompare(v => !v)}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  bilingualCompare
-                    ? 'bg-surface text-shell'
-                    : 'border border-on-shell/20 bg-shell-muted text-on-shell hover:bg-shell-deep'
-                }`}
-              >
-                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.bilingualToggle}
-              </button>
-            )}
-
-            <ThemeSwitcher lang={lang} compact={stage === 'quiz'} />
-
+            <ThemeSwitcher lang={lang} compact />
             <select
               value={lang}
               aria-label={copy.common.langLabel}
@@ -1192,14 +1174,43 @@ export default function ExamWorkspaceClient({
             </select>
           </div>
         </div>
-      </header>
+      </header>}
 
-      <main className="mx-auto max-w-5xl px-4 pt-6">
+      <main className="mx-auto max-w-5xl px-3 pt-3 [overflow-wrap:anywhere] sm:px-4 sm:pt-5 [&_select]:max-w-full">
         {/* STAGE 1: LOBBY */}
         {stage === 'lobby' && (
           <div className="space-y-5">
+            <nav aria-label={t.tabNavAria} className="space-y-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <button type="button" disabled={loading}
+                  onClick={() => resumePractice ? restoreSavedSession(restorableSession)
+                    : void startSession({ mode: 'practice', subMode: 'topic_practice' })}
+                  className="col-span-2 flex min-h-14 items-center justify-center gap-2 rounded-lg bg-pine px-3 py-3 text-lg font-bold text-on-shell hover:bg-pine-hover disabled:opacity-50 sm:col-span-1">
+                  <Play size={18} aria-hidden/>
+                  {loading ? t.startingQuiz : resumePractice ? copy.catalog.continueStudy : actions[0]}
+                </button>
+                {([['mistakes', actions[1], AlertTriangle], ['exam_sim', actions[2], Clock]] as const).map(([id, label, Icon]) =>
+                  <button key={id} aria-pressed={lobbyTab === id}
+                    onClick={() => { setLobbyTab(id); setErrorMsg(null); }}
+                    className="flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-lg border border-rule bg-surface px-2 py-2 font-bold text-pine hover:bg-subtle aria-pressed:border-pine aria-pressed:bg-pine-tint">
+                    <Icon size={18} aria-hidden/>{label}
+                    {id === 'mistakes' && mistakeEntries.length > 0 &&
+                      <span className="rounded-full bg-crimson px-2 text-sm tabular-nums text-on-shell">{mistakeEntries.length}</span>}
+                  </button>
+                )}
+              </div>
+              {lobbyTab === 'practice' && !resumePractice && <PracticeNote hint={t.practiceOrderHint} note={t.practiceFooterNote}/>}
+              <div className="flex flex-wrap justify-between gap-x-3 border-b border-rule text-sm font-semibold text-ink-secondary">
+                {([['practice', actions[3], BookOpen], ['history', t.tabHistory, History]] as const).map(([id, label, Icon]) =>
+                  <button key={id} aria-pressed={lobbyTab === id} onClick={() => { setLobbyTab(id); setErrorMsg(null); }}
+                    className="flex min-h-11 items-center gap-2 border-b-2 border-transparent aria-pressed:border-pine aria-pressed:text-pine">
+                    <Icon size={16} aria-hidden/>{label}{id === 'history' && historyList.length > 0 && ' · ' + historyList.length}
+                  </button>
+                )}
+              </div>
+            </nav>
             {/* Crash / MTR Offline Resume Banner */}
-            {restorableSession && (
+            {restorableSession && (!restorableSession.stream || lobbyTab === 'practice') && (
               <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-pine bg-pine-tint p-4 sm:flex-row sm:items-center">
                 <div>
                   <div className="text-sm font-bold text-ink">
@@ -1209,17 +1220,17 @@ export default function ExamWorkspaceClient({
                       restorableSession.questions.length
                     )}
                   </div>
-                  <div className="mt-0.5 text-xs text-ink-secondary">{restorableSession.stream ? t.practiceDesc : t.resumeDesc}</div>
+                  <div className="mt-0.5 text-xs text-ink-secondary">{restorableSession.stream ? restorableSession.sessionLabel : t.resumeDesc}</div>
                 </div>
                 <div className="flex gap-2">
-                  <button
+                  {!resumePractice && <button
                     type="button"
                     onClick={() => restoreSavedSession(restorableSession)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     {t.resumeBtn}
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     onClick={discardSavedSession}
@@ -1231,6 +1242,360 @@ export default function ExamWorkspaceClient({
               </div>
             )}
 
+            {errorMsg && (
+              <div role="alert" className="rounded-lg border border-crimson-border bg-crimson-bg p-3.5 text-sm font-medium text-crimson">
+                {errorMsg}
+              </div>
+            )}
+
+            {/* TAB 1: DAILY TOPIC PRACTICE */}
+            {lobbyTab === 'practice' && (
+              <section className="ledger-sheet space-y-4 rounded-xl p-3 sm:p-6">
+                <div>
+                  <h2 className="text-lg font-bold text-ink">{t.practiceHeading}</h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.practiceDesc}</p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="practice-topic" className="block text-xs font-semibold text-ink-secondary">
+                      {t.topicLabel}
+                    </label>
+                    <select
+                      id="practice-topic"
+                      value={topic}
+                      onChange={e => setTopic(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
+                    >
+                      <option value="all">{t.allTopics}</option>
+                      {topics.map(item => (
+                        <option key={item.name} value={item.name}>
+                          {t.topicCountOption(item.name, item.count)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="practice-difficulty" className="block text-xs font-semibold text-ink-secondary">
+                      {t.difficultyLabel}
+                    </label>
+                    <select
+                      id="practice-difficulty"
+                      value={difficulty}
+                      onChange={e => setDifficulty(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
+                    >
+                      <option value="all">{t.allDifficulties}</option>
+                      {difficulties.map(d => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                </div>
+
+              </section>
+            )}
+
+            {/* TAB 2: 1:1 CBE MOCK EXAM */}
+            {lobbyTab === 'exam_sim' && (
+              <section className="ledger-sheet space-y-4 rounded-xl p-3 sm:p-6">
+                <div>
+                  <h2 className="text-lg font-bold text-ink">
+                    {t.mockHeading(exam.examQuestionCount, exam.examDurationMinutes, exam.passScorePct)}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.mockDesc}</p>
+                </div>
+
+                {mockPools.length > 0 && isEntitled && (
+                  <div className="rounded-lg border border-hairline bg-subtle/60 p-4">
+                    <label htmlFor="mock-pool-select" className="block text-xs font-semibold text-ink-secondary">
+                      {t.mockPoolLabel}
+                    </label>
+                    <select
+                      id="mock-pool-select"
+                      value={selectedMockPool}
+                      onChange={e => setSelectedMockPool(e.target.value)}
+                      className="mt-2 w-full max-w-xs rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink focus:border-pine"
+                    >
+                      {mockPools.map((mp, i) => (
+                        <option key={mp} value={mp}>
+                          {t.mockPoolOption(i + 1, mp.toUpperCase())}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+                  <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+                    <ShieldCheck className="h-4 w-4 text-jade" aria-hidden="true" />
+                    {t.mockFooterNote}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void startSession({
+                        mode: 'exam_sim',
+                        subMode: 'exam_sim',
+                      })
+                    }
+                    disabled={loading}
+                    className="inline-flex items-center gap-2 rounded-lg bg-pine px-6 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
+                  >
+                    <Play className="h-4 w-4" aria-hidden="true" />
+                    {loading ? t.startingQuiz : t.startMockBtn}
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* TAB 3: SMART MISTAKE BOOK */}
+            {lobbyTab === 'mistakes' && (
+              <section className="ledger-sheet space-y-4 rounded-xl p-3 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-ink">
+                      {t.mistakesHeading(mistakeEntries.length)}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                      {t.mistakesDescPrefix}
+                      <strong className="text-ink">{t.mistakesDescStrong}</strong>
+                      {t.mistakesDescSuffix}
+                    </p>
+                  </div>
+
+                  {filteredMistakeEntries.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() =>
+                        void startSession({
+                          mode: 'practice',
+                          subMode: 'mistake_review',
+                          onlyQuestionIds: filteredMistakeEntries.map(e => e.questionId),
+                          countOverride: Math.min(filteredMistakeEntries.length, isEntitled ? 100 : 20),
+                          labelOverride:
+                            mistakeTopicFilter === 'all'
+                              ? t.mistakesDrillAll(filteredMistakeEntries.length)
+                              : t.mistakesDrillTopic(mistakeTopicFilter, filteredMistakeEntries.length),
+                        })
+                      }
+                      className="inline-flex items-center gap-2 rounded-lg bg-crimson px-5 py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-crimson/90 disabled:opacity-50"
+                    >
+                      <Play className="h-4 w-4" aria-hidden="true" />
+                      {loading
+                        ? t.mistakesLoading
+                        : mistakeTopicFilter === 'all'
+                          ? t.mistakesDrillAll(filteredMistakeEntries.length)
+                          : t.mistakesDrillTopic(mistakeTopicFilter, filteredMistakeEntries.length)}
+                    </button>
+                  )}
+                </div>
+
+                {mistakeEntries.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-rule bg-subtle/40 p-8 text-center">
+                    <CheckCircle2 className="mx-auto h-7 w-7 text-jade" aria-hidden="true" />
+                    <div className="mt-2 text-sm font-bold text-ink">{t.mistakesEmptyTitle}</div>
+                    <p className="mt-1 text-xs text-ink-muted">{t.mistakesEmptyDesc}</p>
+                    <button
+                      type="button"
+                      onClick={() => setLobbyTab('practice')}
+                      className="mt-4 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
+                    >
+                      {t.mistakesEmptyCta}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMistakeTopicFilter('all')}
+                        className={`min-h-11 rounded-md px-3 py-1 text-sm font-semibold transition-colors ${
+                          mistakeTopicFilter === 'all'
+                            ? 'bg-shell text-on-shell'
+                            : 'border border-hairline bg-surface text-ink-secondary hover:bg-subtle'
+                        }`}
+                      >
+                        {t.allTopicsCount(mistakeEntries.length)}
+                      </button>
+                      {mistakeTopics.map(mt => (
+                        <button
+                          key={mt.topic}
+                          type="button"
+                          onClick={() => setMistakeTopicFilter(mt.topic)}
+                          className={`min-h-11 rounded-md px-3 py-1 text-sm font-semibold transition-colors ${
+                            mistakeTopicFilter === mt.topic
+                              ? 'bg-crimson text-on-shell'
+                              : 'border border-crimson-border bg-crimson-bg text-crimson hover:bg-crimson-bg/70'
+                          }`}
+                        >
+                          {mt.topic} ({mt.count})
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="divide-y divide-hairline rounded-lg border border-hairline">
+                      {filteredMistakeEntries.slice(0, 50).map(item => (
+                        <div
+                          key={item.questionId}
+                          className="grid items-center gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-mono font-bold text-ink">{item.questionId}</span>
+                              <span className="rounded bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                                {item.topic}
+                              </span>
+                              <span className="text-[11px] text-crimson">{t.wrongTimes(item.wrong)}</span>
+                            </div>
+                            {item.questionPreview && (
+                              <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{item.questionPreview}</p>
+                            )}
+                          </div>
+                          <span
+                            className={`justify-self-start rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums ${
+                              item.streakCorrect === 1
+                                ? 'border-seal-border bg-seal-bg text-seal'
+                                : 'border-crimson-border bg-crimson-bg text-crimson'
+                            }`}
+                          >
+                            {t.streakProgress(item.streakCorrect)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            {/* TAB 4: QUIZ HISTORY */}
+            {lobbyTab === 'history' && (
+              <section className="ledger-sheet space-y-4 rounded-xl p-3 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-ink">
+                      {t.historyHeading(historyList.length)}
+                    </h2>
+                    <p className="mt-1 text-xs text-ink-muted">{t.historyDesc}</p>
+                    <p className="mt-2 text-sm text-ink-secondary">{t.statAnsweredTitle} · {cumulativeAnswered} {t.statAnsweredUnit}</p>
+                  </div>
+
+                  {!userId && (
+                    <button
+                      type="button"
+                      onClick={() => setAuthOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-pine-border bg-pine-tint px-3.5 py-2 text-xs font-semibold text-pine hover:bg-pine-tint/70"
+                    >
+                      <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t.historyLocalBanner}
+                    </button>
+                  )}
+                </div>
+
+                {historyList.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-rule bg-subtle/40 p-8 text-center">
+                    <History className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
+                    <div className="mt-2 text-sm font-bold text-ink">{t.historyEmptyTitle}</div>
+                    <p className="mt-1 text-xs text-ink-muted">{t.historyEmptyDesc}</p>
+                    <button
+                      type="button"
+                      onClick={() => setLobbyTab('practice')}
+                      className="mt-4 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
+                    >
+                      {t.historyEmptyCta}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {historyList.map(entry => (
+                      <div
+                        key={entry.id}
+                        className="grid gap-3 rounded-lg border border-hairline bg-ground/40 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center transition-colors hover:border-pine-border hover:bg-surface"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
+                                entry.subMode === 'exam_sim'
+                                  ? 'border-pine-border bg-pine-tint text-pine'
+                                  : entry.subMode === 'mistake_review'
+                                    ? 'border-crimson-border bg-crimson-bg text-crimson'
+                                    : 'border-hairline bg-subtle text-ink-secondary'
+                              }`}
+                            >
+                              {entry.subMode === 'exam_sim'
+                                ? t.subModeExamSim
+                                : entry.subMode === 'mistake_review'
+                                  ? t.subModeMistake
+                                  : t.subModePractice}
+                            </span>
+                            <span className="text-sm font-bold text-ink">{entry.label}</span>
+                            <span className="text-sm text-ink-muted">{formatDateTime(entry.completedAt)}</span>
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm tabular-nums">
+                            <span
+                              className={`font-bold ${
+                                entry.passed ? 'text-jade' : 'text-crimson'
+                              }`}
+                            >
+                              {t.historyScore(entry.accuracyPct, entry.passed)}
+                            </span>
+                            <span className="text-ink-secondary">{t.historyCorrect(entry.correctCount)}</span>
+                            <span className="text-crimson">{t.historyWrong(entry.wrongCount)}</span>
+                            <span className="text-seal">{t.historySkipped(entry.skippedCount)}</span>
+                            <span className="text-ink-muted">{t.historyTotal(entry.totalQuestions)}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openHistoryEntry(entry)}
+                            className="min-h-11 grow rounded-lg bg-pine px-3 py-2 text-sm font-semibold text-on-shell hover:bg-pine-hover"
+                          >
+                            {t.viewReportBtn}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadDiagnosticScorePoster({
+                                exam,
+                                lang,
+                                summary: historyEntryToSummary(entry),
+                                completedAt: entry.completedAt,
+                                sessionLabel: entry.label,
+                              })
+                            }
+                            aria-label={t.posterAria}
+                            title={t.posterAria}
+                            className="inline-flex min-h-11 grow items-center justify-center gap-1 rounded-lg border border-rule bg-surface px-2 py-2 text-sm font-semibold text-ink-secondary hover:bg-subtle hover:text-ink"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t.posterBtn}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteHistory(entry.id)}
+                            aria-label={t.deleteHistoryAria}
+                            title={t.deleteHistoryAria}
+                            className="grid size-11 place-items-center rounded-lg text-ink-muted hover:bg-crimson-bg hover:text-crimson"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
             {/* Compact Entitlement Strip */}
             <div
               className={`rounded-xl border px-4 py-3 ${
@@ -1316,510 +1681,13 @@ export default function ExamWorkspaceClient({
               )}
             </div>
 
-            {/* Learning Ledger Progress Strip */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="ledger-sheet rounded-xl px-4 py-3.5">
-                <div className="text-xs font-medium text-ink-muted">{t.statAnsweredTitle}</div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="font-mono text-2xl font-bold tabular-nums text-ink">{cumulativeAnswered}</span>
-                  <span className="text-xs text-ink-muted">{t.statAnsweredUnit}</span>
-                </div>
-                <div className="mt-1 text-[11px] text-ink-muted">
-                  {userId ? t.statCloudConnected : t.statLocalOnly}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setLobbyTab('mistakes')}
-                className={`rounded-xl border px-4 py-3.5 text-left transition-colors ${
-                  mistakeEntries.length > 0
-                    ? 'border-crimson-border bg-crimson-bg/60 hover:border-crimson'
-                    : 'ledger-sheet-interactive'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary">
-                  <span>{t.statMistakesTitle}</span>
-                  <span className="text-[11px] font-semibold text-crimson">{t.statMistakesAction}</span>
-                </div>
-                <div className="mt-1 flex items-baseline gap-1.5">
-                  <span
-                    className={`font-mono text-2xl font-bold tabular-nums ${
-                      mistakeEntries.length > 0 ? 'text-crimson' : 'text-ink'
-                    }`}
-                  >
-                    {mistakeEntries.length}
-                  </span>
-                  <span className="text-xs text-ink-muted">{t.statMistakesUnit}</span>
-                </div>
-                <div className="mt-1 text-[11px] text-ink-muted">{t.statMistakesHint}</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLobbyTab('history')}
-                className="ledger-sheet-interactive rounded-xl px-4 py-3.5 text-left"
-              >
-                <div className="flex items-center justify-between text-xs font-semibold text-ink-secondary">
-                  <span>{t.statHistoryTitle}</span>
-                  <span className="text-[11px] font-semibold text-pine">{t.statHistoryAction}</span>
-                </div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="font-mono text-2xl font-bold tabular-nums text-ink">{historyList.length}</span>
-                  <span className="text-xs text-ink-muted">{t.statHistoryUnit}</span>
-                </div>
-                <div className="mt-1 text-[11px] text-ink-muted">
-                  {latestHistory
-                    ? t.statHistoryLatest(latestHistory.accuracyPct, formatDateTime(latestHistory.completedAt))
-                    : t.statHistoryEmptyHint}
-                </div>
-              </button>
-            </div>
-
-            {/* 4 Independent Primary Navigation Tabs */}
-            <nav
-              aria-label={t.tabNavAria}
-              className="grid grid-cols-2 gap-1.5 rounded-xl border border-hairline bg-subtle p-1.5 sm:grid-cols-4"
-            >
-              {(
-                [
-                  {
-                    id: 'practice' as const,
-                    label: t.tabPractice,
-                    icon: BookOpen,
-                    badge: null,
-                    badgeTone: '',
-                  },
-                  {
-                    id: 'exam_sim' as const,
-                    label: t.tabExamSim,
-                    icon: Clock,
-                    badge: null,
-                    badgeTone: '',
-                  },
-                  {
-                    id: 'mistakes' as const,
-                    label: t.tabMistakes,
-                    icon: AlertTriangle,
-                    badge: mistakeEntries.length > 0 ? mistakeEntries.length : null,
-                    badgeTone: 'bg-crimson text-on-shell',
-                  },
-                  {
-                    id: 'history' as const,
-                    label: t.tabHistory,
-                    icon: History,
-                    badge: historyList.length > 0 ? historyList.length : null,
-                    badgeTone: 'bg-shell text-on-shell',
-                  },
-                ]
-              ).map(tab => {
-                const Icon = tab.icon;
-                const active = lobbyTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => {
-                      setLobbyTab(tab.id);
-                      setErrorMsg(null);
-                    }}
-                    className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors sm:text-sm ${
-                      active
-                        ? 'bg-surface text-pine shadow-xs ring-1 ring-hairline'
-                        : 'text-ink-secondary hover:bg-surface/60 hover:text-ink'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{tab.label}</span>
-                    {tab.badge !== null && (
-                      <span
-                        className={`inline-flex min-w-[1.25rem] items-center justify-center rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums ${tab.badgeTone}`}
-                      >
-                        {tab.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-
-            {errorMsg && (
-              <div role="alert" className="rounded-lg border border-crimson-border bg-crimson-bg p-3.5 text-sm font-medium text-crimson">
-                {errorMsg}
-              </div>
-            )}
-
-            {/* TAB 1: DAILY TOPIC PRACTICE */}
-            {lobbyTab === 'practice' && (
-              <section className="ledger-sheet space-y-5 rounded-xl p-5 sm:p-6">
-                <div>
-                  <h2 className="text-lg font-bold text-ink">{t.practiceHeading}</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.practiceDesc}</p>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="practice-topic" className="block text-xs font-semibold text-ink-secondary">
-                      {t.topicLabel}
-                    </label>
-                    <select
-                      id="practice-topic"
-                      value={topic}
-                      onChange={e => setTopic(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
-                    >
-                      <option value="all">{t.allTopics}</option>
-                      {topics.map(item => (
-                        <option key={item.name} value={item.name}>
-                          {t.topicCountOption(item.name, item.count)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="practice-difficulty" className="block text-xs font-semibold text-ink-secondary">
-                      {t.difficultyLabel}
-                    </label>
-                    <select
-                      id="practice-difficulty"
-                      value={difficulty}
-                      onChange={e => setDifficulty(e.target.value)}
-                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
-                    >
-                      <option value="all">{t.allDifficulties}</option>
-                      {difficulties.map(d => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-                  <PracticeNote hint={t.practiceOrderHint} note={t.practiceFooterNote} />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void startSession({
-                        mode: 'practice',
-                        subMode: 'topic_practice',
-                      })
-                    }
-                    disabled={loading}
-                    className="inline-flex items-center gap-2 rounded-lg bg-pine px-6 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
-                  >
-                    <Play className="h-4 w-4" aria-hidden="true" />
-                    {loading ? t.startingQuiz : t.startPracticeBtn}
-                  </button>
-                </div>
-              </section>
-            )}
-
-            {/* TAB 2: 1:1 CBE MOCK EXAM */}
-            {lobbyTab === 'exam_sim' && (
-              <section className="ledger-sheet space-y-5 rounded-xl p-5 sm:p-6">
-                <div>
-                  <h2 className="text-lg font-bold text-ink">
-                    {t.mockHeading(exam.examQuestionCount, exam.examDurationMinutes, exam.passScorePct)}
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.mockDesc}</p>
-                </div>
-
-                {mockPools.length > 0 && isEntitled && (
-                  <div className="rounded-lg border border-hairline bg-subtle/60 p-4">
-                    <label htmlFor="mock-pool-select" className="block text-xs font-semibold text-ink-secondary">
-                      {t.mockPoolLabel}
-                    </label>
-                    <select
-                      id="mock-pool-select"
-                      value={selectedMockPool}
-                      onChange={e => setSelectedMockPool(e.target.value)}
-                      className="mt-2 w-full max-w-xs rounded-lg border border-rule bg-surface px-3 py-2 text-sm text-ink focus:border-pine"
-                    >
-                      {mockPools.map((mp, i) => (
-                        <option key={mp} value={mp}>
-                          {t.mockPoolOption(i + 1, mp.toUpperCase())}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-                  <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-                    <ShieldCheck className="h-4 w-4 text-jade" aria-hidden="true" />
-                    {t.mockFooterNote}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void startSession({
-                        mode: 'exam_sim',
-                        subMode: 'exam_sim',
-                      })
-                    }
-                    disabled={loading}
-                    className="inline-flex items-center gap-2 rounded-lg bg-pine px-6 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover disabled:opacity-50"
-                  >
-                    <Play className="h-4 w-4" aria-hidden="true" />
-                    {loading ? t.startingQuiz : t.startMockBtn}
-                  </button>
-                </div>
-              </section>
-            )}
-
-            {/* TAB 3: SMART MISTAKE BOOK */}
-            {lobbyTab === 'mistakes' && (
-              <section className="ledger-sheet space-y-5 rounded-xl p-5 sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-ink">
-                      {t.mistakesHeading(mistakeEntries.length)}
-                    </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                      {t.mistakesDescPrefix}
-                      <strong className="text-ink">{t.mistakesDescStrong}</strong>
-                      {t.mistakesDescSuffix}
-                    </p>
-                  </div>
-
-                  {filteredMistakeEntries.length > 0 && (
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() =>
-                        void startSession({
-                          mode: 'practice',
-                          subMode: 'mistake_review',
-                          onlyQuestionIds: filteredMistakeEntries.map(e => e.questionId),
-                          countOverride: Math.min(filteredMistakeEntries.length, isEntitled ? 100 : 20),
-                          labelOverride:
-                            mistakeTopicFilter === 'all'
-                              ? t.mistakesDrillAll(filteredMistakeEntries.length)
-                              : t.mistakesDrillTopic(mistakeTopicFilter, filteredMistakeEntries.length),
-                        })
-                      }
-                      className="inline-flex items-center gap-2 rounded-lg bg-crimson px-5 py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-crimson/90 disabled:opacity-50"
-                    >
-                      <Play className="h-4 w-4" aria-hidden="true" />
-                      {loading
-                        ? t.mistakesLoading
-                        : mistakeTopicFilter === 'all'
-                          ? t.mistakesDrillAll(filteredMistakeEntries.length)
-                          : t.mistakesDrillTopic(mistakeTopicFilter, filteredMistakeEntries.length)}
-                    </button>
-                  )}
-                </div>
-
-                {mistakeEntries.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-rule bg-subtle/40 p-8 text-center">
-                    <CheckCircle2 className="mx-auto h-7 w-7 text-jade" aria-hidden="true" />
-                    <div className="mt-2 text-sm font-bold text-ink">{t.mistakesEmptyTitle}</div>
-                    <p className="mt-1 text-xs text-ink-muted">{t.mistakesEmptyDesc}</p>
-                    <button
-                      type="button"
-                      onClick={() => setLobbyTab('practice')}
-                      className="mt-4 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
-                    >
-                      {t.mistakesEmptyCta}
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setMistakeTopicFilter('all')}
-                        className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                          mistakeTopicFilter === 'all'
-                            ? 'bg-shell text-on-shell'
-                            : 'border border-hairline bg-surface text-ink-secondary hover:bg-subtle'
-                        }`}
-                      >
-                        {t.allTopicsCount(mistakeEntries.length)}
-                      </button>
-                      {mistakeTopics.map(mt => (
-                        <button
-                          key={mt.topic}
-                          type="button"
-                          onClick={() => setMistakeTopicFilter(mt.topic)}
-                          className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
-                            mistakeTopicFilter === mt.topic
-                              ? 'bg-crimson text-on-shell'
-                              : 'border border-crimson-border bg-crimson-bg text-crimson hover:bg-crimson-bg/70'
-                          }`}
-                        >
-                          {mt.topic} ({mt.count})
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="divide-y divide-hairline rounded-lg border border-hairline">
-                      {filteredMistakeEntries.slice(0, 50).map(item => (
-                        <div
-                          key={item.questionId}
-                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-mono font-bold text-ink">{item.questionId}</span>
-                              <span className="rounded bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-                                {item.topic}
-                              </span>
-                              <span className="text-[11px] text-crimson">{t.wrongTimes(item.wrong)}</span>
-                            </div>
-                            {item.questionPreview && (
-                              <p className="mt-1 truncate text-xs text-ink-secondary">{item.questionPreview}</p>
-                            )}
-                          </div>
-                          <span
-                            className={`shrink-0 rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums ${
-                              item.streakCorrect === 1
-                                ? 'border-seal-border bg-seal-bg text-seal'
-                                : 'border-crimson-border bg-crimson-bg text-crimson'
-                            }`}
-                          >
-                            {t.streakProgress(item.streakCorrect)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </section>
-            )}
-
-            {/* TAB 4: QUIZ HISTORY */}
-            {lobbyTab === 'history' && (
-              <section className="ledger-sheet space-y-4 rounded-xl p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold text-ink">
-                      {t.historyHeading(historyList.length)}
-                    </h2>
-                    <p className="mt-1 text-xs text-ink-muted">{t.historyDesc}</p>
-                  </div>
-
-                  {!userId && (
-                    <button
-                      type="button"
-                      onClick={() => setAuthOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-pine-border bg-pine-tint px-3.5 py-2 text-xs font-semibold text-pine hover:bg-pine-tint/70"
-                    >
-                      <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t.historyLocalBanner}
-                    </button>
-                  )}
-                </div>
-
-                {historyList.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-rule bg-subtle/40 p-8 text-center">
-                    <History className="mx-auto h-7 w-7 text-ink-muted" aria-hidden="true" />
-                    <div className="mt-2 text-sm font-bold text-ink">{t.historyEmptyTitle}</div>
-                    <p className="mt-1 text-xs text-ink-muted">{t.historyEmptyDesc}</p>
-                    <button
-                      type="button"
-                      onClick={() => setLobbyTab('practice')}
-                      className="mt-4 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
-                    >
-                      {t.historyEmptyCta}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {historyList.map(entry => (
-                      <div
-                        key={entry.id}
-                        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-hairline bg-ground/40 p-4 transition-colors hover:border-pine-border hover:bg-surface"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                                entry.subMode === 'exam_sim'
-                                  ? 'border-pine-border bg-pine-tint text-pine'
-                                  : entry.subMode === 'mistake_review'
-                                    ? 'border-crimson-border bg-crimson-bg text-crimson'
-                                    : 'border-hairline bg-subtle text-ink-secondary'
-                              }`}
-                            >
-                              {entry.subMode === 'exam_sim'
-                                ? t.subModeExamSim
-                                : entry.subMode === 'mistake_review'
-                                  ? t.subModeMistake
-                                  : t.subModePractice}
-                            </span>
-                            <span className="text-sm font-bold text-ink">{entry.label}</span>
-                            <span className="font-mono text-xs text-ink-muted">{formatDateTime(entry.completedAt)}</span>
-                          </div>
-
-                          <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
-                            <span
-                              className={`font-bold ${
-                                entry.passed ? 'text-jade' : 'text-crimson'
-                              }`}
-                            >
-                              {t.historyScore(entry.accuracyPct, entry.passed)}
-                            </span>
-                            <span className="text-ink-secondary">{t.historyCorrect(entry.correctCount)}</span>
-                            <span className="text-crimson">{t.historyWrong(entry.wrongCount)}</span>
-                            <span className="text-seal">{t.historySkipped(entry.skippedCount)}</span>
-                            <span className="text-ink-muted">{t.historyTotal(entry.totalQuestions)}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openHistoryEntry(entry)}
-                            className="rounded-lg bg-pine px-3.5 py-2 text-xs font-semibold text-on-shell hover:bg-pine-hover"
-                          >
-                            {t.viewReportBtn}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              downloadDiagnosticScorePoster({
-                                exam,
-                                lang,
-                                summary: historyEntryToSummary(entry),
-                                completedAt: entry.completedAt,
-                                sessionLabel: entry.label,
-                              })
-                            }
-                            aria-label={t.posterAria}
-                            title={t.posterAria}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rule bg-surface px-3 py-2 text-xs font-semibold text-ink-secondary hover:bg-subtle hover:text-ink"
-                          >
-                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t.posterBtn}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteHistory(entry.id)}
-                            aria-label={t.deleteHistoryAria}
-                            title={t.deleteHistoryAria}
-                            className="rounded-lg p-2 text-ink-muted hover:bg-crimson-bg hover:text-crimson"
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
           </div>
         )}
 
         {/* STAGE 2: ACTIVE QUIZ (1:1 HKSI CBE Interface) */}
         {stage === 'quiz' && currentQ && (
           <div className="space-y-4">
+            {(isOffline || pendingQueue.length > 0) && <p role="status" className="text-sm text-seal">{t.offlineBadge(pendingQueue.length)}</p>}
             {/* Timer Milestone Warning Banner (F17) */}
             {secondsLeft !== null && secondsLeft > 0 && secondsLeft <= 300 && (
               <div
@@ -1837,7 +1705,7 @@ export default function ExamWorkspaceClient({
             )}
 
             <div className="grid gap-6 lg:grid-cols-[1fr_252px]">
-              <div className="ledger-sheet relative overflow-hidden rounded-xl p-5 sm:p-6">
+              <div className="ledger-sheet relative min-w-0 overflow-hidden rounded-xl px-3 pb-4 sm:px-6 sm:pb-6">
                 {/* Subtle Dynamic Anti-Sharing Session Watermark (INV-07) */}
                 {watermarkTag && (
                   <div
@@ -1850,69 +1718,27 @@ export default function ExamWorkspaceClient({
                   </div>
                 )}
 
-                {/* Question Statutory Metadata Rail */}
-                <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="font-mono text-sm font-bold tabular-nums text-ink">
-                      {t.questionIndex(idx + 1, questions.length)}
-                    </span>
-                    <span className="text-xs text-ink-muted">
-                      {currentQ.topic} · {currentQ.subtopic}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md border border-hairline bg-subtle px-2 py-0.5 text-[11px] font-semibold text-ink-secondary">
-                      {currentQ.difficulty}
-                    </span>
-                    <button
-                      type="button"
-                      aria-pressed={calculatorOpen}
-                      onClick={() => setCalculatorOpen(v => !v)}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                        calculatorOpen
-                          ? 'border-pine bg-pine text-on-shell'
-                          : 'border-hairline bg-surface text-ink-secondary hover:bg-subtle hover:text-ink'
-                      }`}
-                    >
-                      <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t.calculator}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={flagged.has(currentQ.questionId)}
-                      onClick={() =>
-                        setFlagged(prev => {
-                          const next = new Set(prev);
-                          if (next.has(currentQ.questionId)) next.delete(currentQ.questionId);
-                          else next.add(currentQ.questionId);
-                          return next;
-                        })
-                      }
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                        flagged.has(currentQ.questionId)
-                          ? 'border-seal-border bg-seal-bg text-seal'
-                          : 'border-hairline bg-surface text-ink-secondary hover:bg-subtle hover:text-ink'
-                      }`}
-                    >
-                      <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                      {flagged.has(currentQ.questionId) ? t.flagged : t.flagForReview}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openReportModal(currentQ.questionId)}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${
-                        reportedIds.has(currentQ.questionId)
-                          ? 'border-jade-border bg-jade-bg text-jade'
-                          : 'border-hairline bg-surface text-ink-secondary hover:border-crimson-border hover:bg-crimson-bg hover:text-crimson'
-                      }`}
-                    >
-                      <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />
-                      {reportedIds.has(currentQ.questionId) ? t.reported : t.reportIssue}
-                    </button>
-                  </div>
+                <div className="relative flex items-center gap-2 text-sm font-semibold text-ink-secondary">
+                  <span className="flex-1">{t.questionIndex(idx + 1, questions.length)}</span>
+                  {flagged.has(currentQ.questionId) && <Flag size={16} fill="currentColor" aria-label={t.flagged}/>}
+                  <button type="button" className="grid size-11 shrink-0 place-items-center" onClick={() => toolsMenu.current?.showModal()}
+                    aria-label={lang === 'en' ? 'Tools' : '工具'}><Ellipsis/></button>
                 </div>
-
-                <h2 className="relative mt-5 text-lg font-bold leading-[1.7] text-ink sm:text-xl">
+                <QuizTools menu={toolsMenu} q={currentQ} lang={lang} setLang={setLang} bilingual={bilingualCompare}
+                  toggleLanguage={() => setBilingualCompare(v => !v)} onCalculate={() => setCalculatorOpen(true)}
+                  onReport={openReportModal} reported={reportedIds.has(currentQ.questionId)}
+                  flagged={flagged.has(currentQ.questionId)} mark={() => setFlagged(prev => {
+                    const next = new Set(prev);
+                    if (next.has(currentQ.questionId)) next.delete(currentQ.questionId);
+                    else next.add(currentQ.questionId);
+                    return next;
+                  })}>
+                  <button className="min-h-12 text-left font-bold text-pine" onClick={() => {
+                    toolsMenu.current?.close();
+                    setExitConfirmOpen(true);
+                  }}>{t.backCatalog}</button>
+                </QuizTools>
+                <h2 className="relative text-lg font-bold leading-[1.55] text-ink sm:text-xl">
                   {renderQuestionStem(currentQ)}
                 </h2>
 
@@ -1959,7 +1785,7 @@ export default function ExamWorkspaceClient({
                         <button
                           type="button"
                           onClick={() => submitChoice(currentQ.questionId, opt.value)}
-                          className="flex min-h-11 flex-1 items-start gap-3 rounded-md p-2 text-left text-[1.0625rem] sm:text-lg"
+                          className="flex min-h-12 min-w-0 flex-1 items-start gap-3 rounded-md p-2 text-left text-[1.0625rem] sm:text-lg"
                         >
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-bold ${
@@ -2161,8 +1987,8 @@ export default function ExamWorkspaceClient({
             </div>
 
             {/* Sticky Mobile Bottom Action Bar (MTR thumb zone) */}
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface px-4 py-2.5 shadow-lg lg:hidden">
-              <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-surface px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden">
+              <div className="mx-auto grid max-w-5xl grid-cols-3 gap-1 [&>button]:min-h-11 [&>button]:px-1">
                 <button
                   type="button"
                   disabled={idx === 0}

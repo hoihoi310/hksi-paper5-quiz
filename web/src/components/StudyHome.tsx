@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpenCheck, Check, ChevronDown, Languages, Scale } from 'lucide-react';
 import type { Lang } from '@/lib/catalog';
 import { UI_COPY } from '@/lib/i18n';
-import { loadQuestionStatsMap, loadQuizHistory, readActiveSession } from '@/lib/workspace-storage';
+import { lastPaper, rememberPaper, loadQuestionStatsMap, loadQuizHistory, readActiveSession } from '@/lib/workspace-storage';
 import type { ExamCardData } from './CatalogClient';
 
 export function ExamPeriod({ id, lang }: { id: string; lang: Lang }) {
@@ -43,20 +43,29 @@ export default function StudyHome({ papers, lang, validUntil, selectForPurchase 
   const t = UI_COPY[lang].catalog;
   const w = UI_COPY[lang].workspace;
   const [selected, setSelected] = useState('');
+  function choosePaper(id: string) {
+    rememberPaper(id);
+    setSelected(id);
+    if (!owned.length) selectForPurchase(id);
+  }
   const [progress, setProgress] = useState<Record<string, ReturnType<typeof getProgress>>>({});
   const owned = papers.filter(p => p.isEntitled);
   const ids = owned.map(p => p.meta.id).join(',');
   useEffect(() => {
     function refresh() {
+      const preferred = lastPaper();
+      if (preferred) setSelected(preferred);
       const next: typeof progress = {};
       for (const id of ids.split(',').filter(Boolean)) next[id] = getProgress(id);
       setProgress(next);
     }
     refresh();
     window.addEventListener('pageshow', refresh);
+    window.addEventListener('popstate', refresh);
     window.addEventListener('focus', refresh);
     return () => {
       window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('popstate', refresh);
       window.removeEventListener('focus', refresh);
     };
   }, [ids]);
@@ -91,7 +100,7 @@ export default function StudyHome({ papers, lang, validUntil, selectForPurchase 
           {choices.map(p => {
             const active = meta.id === p.meta.id;
             return <button key={p.meta.id} aria-pressed={active}
-              onClick={() => { setSelected(p.meta.id); selectForPurchase(p.meta.id); }}
+              onClick={() => { choosePaper(p.meta.id); }}
               className={`flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-2.5 text-left ${active ? 'border-pine bg-pine text-on-shell' : 'border-rule bg-surface hover:border-pine'}`}>
               <span className="flex flex-1 flex-col items-start gap-x-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <i className="font-serif text-xl whitespace-nowrap">{p.meta.code}</i>
@@ -114,7 +123,7 @@ export default function StudyHome({ papers, lang, validUntil, selectForPurchase 
           {paid ? <label className="flex min-h-11 min-w-0 flex-wrap items-center gap-2 font-semibold text-pine">
             {lang === 'en' ? 'Switch paper' : lang === 'zh-Hans' ? '切换考卷' : '切換考卷'}
             <select className="min-h-11 max-w-full rounded-md border border-rule bg-surface px-3"
-              value={meta.id} onChange={e => setSelected(e.target.value)}>
+              value={meta.id} onChange={e => choosePaper(e.target.value)}>
               {choices.map(p => <option key={p.meta.id} value={p.meta.id}>{p.meta.code} · {p.meta.title[lang]}</option>)}
             </select>
           </label> : <a className="inline-flex min-h-11 items-center font-semibold text-pine underline underline-offset-4" href="#papers">

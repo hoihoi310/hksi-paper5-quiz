@@ -125,6 +125,16 @@ export interface PersistedSessionState {
   pendingQueue: { questionId: string; displayKey: 'A' | 'B' | 'C' | 'D' }[];
 }
 
+const lastPaperKey = 'quz_last_paper';
+
+export function rememberPaper(id: string) {
+  try { localStorage.setItem(lastPaperKey, id); } catch { /* Private browsing */ }
+}
+
+export function lastPaper() {
+  try { return localStorage.getItem(lastPaperKey) || ''; } catch { return ''; }
+}
+
 export function activeSessionKey(examId: string) {
   return 'quz_v15_active_session_' + examId;
 }

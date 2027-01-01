@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Ellipsis, Flag, Slash, Check, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Ellipsis, Flag, Slash, Check, X } from 'lucide-react';
 import type { ExamMeta, Lang } from '@/lib/catalog';
 import { UI_COPY } from '@/lib/i18n';
 import type { PublicOption, PublicQuizQuestion, PublicStatement } from '@/lib/quiz-engine';
@@ -16,6 +16,7 @@ const labels = {
 
 interface Props {
   initial: Stream;
+  timer: ReactNode;
   exam: ExamMeta;
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -216,20 +217,14 @@ export default function ContinuousPractice(p: Props) {
   const { answeredCount, correctCount, accuracyPct } = s.summary;
   const issue = answerError || (atEnd && batchError);
   return <div className="flex h-dvh flex-col bg-ground text-ink">
-    <header className="shrink-0 bg-shell text-on-shell">
-      <div className="mx-auto flex min-h-12 max-w-3xl items-center px-2">
-        <button className="grid size-11 place-items-center" onClick={leave} aria-label={l[7]}><ArrowLeft size={20}/></button>
-        <b className="min-w-0 flex-1 truncate px-2">{exam.code}</b>
-        <button className="grid size-11 place-items-center" onClick={mark} aria-pressed={flagged}
-          aria-label={flagged ? t.flagged : t.flagForReview}><Flag fill={flagged ? 'currentColor' : 'none'} size={19}/></button>
-        <button className="grid size-11 place-items-center" onClick={() => menu.current?.showModal()} aria-label={l[0]}><Ellipsis/></button>
-      </div>
-    </header>
+    {p.timer}
     <main ref={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
-      <article className="mx-auto max-w-3xl px-4 py-3 sm:p-6">
-        <div className="mb-2 flex items-center gap-2 text-sm text-ink-secondary" aria-live="polite">
+      <article className="mx-auto max-w-3xl px-4 pb-3 pt-1 sm:px-6">
+        <div className="flex items-center gap-2 text-sm text-ink-secondary" aria-live="polite">
           <b className="shrink-0 text-seal">{lang === 'en' ? 'Q' : '第 '}{number + 1} {l[9]}</b>
-          <span className="truncate">· {shortTopic}</span>
+          <span className="min-w-0 flex-1 truncate">· {shortTopic}</span>
+          {flagged && <Flag size={16} fill="currentColor" aria-label={t.flagged}/>}
+          <button className="grid size-11 shrink-0 place-items-center" onClick={() => menu.current?.showModal()} aria-label={l[0]}><Ellipsis/></button>
         </div>
         <h1 className="text-lg font-bold leading-[1.55] sm:text-xl">{p.renderStem(q)}</h1>
         {q.statements?.map(st => <div key={st.id} className="mt-2 flex gap-2 leading-relaxed">
@@ -287,6 +282,27 @@ export default function ContinuousPractice(p: Props) {
         </div>
       </div>
     </footer>
+    <QuizTools {...p} menu={menu} q={q} flagged={flagged} mark={mark}>
+        <p className="py-3">{l[5]} {answeredCount} · {l[8]} {correctCount} · {accuracyPct}%</p>
+        <button className="min-h-12 text-left font-bold text-pine" onClick={leave}>{l[7]}</button>
+        <button className="min-h-12 text-left font-bold text-seal disabled:opacity-50" disabled={!answeredCount || !!first}
+          onClick={() => p.onFinish(s.summary)}>{l[3]}</button>
+    </QuizTools>
+  </div>;
+}
+
+export function QuizTools(p: Pick<Props, 'lang' | 'setLang' | 'bilingual' | 'toggleLanguage' | 'onCalculate' | 'onReport'> & {
+  menu: React.RefObject<HTMLDialogElement | null>;
+  q: PublicQuizQuestion;
+  flagged: boolean;
+  reported?: boolean;
+  mark: () => void;
+  children: ReactNode;
+}) {
+  const { menu, q, lang } = p;
+  const { workspace: t, common } = UI_COPY[lang];
+  const l = labels[lang];
+  return (
     <dialog ref={menu} aria-label={l[0]} className="m-auto max-h-[85dvh] w-[min(92vw,25rem)] overflow-auto rounded-xl bg-surface p-4 text-ink backdrop:bg-black/40">
       <div className="flex items-center justify-between"><strong>{l[0]}</strong>
         <button className="grid size-11 place-items-center" aria-label={common.close} onClick={() => menu.current?.close()}><X/></button></div>
@@ -299,14 +315,13 @@ export default function ContinuousPractice(p: Props) {
         <ThemeSwitcher lang={lang} compact/>
       </div>
       <div className="grid divide-y divide-hairline text-left">
-        <button className="flex min-h-12 items-center justify-between" onClick={p.toggleLanguage} aria-pressed={p.bilingual}>{t.bilingualToggle}{p.bilingual && <Check/>}</button>
+        <button className="flex min-h-12 items-center justify-between" aria-pressed={p.flagged}
+          onClick={() => { p.mark(); menu.current?.close(); }}>{p.flagged ? t.flagged : t.flagForReview}<Flag size={17} fill={p.flagged ? 'currentColor' : 'none'}/></button>
+        {q.questionEn && <button className="flex min-h-12 items-center justify-between" onClick={p.toggleLanguage} aria-pressed={p.bilingual}>{t.bilingualToggle}{p.bilingual && <Check/>}</button>}
         <button className="min-h-12 text-left" onClick={() => { menu.current?.close(); p.onCalculate(); }}>{t.calculator}</button>
-        <button className="min-h-12 text-left" onClick={() => { menu.current?.close(); p.onReport(q.questionId); }}>{t.reportIssue}</button>
-        <p className="py-3">{l[5]} {answeredCount} · {l[8]} {correctCount} · {accuracyPct}%</p>
-        <button className="min-h-12 text-left font-bold text-pine" onClick={leave}>{l[7]}</button>
-        <button className="min-h-12 text-left font-bold text-seal disabled:opacity-50" disabled={!answeredCount || !!first}
-          onClick={() => p.onFinish(s.summary)}>{l[3]}</button>
+        <button className="min-h-12 text-left" onClick={() => { menu.current?.close(); p.onReport(q.questionId); }}>{p.reported ? t.reported : t.reportIssue}</button>
+        {p.children}
       </div>
     </dialog>
-  </div>;
+  );
 }
