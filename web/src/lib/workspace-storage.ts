@@ -80,7 +80,36 @@ export interface MistakeBookEntry {
 
 const MAX_HISTORY_ENTRIES = 50;
 
+export interface PracticeBatch {
+  sessionId: string;
+  questions: PublicQuizQuestion[];
+  newRound?: boolean;
+  accessUntil?: string | null;
+}
+
+export interface PracticeFeedback {
+  isCorrect: boolean;
+  correctDisplayKey: 'A' | 'B' | 'C' | 'D';
+  explanation: string;
+  reference: string;
+}
+
+export interface PracticeStream {
+  topic: string;
+  difficulty: string;
+  lastActive?: number;
+  offset: number;
+  split: number;
+  previousId?: string;
+  roundIds: string[];
+  next?: PracticeBatch;
+  feedback: Record<string, PracticeFeedback>;
+  legacy: string[];
+  summary: FinishSummary;
+}
+
 export interface PersistedSessionState {
+  stream?: PracticeStream;
   version: 1;
   sessionId: string;
   mode: 'practice' | 'exam_sim';
@@ -102,7 +131,8 @@ export function activeSessionKey(examId: string) {
 
 export function readActiveSession(examId: string): PersistedSessionState | null {
   try {
-    return parseActiveSession(localStorage.getItem(activeSessionKey(examId)));
+    const key = activeSessionKey(examId);
+    return parseActiveSession(localStorage.getItem(key)) ?? parseActiveSession(localStorage.getItem(key + '_stream'));
   } catch {
     return null;
   }
@@ -122,6 +152,16 @@ export function parseActiveSession(raw: string | null): PersistedSessionState | 
         (saved.pendingQueue != null && !Array.isArray(saved.pendingQueue)) ||
         (saved.mode === 'exam_sim' && !saved.expiresAt) ||
         (saved.expiresAt !== null && !(Date.parse(saved.expiresAt) > Date.now()))) return null;
+    const s = saved.stream;
+    if (s && (saved.mode !== 'practice' || !Number.isSafeInteger(s.offset) || s.offset < 0 ||
+        !Number.isInteger(s.split) || s.split < 0 || s.split >= saved.questions.length ||
+        (s.split && !s.previousId) || !Array.isArray(s.roundIds) || !Array.isArray(s.legacy) ||
+        !s.feedback || !Array.isArray(s.summary?.topicBreakdown) || !Array.isArray(s.summary?.reviews) ||
+        !Array.isArray(saved.flaggedIds) || !saved.strikethroughMap ||
+        Object.keys(saved.selectedMap).some(k => !Number.isSafeInteger(+k) || String(+k) !== k ||
+          +k < s.offset || +k >= s.offset + saved.questions.length || !/^[ABCD]$/.test(saved.selectedMap[k])) ||
+        (s.next && (!s.next.sessionId || !Array.isArray(s.next.questions) || !s.next.questions.length ||
+          !s.next.questions.every((q: PublicQuizQuestion) => q?.questionId && Array.isArray(q.options)))))) return null;
     return saved;
   } catch {
     return null;
@@ -269,6 +309,23 @@ export function updateQuestionStatInMap(
     nextMap: { ...currentMap, [params.questionId]: next },
     updatedStat: next,
   };
+}
+
+export function practiceReviewOrder(stats: Record<string, QuestionLocalStat>): string[] {
+  const lastAttempt = (stat: QuestionLocalStat) => Date.parse(stat.updatedAt ?? '') || 0;
+  return Object.entries(stats)
+    .filter(([, stat]) => stat?.attempts > 0)
+    .sort(([, a], [, b]) => Number(!!b.inMistakeBook) - Number(!!a.inMistakeBook)
+      || lastAttempt(a) - lastAttempt(b))
+    .map(([id]) => id);
+}
+
+export function claimPracticeHint(storage: Pick<Storage, 'getItem' | 'setItem'>, now = Date.now()) {
+  const key = 'quz_practice_order_seen';
+  const last = Number(storage.getItem(key));
+  if (last > 0 && last <= now && now - last < 7 * 86400000) return false;
+  storage.setItem(key, String(now));
+  return true;
 }
 
 export function getMistakeBookEntries(map: Record<string, QuestionLocalStat>): MistakeBookEntry[] {

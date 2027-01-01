@@ -22,9 +22,10 @@ function getProgress(id: string) {
   const weakest = topics.filter(row => typeof row?.topic === 'string' && row.total > 0 && Number.isFinite(row.accuracyPct))
     .sort((a, b) => a.accuracyPct - b.accuracyPct)[0];
   return {
-    position: saved ? saved.idx + 1 : 0,
+    position: saved ? (saved.stream?.offset ?? 0) + saved.idx + 1 : 0,
+    timed: saved?.mode === 'exam_sim',
     total: saved?.questions.length ?? 0,
-    started: Date.parse(saved?.startedAt || '') || 0,
+    started: saved?.stream?.lastActive || Date.parse(saved?.startedAt || '') || 0,
     mistakes: Object.values(loadQuestionStatsMap(id)).filter(stat => stat?.inMistakeBook).length,
     score: Number.isFinite(last?.accuracyPct) ? last.accuracyPct : null,
     weakest,
@@ -84,36 +85,47 @@ export default function StudyHome({ papers, lang, validUntil, selectForPurchase 
           {paid ? (resume ? t.continueStudy : t.myPapers) : <>{t.heroTitlePrefix}{' '}<span className="block text-seal">{t.heroTitleHighlight}</span></>}
         </h1>
         {!paid && <p className="mt-4 max-w-[28em] text-base leading-[1.8] text-ink-secondary sm:text-lg">{t.heroDesc}</p>}
-        <div className="mt-5 grid gap-2.5" role="group" aria-label={t.liveSectionTitle}>
+        {paid ? <div className="mt-5">
+          <p className="text-xl font-semibold">{meta.code} · {meta.title[lang]}</p>
+        </div> : <div className="mt-5 grid gap-2.5" role="group" aria-label={t.liveSectionTitle}>
           {choices.map(p => {
             const active = meta.id === p.meta.id;
             return <button key={p.meta.id} aria-pressed={active}
-              onClick={() => { setSelected(p.meta.id); if (!paid) selectForPurchase(p.meta.id); }}
+              onClick={() => { setSelected(p.meta.id); selectForPurchase(p.meta.id); }}
               className={`flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-2.5 text-left ${active ? 'border-pine bg-pine text-on-shell' : 'border-rule bg-surface hover:border-pine'}`}>
               <span className="flex flex-1 flex-col items-start gap-x-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <i className="font-serif text-xl whitespace-nowrap">{p.meta.code}</i>
                 <b>{p.meta.title[lang]}</b>
               </span>
-              {!paid && <span className="text-sm">{t.freeCount} {p.freeQuestions}</span>}
+              <span className="text-sm">{t.freeCount} {p.freeQuestions}</span>
               {active && <Check className="size-5" aria-hidden />}
             </button>;
           })}
-        </div>
-        {paid && validUntil && <p className="mt-3 text-ink-secondary">{t.validTo} {new Date(validUntil).toLocaleDateString(lang)}</p>}
-        {resume && <div className="mt-5">
+        </div>}
+        {resume && stats.timed && <div className="mt-5">
           <p>{t.position} {stats.position} / {stats.total}</p>
           <progress className="w-full accent-pine" value={stats.position} max={stats.total} aria-label={t.position}/>
         </div>}
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link className="inline-flex min-h-12 items-center justify-center gap-4 rounded-md bg-pine px-5 py-3 font-bold text-on-shell hover:bg-pine-hover"
+          <Link className="inline-flex w-full min-h-12 sm:w-auto items-center justify-center gap-4 rounded-md bg-pine px-5 py-3 font-bold text-on-shell hover:bg-pine-hover"
             href={href + (resume ? '&view=resume' : '')}>
             {resume ? t.resume : paid ? t.openPaper : t.heroPrimaryCta} <ArrowRight className="size-5" aria-hidden />
           </Link>
-          <a className="inline-flex min-h-11 items-center font-semibold text-pine underline underline-offset-4" href={paid ? '#study-log' : '#papers'}>
-            {paid ? t.studyLog : t.heroSecondaryCta}
-          </a>
+          {paid ? <label className="flex min-h-11 min-w-0 flex-wrap items-center gap-2 font-semibold text-pine">
+            {lang === 'en' ? 'Switch paper' : lang === 'zh-Hans' ? '切换考卷' : '切換考卷'}
+            <select className="min-h-11 max-w-full rounded-md border border-rule bg-surface px-3"
+              value={meta.id} onChange={e => setSelected(e.target.value)}>
+              {choices.map(p => <option key={p.meta.id} value={p.meta.id}>{p.meta.code} · {p.meta.title[lang]}</option>)}
+            </select>
+          </label> : <a className="inline-flex min-h-11 items-center font-semibold text-pine underline underline-offset-4" href="#papers">
+            {t.heroSecondaryCta}
+          </a>}
         </div>
-        <ExamPeriod id={meta.id} lang={lang}/>
+        {paid ? <details className="mt-3 text-ink-secondary">
+          <summary className="cursor-pointer py-3">{lang === 'en' ? 'Paper details' : lang === 'zh-Hans' ? '考卷详情' : '考卷詳情'}</summary>
+          {validUntil && <p>{t.validTo} {new Date(validUntil).toLocaleDateString(lang)}</p>}
+          <ExamPeriod id={meta.id} lang={lang}/>
+        </details> : <ExamPeriod id={meta.id} lang={lang}/>}
       </div>
 
       {paid ? <section id="study-log" className="study-sheet">

@@ -31,6 +31,13 @@ export async function POST(req: NextRequest) {
       mode,
       mockPool,
       onlyQuestionIds,
+      roundIds: mode === 'practice' && !onlyQuestionIds && body.continuous === true
+        ? (Array.isArray(body.roundIds) ? body.roundIds.slice(0, 2000)
+          .filter((id: unknown) => typeof id === 'string' && id.length <= 128) : [])
+        : undefined,
+      reviewOrder: mode === 'practice' && !onlyQuestionIds && Array.isArray(body.reviewOrder)
+        ? body.reviewOrder.slice(0, 2000).filter((id: unknown) => typeof id === 'string' && id.length <= 128)
+        : undefined,
       count,
       topic,
       difficulty,
@@ -38,7 +45,9 @@ export async function POST(req: NextRequest) {
       isEntitled: entitled,
     });
 
-    return NextResponse.json(payload);
+    return NextResponse.json(mode === 'practice' && body.continuous === true
+      ? { ...payload, accessUntil: access.freeUntil }
+      : payload);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to start quiz session';
     return NextResponse.json({ error: message }, { status: 400 });

@@ -9,7 +9,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseActiveSession } from '../src/lib/workspace-storage';
+import { advance, graded, openStream, pendingAnswers } from '../src/lib/practice-stream';
+import { claimPracticeHint, parseActiveSession, practiceReviewOrder, updateQuestionStatInMap } from '../src/lib/workspace-storage';
 import { NextRequest } from 'next/server';
 
 import {
@@ -62,6 +63,88 @@ function cleanupLocalKillFile() {
     if (fs.existsSync(f)) fs.unlinkSync(f);
   }
 }
+
+test('Practice introduction appears once per seven days across papers', () => {
+  const seen = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => seen.get(key) ?? null,
+    setItem: (key: string, value: string) => { seen.set(key, value); },
+  };
+  const week = 7 * 86400000;
+  assert.equal(claimPracticeHint(storage, week), true);
+  assert.equal(claimPracticeHint(storage, 2 * week - 1), false);
+  assert.equal(claimPracticeHint(storage, 2 * week), true);
+});
+
+test('Practice puts unanswered items before mistakes and older correct attempts', () => {
+  const stat = { attempts: 1, wrong: 0, streakCorrect: 1, inMistakeBook: false };
+  const reviewOrder = practiceReviewOrder({
+    'P1-001': { ...stat, updatedAt: '2026-08-01' },
+    'P1-002': { ...stat, inMistakeBook: true, wrong: 1, streakCorrect: 0 },
+    older: { ...stat, updatedAt: '2026-07-01' },
+  });
+  assert.deepEqual(reviewOrder, ['P1-002', 'older', 'P1-001']);
+  const session = createQuizSession({
+    examId: 'hksi-p1', mode: 'practice', count: 3, lang: 'zh-Hant', isEntitled: false, reviewOrder,
+  });
+  assert.deepEqual(session.questions.map(q => q.questionId), ['P1-003', 'P1-002', 'P1-001']);
+});
+
+test('Continuous practice excludes the current round and restarts only the allowed pool', () => {
+  const params = { examId: 'hksi-p1', mode: 'practice', count: 1, lang: 'en', isEntitled: false } as const;
+  const ids = ['P1-001', 'P1-002', 'P1-003'];
+  const tail = createQuizSession({ ...params, roundIds: ids.slice(0, 2) });
+  assert.equal(tail.newRound, false);
+  assert.deepEqual(tail.questions.map(q => q.questionId), [ids[2]]);
+  const next = createQuizSession({ ...params, roundIds: ids, reviewOrder: [...ids].reverse() });
+  assert.equal(next.newRound, true);
+  assert.notEqual(next.questions[0].questionId, ids[2]);
+  assert.deepEqual(next.questions.map(q => q.questionId).sort(), ids);
+  assert.throws(() => createQuizSession({ ...params, roundIds: ids, topic: 'missing' }));
+  assert.equal(createQuizSession({ ...params, roundIds: ids, onlyQuestionIds: [ids[0]] }).questions.length, 1);
+});
+
+test('Two consecutive correct reviews are needed to clear a mistake', () => {
+  let stats = {};
+  for (const [isCorrect, expected] of [[false, true], [true, true], [false, true], [true, true], [true, false]]) {
+    const result = updateQuestionStatInMap(stats, { questionId: 'item', isCorrect });
+    assert.equal(result.updatedStat.inMistakeBook, expected);
+    stats = result.nextMap;
+  }
+});
+
+test('Practice preserves offline answers across rounds and grades each position once', () => {
+  const { questions } = createQuizSession({
+    examId: 'hksi-p1', mode: 'practice', count: 1, lang: 'en', isEntitled: false,
+  });
+  const id = questions[0].questionId;
+  let state = openStream({ version: 1, mode: 'practice', sessionId: 'a', expiresAt: null, idx: 0,
+    questions, selectedMap: { [id]: 'A' }, strikethroughMap: { [id]: ['B'] },
+    flaggedIds: [id], pendingQueue: [{ questionId: id, displayKey: 'A' }] }, 70);
+  assert.deepEqual(state.flaggedIds, ['0']);
+  assert.deepEqual(state.strikethroughMap[0], ['B']);
+  state.stream.next = { questions, sessionId: 'b', newRound: true };
+  state = advance(state);
+  state.selectedMap[1] = 'B';
+  state.stream.next = { questions, sessionId: 'c', newRound: true };
+  state = openStream(parseActiveSession(JSON.stringify(state))!, 70);
+  assert.deepEqual(pendingAnswers(state).map(a => a.sessionId), ['a', 'b']);
+  assert.equal(advance(state), state);
+  const fb = { isCorrect: false, correctDisplayKey: 'B', explanation: '', reference: '' } as const;
+  state = graded(state, '0', fb);
+  assert.equal(graded(state, '0', fb), state);
+  state = advance(state);
+  assert.equal(state.questions.length, 2);
+  assert.equal(state.stream.offset, 1);
+  assert.deepEqual(state.stream.roundIds, [id]);
+  assert.deepEqual(state.flaggedIds, []);
+  assert.equal(pendingAnswers(state)[0].sessionId, 'b');
+  state = graded(state, '1', { ...fb, isCorrect: true });
+  assert.equal(state.stream.summary.accuracyPct, 50);
+  assert.equal(state.stream.summary.answeredCount, 2);
+  assert.equal(pendingAnswers(state).length, 0);
+  assert.equal(parseActiveSession(JSON.stringify({ ...state, selectedMap: { 999: 'A' } })), null);
+});
 
 test('INV-01: Zero Answer Leak Contract in quiz delivery and active CBE mock grading', () => {
   clearKillSwitchForTests();
@@ -528,4 +611,10 @@ test('One-time pass uses a fixed account window, survives closure and never crea
   assert.equal((await studyAccess(account, startedAt + 30 * day)).hasAllAccess, false);
   const response = await checkout(new NextRequest('https://example.org/api/billing/checkout', { method: 'POST' }));
   assert.equal(response.status, 403);
+});
+
+if (process.env.QUZ_BROWSER_PYTHON) test('Practice mobile layout and resume', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const script = path.join(import.meta.dirname, 'practice-browser.mjs');
+  execFileSync(process.execPath, [script], { stdio: 'inherit', timeout: 120000 });
 });

@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import ContinuousPractice from './ContinuousPractice';
+import { openStream, type Stream } from '@/lib/practice-stream';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
@@ -41,6 +43,8 @@ import { watchAccess, getBrowserAuthHeaders, getSupabaseBrowser } from '@/lib/su
 import { downloadDiagnosticScorePoster } from '@/lib/score-poster';
 import {
   activeSessionKey,
+  claimPracticeHint,
+  practiceReviewOrder,
   readActiveSession,
   appendHistoryEntry,
   createHistoryEntryFromFinish,
@@ -88,6 +92,27 @@ interface AnswerFeedback {
 
 type LobbyTab = 'practice' | 'exam_sim' | 'mistakes' | 'history';
 
+function PracticeNote({ hint, note }: { hint: string; note: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [showHint, setShowHint] = useState(false);
+  useEffect(() => {
+    if (!ref.current || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || entry.intersectionRatio < 0.5) return;
+      observer.disconnect();
+      try {
+        setShowHint(claimPracticeHint(window.localStorage));
+      } catch { /* Skip the reminder when storage is disabled. */ }
+    }, { threshold: 0.5 });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return <p ref={ref} className="flex items-start gap-2 text-sm leading-relaxed text-ink-secondary">
+    <ShieldCheck className="mt-1 size-4 shrink-0 text-jade" aria-hidden="true" />
+    {showHint ? hint : note}
+  </p>;
+}
+
 export default function ExamWorkspaceClient({
   exam,
   initialLang,
@@ -107,7 +132,7 @@ export default function ExamWorkspaceClient({
   const [authOpen, setAuthOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'error'>('local');
 
-  const [stage, setStage] = useState<'lobby' | 'quiz' | 'result'>('lobby');
+  const [stage, setStage] = useState<'lobby' | 'quiz' | 'stream' | 'result'>('lobby');
   const [lobbyTab, setLobbyTab] = useState<LobbyTab>('practice');
   const [isOffline, setIsOffline] = useState(false);
 
@@ -118,7 +143,7 @@ export default function ExamWorkspaceClient({
   const [selectedMockPool, setSelectedMockPool] = useState<string>(mockPools[0] || 'auto');
   const [topic, setTopic] = useState('all');
   const [difficulty, setDifficulty] = useState('all');
-  const [count, setCount] = useState(20);
+  const [stream, setStream] = useState<Stream | null>(null);
   const [mistakeTopicFilter, setMistakeTopicFilter] = useState('all');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -296,7 +321,8 @@ export default function ExamWorkspaceClient({
   }, [exam.id, sessionStorageKey]);
 
   useEffect(() => {
-    if (isEntitled && restorableSession && new URLSearchParams(window.location.search).get('view') === 'resume') {
+    if (restorableSession && (isEntitled || restorableSession.mode === 'practice') && new URLSearchParams(window.location.search).get('view') === 'resume') {
+      window.history.replaceState(window.history.state, '', window.location.pathname + '?lang=' + lang);
       restoreSavedSession(restorableSession);
       setRestorableSession(null);
     }
@@ -412,7 +438,7 @@ export default function ExamWorkspaceClient({
 
   // Close floating calculator whenever leaving quiz stage
   useEffect(() => {
-    if (stage !== 'quiz') {
+    if (stage !== 'quiz' && stage !== 'stream') {
       setCalculatorOpen(false);
     }
   }, [stage]);
@@ -445,6 +471,10 @@ export default function ExamWorkspaceClient({
 
   function restoreSavedSession(restorableSession: PersistedSessionState | null) {
     if (!restorableSession) return;
+    if (restorableSession.mode === 'practice' && (!restorableSession.subMode || restorableSession.subMode === 'topic_practice')) {
+      beginPractice(openStream(restorableSession, exam.passScorePct));
+      return;
+    }
     setSessionId(restorableSession.sessionId);
     setMode(restorableSession.mode);
     setActiveSubMode(
@@ -484,11 +514,38 @@ export default function ExamWorkspaceClient({
   function discardSavedSession() {
     if (typeof window !== 'undefined' && !window.confirm(t.discardConfirmMsg)) return;
     try {
-      localStorage.removeItem(sessionStorageKey);
+      localStorage.removeItem(restorableSession?.stream ? sessionStorageKey + '_stream' : sessionStorageKey);
     } catch {
       // Ignore
     }
+    setRestorableSession(readActiveSession(exam.id));
+  }
+
+  function beginPractice(next: Stream) {
+    setStream(next);
+    setActiveSubMode('topic_practice');
+    setMode('practice');
     setRestorableSession(null);
+    setBreakdownMap({});
+    setSummary(null);
+    setErrorMsg(null);
+    setStage('stream');
+  }
+
+  function finishPractice(summary: FinishSummary) {
+    const entry = createHistoryEntryFromFinish({
+      examId: exam.id, mode: 'practice', subMode: 'topic_practice',
+      label: stream?.sessionLabel || t.tabPractice, summary,
+    });
+    setHistoryList(appendHistoryEntry(exam.id, entry, historyList));
+    const sb = userId && getSupabaseBrowser();
+    if (sb && userId) void pushHistoryEntryToSupabase(sb, userId, entry);
+    try { localStorage.removeItem(sessionStorageKey + '_stream'); } catch { /* Storage unavailable */ }
+    setStream(null);
+    setRestorableSession(readActiveSession(exam.id));
+    openHistoryEntry(entry);
+    setResultMeta({ label: entry.label, completedAt: entry.completedAt, fromHistory: false });
+    window.scrollTo(0, 0);
   }
 
   async function startSession(overrides?: {
@@ -512,9 +569,11 @@ export default function ExamWorkspaceClient({
     const targetDifficulty =
       overrides?.difficultyOverride ?? (targetSubMode === 'topic_practice' ? difficulty : 'all');
     const targetIds = overrides?.onlyQuestionIds;
+    const continuous = targetMode === 'practice' && targetSubMode === 'topic_practice' && !targetIds;
+    if (restorableSession && (continuous || !restorableSession.stream) && !window.confirm(t.discardConfirmMsg)) return;
     const targetCount =
       overrides?.countOverride ??
-      (targetIds ? Math.min(targetIds.length, isEntitled ? 100 : 20) : count);
+      (targetIds ? Math.min(targetIds.length, isEntitled ? 100 : 20) : 20);
 
     const computedLabel =
       overrides?.labelOverride ||
@@ -541,7 +600,9 @@ export default function ExamWorkspaceClient({
           mode: targetMode,
           mockPool: targetMode === 'exam_sim' && selectedMockPool !== 'auto' ? selectedMockPool : undefined,
           onlyQuestionIds: targetIds && targetIds.length > 0 ? targetIds : undefined,
-          count: targetCount,
+          reviewOrder: targetSubMode === 'topic_practice' && !targetIds
+            ? practiceReviewOrder(statsMap) : undefined,
+          continuous, count: targetCount,
           topic: targetTopic,
           difficulty: targetDifficulty,
           lang,
@@ -562,6 +623,14 @@ export default function ExamWorkspaceClient({
         }
       }
 
+      if (continuous) {
+        beginPractice(openStream({
+          version: 1, sessionId: data.sessionId, mode: 'practice', subMode: targetSubMode,
+          sessionLabel: computedLabel, expiresAt: null, startedAt: data.startedAt,
+          questions: data.questions, idx: 0, selectedMap: {}, strikethroughMap: {}, flaggedIds: [], pendingQueue: [],
+        }, exam.passScorePct, targetTopic, targetDifficulty));
+        return;
+      }
       setMode(targetMode);
       setActiveSubMode(targetSubMode);
       setActiveSessionLabel(computedLabel);
@@ -584,6 +653,8 @@ export default function ExamWorkspaceClient({
       setSecondsLeft(data.durationMinutes ? data.durationMinutes * 60 : null);
       setRestorableSession(null);
       setStage('quiz');
+    } catch {
+      setErrorMsg(copy.common.networkError);
     } finally {
       setLoading(false);
     }
@@ -689,6 +760,7 @@ export default function ExamWorkspaceClient({
 
         try {
           localStorage.removeItem(sessionStorageKey);
+          setRestorableSession(readActiveSession(exam.id));
         } catch {
           // Ignore
         }
@@ -984,7 +1056,16 @@ export default function ExamWorkspaceClient({
   }, [reportTargetId, reportBusy]);
 
   return (
-    <div className={`min-h-screen bg-ground text-ink ${stage === 'quiz' ? 'pb-24 lg:pb-16' : 'pb-16'}`}>
+    <div className={`min-h-screen bg-ground text-ink ${stage === 'stream' ? '' : stage === 'quiz' ? 'pb-24 lg:pb-16' : 'pb-16'}`}>
+      {stage === 'stream' && stream ? <ContinuousPractice
+        initial={stream} exam={exam} lang={lang} setLang={setLang} bilingual={bilingualCompare}
+        toggleLanguage={() => setBilingualCompare(v => !v)} renderStem={renderQuestionStem}
+        renderStatement={renderStatementText} renderOption={renderOptionText}
+        onCalculate={() => setCalculatorOpen(true)} onReport={openReportModal} onRecord={recordQuestionStat}
+        offline={isOffline} blocked={calculatorOpen || !!reportTargetId} breakdown={breakdownMap}
+        explain={loadStatutoryBreakdown} explaining={breakdownLoading} error={errorMsg} access={isEntitled}
+        onFinish={finishPractice} onLeave={() => router.push('/')}
+      /> : <>
       <header className="sticky top-0 z-20 border-b border-shell-muted bg-shell text-on-shell">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <Link
@@ -1122,13 +1203,13 @@ export default function ExamWorkspaceClient({
               <div className="flex flex-col justify-between gap-3 rounded-xl border-2 border-pine bg-pine-tint p-4 sm:flex-row sm:items-center">
                 <div>
                   <div className="text-sm font-bold text-ink">
-                    {t.resumeTitle(
+                    {restorableSession.stream ? copy.catalog.continueStudy : t.resumeTitle(
                       restorableSession.mode === 'exam_sim',
                       Object.keys(restorableSession.selectedMap).length,
                       restorableSession.questions.length
                     )}
                   </div>
-                  <div className="mt-0.5 text-xs text-ink-secondary">{t.resumeDesc}</div>
+                  <div className="mt-0.5 text-xs text-ink-secondary">{restorableSession.stream ? t.practiceDesc : t.resumeDesc}</div>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -1377,7 +1458,7 @@ export default function ExamWorkspaceClient({
                   <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{t.practiceDesc}</p>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="practice-topic" className="block text-xs font-semibold text-ink-secondary">
                       {t.topicLabel}
@@ -1416,30 +1497,10 @@ export default function ExamWorkspaceClient({
                     </select>
                   </div>
 
-                  <div>
-                    <label htmlFor="practice-count" className="block text-xs font-semibold text-ink-secondary">
-                      {t.countLabel(!isEntitled)}
-                    </label>
-                    <select
-                      id="practice-count"
-                      value={count}
-                      onChange={e => setCount(Number(e.target.value))}
-                      className="mt-1.5 w-full rounded-lg border border-rule bg-surface px-3 py-2.5 text-sm text-ink focus:border-pine"
-                    >
-                      {[5, 10, 20, ...(isEntitled ? [40, 60] : [])].map(n => (
-                        <option key={n} value={n}>
-                          {t.countOption(n)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-                  <div className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-                    <ShieldCheck className="h-4 w-4 text-jade" aria-hidden="true" />
-                    {t.practiceFooterNote}
-                  </div>
+                  <PracticeNote hint={t.practiceOrderHint} note={t.practiceFooterNote} />
                   <button
                     type="button"
                     onClick={() =>
@@ -2477,6 +2538,7 @@ export default function ExamWorkspaceClient({
           </div>
         )}
       </main>
+      </>}
 
       {/* Mid-Exam Exit Confirmation Modal (F16) */}
       {exitConfirmOpen && stage === 'quiz' && (
@@ -2635,7 +2697,7 @@ export default function ExamWorkspaceClient({
 
       {/* Inline Auth Modal for One-Click Cloud Sync */}
       <ScientificCalculator
-        open={calculatorOpen && stage === 'quiz'}
+        open={calculatorOpen && (stage === 'quiz' || stage === 'stream')}
         onClose={() => setCalculatorOpen(false)}
         lang={lang}
       />

@@ -634,7 +634,7 @@ export default function CatalogClient({
       )}
 
       <main>
-        {enrolmentOpen && !userId && (
+        {enrolmentOpen && !hasPaidEntitlement && !userId && (
           <section className="border-b border-rule bg-pine-tint">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-7">
               <div>

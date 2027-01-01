@@ -252,9 +252,8 @@ export interface UiCopy {
     topicCountOption: (name: string, count: number) => string;
     difficultyLabel: string;
     allDifficulties: string;
-    countLabel: (freeLimited: boolean) => string;
-    countOption: (n: number) => string;
     practiceFooterNote: string;
+    practiceOrderHint: string;
     startingQuiz: string;
     startPracticeBtn: string;
     mockKicker: string;
@@ -615,18 +614,17 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       tabMistakes: '智慧錯題本',
       tabHistory: '作答歷史',
       practiceKicker: '日常主題刷題',
-      practiceHeading: '按章節專項練習 · 即時判題與法條拆解',
-      practiceDesc: '與模擬考題池嚴格隔離，每答完一題立即揭曉法規依據；答錯題目會自動同步至「智慧錯題本」。',
+      practiceHeading: '無限刷題',
+      practiceDesc: '不限題數，隨時離開，下次繼續。作答後可查看解析，錯題會自動加入錯題本。',
       topicLabel: '考綱章節（Topic）',
       allTopics: '全部章節',
       topicCountOption: (name, count) => `${name}（${count} 題）`,
       difficultyLabel: '難度（Difficulty）',
       allDifficulties: '全部難度',
-      countLabel: freeLimited => `單次題數${freeLimited ? '（免費上限 20）' : ''}`,
-      countOption: n => `${n} 題`,
+      practiceOrderHint: '智能出題｜先做未答過的題目，再重溫錯題，最後複習最久沒做的題目。',
       practiceFooterNote: '動態洗牌 A/B/C/D 選項，支援右鍵或按鈕劃掉排除干擾項',
       startingQuiz: '安全發卷中...',
-      startPracticeBtn: '開始主題刷題',
+      startPracticeBtn: '開始刷題',
       mockKicker: '1:1 仿真電腦機考（HKSI CBE）',
       mockHeading: (q, min, pct) => `${q} 題 · ${min} 分鐘 · ${pct}% 及格目標線`,
       mockDesc:
@@ -991,18 +989,17 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       tabMistakes: '智能错题本',
       tabHistory: '作答历史',
       practiceKicker: '日常主题刷题',
-      practiceHeading: '按章节专项练习 · 即时判题与法条拆解',
-      practiceDesc: '与模拟考题池严格隔离，每答完一题立即揭晓法规依据；答错题目会自动同步至「智能错题本」。',
+      practiceHeading: '无限刷题',
+      practiceDesc: '不限题数，随时离开，下次继续。作答后可查看解析，错题会自动加入错题本。',
       topicLabel: '考纲章节（Topic）',
       allTopics: '全部章节',
       topicCountOption: (name, count) => `${name}（${count} 题）`,
       difficultyLabel: '难度（Difficulty）',
       allDifficulties: '全部难度',
-      countLabel: freeLimited => `单次题数${freeLimited ? '（免费上限 20）' : ''}`,
-      countOption: n => `${n} 题`,
+      practiceOrderHint: '智能出题｜先做未答过的题目，再重温错题，最后复习最久没做的题目。',
       practiceFooterNote: '动态洗牌 A/B/C/D 选项，支持右键或按钮划掉排除干扰项',
       startingQuiz: '安全发卷中...',
-      startPracticeBtn: '开始主题刷题',
+      startPracticeBtn: '开始刷题',
       mockKicker: '1:1 仿真电脑机考（HKSI CBE）',
       mockHeading: (q, min, pct) => `${q} 题 · ${min} 分钟 · ${pct}% 及格目标线`,
       mockDesc:
@@ -1367,18 +1364,17 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       tabMistakes: 'Mistake Book',
       tabHistory: 'History',
       practiceKicker: 'Daily Topic Practice',
-      practiceHeading: 'Practice by Chapter · Instant Grading & Statutory Refs',
-      practiceDesc: 'Strictly isolated from mock exam pools. Instant regulatory explanations after each answer; wrong answers sync to your Mistake Book.',
+      practiceHeading: 'Continuous practice',
+      practiceDesc: 'Practise at your own pace and resume anytime. Reveal explanations after answering. Missed questions go to your Mistake Book.',
       topicLabel: 'Syllabus Topic',
       allTopics: 'All Topics',
       topicCountOption: (name, count) => `${name} (${count} Qs)`,
       difficultyLabel: 'Difficulty',
       allDifficulties: 'All Difficulties',
-      countLabel: freeLimited => `Questions${freeLimited ? ' (Free cap: 20)' : ''}`,
-      countOption: n => `${n} Qs`,
+      practiceOrderHint: 'Smart practice starts with unanswered questions, then reviews mistakes, followed by questions you haven’t practised in a while.',
       practiceFooterNote: 'Dynamic A/B/C/D shuffling · Right-click or tap Strike to eliminate distractors',
       startingQuiz: 'Preparing questions...',
-      startPracticeBtn: 'Start Topic Practice',
+      startPracticeBtn: 'Start practising',
       mockKicker: '1:1 Computer-Based Exam (HKSI CBE)',
       mockHeading: (q, min, pct) => `${q} Questions · ${min} Min · ${pct}% Pass Benchmark`,
       mockDesc:

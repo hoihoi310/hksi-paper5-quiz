@@ -586,6 +586,8 @@ export function createQuizSession(params: {
   mode: 'practice' | 'exam_sim';
   mockPool?: string;
   onlyQuestionIds?: string[];
+  reviewOrder?: string[];
+  roundIds?: string[];
   count: number;
   topic?: string;
   difficulty?: string;
@@ -602,6 +604,7 @@ export function createQuizSession(params: {
   expiresAt: string | null;
   poolStats: { accessibleCount: number; totalBankCount: number; isEntitled: boolean };
   questions: PublicQuizQuestion[];
+  newRound?: boolean;
 } {
   const meta = getExamMeta(params.examId);
   if (!meta) throw new Error('Unknown exam ID');
@@ -620,8 +623,7 @@ export function createQuizSession(params: {
 
   if (params.mode === 'practice') {
     // Practice mode NEVER leaks isolated Mock Exam questions when non-mock questions exist
-    const nonMock = filtered.filter(q => !MOCK_POOLS.has(q.poolType));
-    if (nonMock.length > 0) filtered = nonMock;
+    filtered = filtered.filter(q => !MOCK_POOLS.has(q.poolType));
 
     if (params.onlyQuestionIds && params.onlyQuestionIds.length > 0) {
       const idSet = new Set(params.onlyQuestionIds);
@@ -649,7 +651,20 @@ export function createQuizSession(params: {
       ? Math.min(meta.examQuestionCount, filtered.length)
       : Math.min(Math.max(1, params.count), params.isEntitled ? 100 : 20, filtered.length);
 
-  const selected = cryptoShuffle(filtered).slice(0, requestedCount);
+  const round = params.mode === 'practice' && !params.onlyQuestionIds ? params.roundIds : undefined;
+  const seen = new Set(round);
+  const remaining = round ? filtered.filter(q => !seen.has(q.id)) : filtered;
+  const newRound = !remaining.length;
+  const candidates = cryptoShuffle(newRound ? filtered : remaining);
+  if (params.mode === 'practice' && !params.onlyQuestionIds && params.reviewOrder?.length) {
+    // Rank only the already accessible pool. Unattempted questions retain their random order.
+    const rank = new Map(params.reviewOrder.map((id, i) => [id, i]));
+    candidates.sort((a, b) => (rank.get(a.id) ?? -1) - (rank.get(b.id) ?? -1));
+  }
+  if (newRound && candidates.length > 1 && candidates[0].id === round?.at(-1)) {
+    candidates.push(candidates.shift()!);
+  }
+  const selected = candidates.slice(0, round ? 20 : requestedCount);
   const letters: ('A' | 'B' | 'C' | 'D')[] = ['A', 'B', 'C', 'D'];
 
   const serverItems: ServerSessionItem[] = [];
@@ -767,6 +782,7 @@ export function createQuizSession(params: {
       isEntitled: params.isEntitled,
     },
     questions: publicQuestions,
+    ...(round && { newRound }),
   };
 }
 
