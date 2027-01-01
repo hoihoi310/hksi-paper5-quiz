@@ -12,10 +12,16 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="立即刷題").click()
     page.locator('main article h1').wait_for()
     page.locator('article button[aria-pressed]').first.click()
-    page.locator('footer button').nth(1).click()
-    page.locator('article p').first.wait_for()
+    page.locator('article section p').first.wait_for()
+    assert page.locator('article h3').all_inner_texts() == ['答案解析', '法規出處']
+    assert page.locator('article section').first.evaluate("s => getComputedStyle(s).borderBottomStyle === 'dashed'")
+    toggle = page.locator('footer button').nth(1)
+    toggle.click()
+    assert page.locator('article section').count() == 0
+    toggle.click()
+    page.locator('article section p').first.wait_for()
     for lang in ['zh-Hant', 'zh-Hans', 'en']:
-        page.locator('article > div').first.locator('button').click()
+        page.locator('header button').click()
         page.locator('dialog select').select_option(lang)
         page.keyboard.press('Escape')
         for width in [360, 390, 430, 1280]:
@@ -29,7 +35,9 @@ with sync_playwright() as pw:
                       const main = document.querySelector('main');
                       const footer = document.querySelector('footer');
                       main.scrollTop = main.scrollHeight;
-                      return main.clientHeight > 0 && main.scrollWidth <= main.clientWidth &&
+                      const row = document.querySelector('header + div').getBoundingClientRect();
+                      return window.scrollY === 0 && row.top >= document.querySelector('header').getBoundingClientRect().bottom - 1 &&
+                        row.bottom <= main.getBoundingClientRect().top + 1 && main.clientHeight > 0 && main.scrollWidth <= main.clientWidth &&
                         footer.scrollWidth <= footer.clientWidth &&
                         main.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1 &&
                         footer.getBoundingClientRect().bottom <= innerHeight + 1 &&
@@ -39,19 +47,18 @@ with sync_playwright() as pw:
     page.evaluate("document.documentElement.style.fontSize = '100%'")
     for i in range(7):
         page.locator('footer button').last.click()
-        page.wait_for_function("n => document.querySelector('article b').textContent.includes(String(n))", arg=i+2)
+        page.wait_for_function("n => document.querySelector('header + div b').textContent.includes(String(n))", arg=i+2)
     page.goto(url + '&view=resume')
-    page.locator('article b').first.wait_for()
-    assert '8' in page.locator('article b').first.inner_text()
+    page.locator('header + div b').first.wait_for()
+    assert '8' in page.locator('header + div b').first.inner_text()
     page.context.set_offline(True)
     page.locator('article button[aria-pressed]').first.click()
     page.locator('footer button').last.click()
     page.locator('footer button').first.click()
     assert page.locator('article button[aria-pressed]').first.is_disabled()
     page.context.set_offline(False)
-    page.locator('footer button').nth(1).click()
-    page.locator('article p').first.wait_for()
-    page.locator('article > div').first.locator('button').click()
+    page.locator('article section p').first.wait_for()
+    page.locator('header + div button').click()
     page.locator('dialog button').last.click()
     page.wait_for_function("() => !localStorage.getItem('quz_v15_active_session_hksi-p1_stream')")
     assert page.evaluate("JSON.parse(localStorage.getItem('quz_v15_quiz_history_hksi-p1'))[0].answeredCount") == 2
@@ -88,23 +95,28 @@ with sync_playwright() as pw:
     page.get_by_text('練習紀錄' * 16).wait_for()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.get_by_role('button', name='一鍵重刷全部錯題').click()
-    page.get_by_role('button', name='工具').wait_for()
-    assert page.locator('header button,header select,header a').count() == 0
+    page.get_by_role('button', name='工具', exact=True).wait_for()
+    assert page.locator('header select,header a').count() == 0
     assert page.locator('header').bounding_box()['height'] <= 50
-    page.get_by_role('button', name='工具').click()
+    page.get_by_role('button', name='工具', exact=True).click()
     page.locator('dialog select').wait_for()
     page.keyboard.press('Escape')
     page.evaluate("localStorage.removeItem('quz_v15_active_session_hksi-p1')")
     page.goto(url + '&view=exam_sim')
     page.get_by_role('button', name='開始 1:1 仿真機考').click()
-    page.get_by_role('button', name='工具').wait_for()
+    page.get_by_role('button', name='工具', exact=True).wait_for()
     assert page.locator('header').bounding_box()['height'] <= 50
+    page.locator('header button').click()
+    page.locator('dialog select').wait_for()
+    page.keyboard.press('Escape')
+    assert page.get_by_role('heading', name='答案解析').count() == 0
     assert page.evaluate("localStorage.getItem('quz_last_paper')") == 'hksi-p1'
     # Add a second catalog entry in the verifier sandbox, without real paper content.
     fixture = Path('../database/hksi-p5')
     assert fixture.resolve().parents[1].name.startswith('.verify-')
     fixture.mkdir()
-    (fixture / 'layout.json').write_text(json.dumps([{'id': 'layout-only', 'options': []}]))
+    (fixture / 'layout.json').write_text(json.dumps([{'id': 'layout-only', 'options': [],
+        'statements': [{'id': n, 'zh_hant': '排版測試' * 16} for n in ['I', 'II', 'III', 'IV']]}]))
     page.goto(sys.argv[1] + '/')
     paper = page.locator('.study-home button[aria-pressed]').filter(has_text='Paper 5')
     paper.click()
@@ -117,5 +129,15 @@ with sync_playwright() as pw:
     page.locator('.study-home button[aria-pressed=true]').filter(has_text='Paper 5').wait_for()
     page.reload()
     page.locator('.study-home button[aria-pressed=true]').filter(has_text='Paper 5').wait_for()
+    page.locator('.study-home a[href*="/exams/hksi-p5"]').first.click()
+    page.get_by_role('button', name='立即刷題').click()
+    page.get_by_text('(III)', exact=True).wait_for()
+    for width in [360, 384, 412]:
+        page.set_viewport_size({'width': width, 'height': 710})
+        for size in [100, 200]:
+            page.evaluate("size => document.documentElement.style.fontSize = size+'%'", size)
+            assert page.locator('article b').evaluate_all('''labels => labels.length === 4 &&
+              labels.every(b => b.scrollWidth <= b.clientWidth && getComputedStyle(b).whiteSpace === 'nowrap' &&
+                b.nextElementSibling.offsetLeft === labels[0].nextElementSibling.offsetLeft)'''), (width, size)
     browser.close()
     print('96 layout checks and multi-round resume passed')

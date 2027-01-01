@@ -4,7 +4,7 @@ import type { ExamMeta, Lang } from '@/lib/catalog';
 import { UI_COPY } from '@/lib/i18n';
 import type { PublicOption, PublicQuizQuestion, PublicStatement } from '@/lib/quiz-engine';
 import { advance, graded, pendingAnswers, type Choice, type Stream } from '@/lib/practice-stream';
-import { activeSessionKey, loadQuestionStatsMap, practiceReviewOrder, type FinishSummary } from '@/lib/workspace-storage';
+import { activeSessionKey, loadQuestionStatsMap, practiceReviewOrder, type PracticeFeedback, type FinishSummary } from '@/lib/workspace-storage';
 import { getBrowserAuthHeaders } from '@/lib/supabase-browser';
 import ThemeSwitcher from './ThemeSwitcher';
 
@@ -32,10 +32,8 @@ interface Props {
   onLeave: () => void;
   offline: boolean;
   blocked: boolean;
-  breakdown: Record<string, string>;
-  explain: (id: string) => void;
-  explaining: boolean;
-  error: string | null;
+  menu: React.RefObject<HTMLDialogElement | null>;
+  reportedIds: Set<string>;
   access: boolean;
 }
 
@@ -45,12 +43,12 @@ export default function ContinuousPractice(p: Props) {
   const l = labels[lang];
   const [state, setState] = useState(p.initial);
   const latest = useRef(state);
-  const [expanded, setExpanded] = useState(false);
+  const [collapsed, setCollapsed] = useState<string | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [batchError, setBatchError] = useState('');
   const [answerError, setAnswerError] = useState('');
   const [waiting, setWaiting] = useState(false);
-  const menu = useRef<HTMLDialogElement>(null);
+  const { menu } = p;
   const page = useRef<HTMLElement>(null);
   const detail = useRef<HTMLDivElement>(null);
   const { stream: s, idx, questions } = state;
@@ -58,6 +56,7 @@ export default function ContinuousPractice(p: Props) {
   const number = s.offset + idx;
   const key = String(number);
   const fb = s.feedback[key];
+  const expanded = !!fb && collapsed !== key;
   const flagged = state.flaggedIds.includes(key);
   const strikes = state.strikethroughMap[key] || [];
   const pending = pendingAnswers(state);
@@ -169,11 +168,16 @@ export default function ContinuousPractice(p: Props) {
     }
   }, [waiting, s.next, held]);
   useEffect(() => {
-    setExpanded(false);
+    setCollapsed(null);
     page.current?.scrollTo(0, 0);
   }, [number]);
   useEffect(() => {
-    if (expanded) detail.current?.scrollIntoView({ block: 'start' });
+    // Scroll only the question pane. Android may scroll the outer viewport with scrollIntoView.
+    if (expanded && detail.current && page.current) {
+      const pane = page.current;
+      const top = detail.current.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      if (top > pane.clientHeight * 0.6) pane.scrollTop += top - pane.clientHeight * 0.25;
+    }
   }, [expanded]);
 
   function choose(choice: Choice) {
@@ -218,17 +222,17 @@ export default function ContinuousPractice(p: Props) {
   const issue = answerError || (atEnd && batchError);
   return <div className="flex h-dvh flex-col bg-ground text-ink">
     {p.timer}
+    <div className="mx-auto flex w-full max-w-3xl shrink-0 items-center gap-2 px-4 sm:px-6 text-sm text-ink-secondary" aria-live="polite">
+      <b className="shrink-0 text-seal">{lang === 'en' ? 'Q' : '第 '}{number + 1} {l[9]}</b>
+      <span className="min-w-0 flex-1 truncate">· {shortTopic}</span>
+      {flagged && <Flag size={16} fill="currentColor" aria-label={t.flagged}/>}
+      <button className="grid size-11 shrink-0 place-items-center" onClick={() => menu.current?.showModal()} aria-label={l[0]}><Ellipsis/></button>
+    </div>
     <main ref={page} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [overflow-wrap:anywhere]">
       <article className="mx-auto max-w-3xl px-4 pb-3 pt-1 sm:px-6">
-        <div className="flex items-center gap-2 text-sm text-ink-secondary" aria-live="polite">
-          <b className="shrink-0 text-seal">{lang === 'en' ? 'Q' : '第 '}{number + 1} {l[9]}</b>
-          <span className="min-w-0 flex-1 truncate">· {shortTopic}</span>
-          {flagged && <Flag size={16} fill="currentColor" aria-label={t.flagged}/>}
-          <button className="grid size-11 shrink-0 place-items-center" onClick={() => menu.current?.showModal()} aria-label={l[0]}><Ellipsis/></button>
-        </div>
         <h1 className="text-lg font-bold leading-[1.55] sm:text-xl">{p.renderStem(q)}</h1>
         {q.statements?.map(st => <div key={st.id} className="mt-2 flex gap-2 leading-relaxed">
-          <b>({st.id})</b><div>{p.renderStatement(st)}</div>
+          <b className="w-[2.6em] shrink-0 whitespace-nowrap">({st.id})</b><div className="min-w-0">{p.renderStatement(st)}</div>
         </div>)}
         <div className="mt-3 grid gap-2">
           {q.options.map(o => {
@@ -252,13 +256,8 @@ export default function ContinuousPractice(p: Props) {
             </div>;
           })}
         </div>
-        {expanded && fb && <div ref={detail} className="mt-4 border-t border-rule py-4 leading-relaxed">
-          <p>{fb.explanation}</p>
-          {fb.reference && <p className="mt-3 text-sm text-ink-secondary">{t.statutoryRefLabel} {fb.reference}</p>}
-          <button className="mt-2 min-h-11 font-bold text-pine" disabled={p.explaining} onClick={() => p.explain(q.questionId)}>
-            {p.explaining ? t.breakdownLoading : t.breakdownTitle}
-          </button>
-          <p className="whitespace-pre-line">{p.breakdown[q.questionId] || p.error}</p>
+        {expanded && <div ref={detail}>
+          <AnswerDetails lang={lang} fb={fb}/>
         </div>}
       </article>
     </main>
@@ -276,18 +275,33 @@ export default function ContinuousPractice(p: Props) {
             <ChevronLeft className="hidden sm:block"/>{t.prevQuestion}
           </button>
           <button className="min-h-11 text-pine disabled:opacity-40" disabled={!fb} aria-expanded={expanded}
-            onClick={() => { if (expanded) page.current?.scrollTo(0, 0); setExpanded(!expanded); }}>{expanded ? l[2] : l[1]}</button>
+            onClick={() => { if (expanded) page.current?.scrollTo(0, 0); setCollapsed(expanded ? key : null); }}>{expanded ? l[2] : l[1]}</button>
           <button className="flex min-h-11 items-center justify-center rounded-md bg-pine px-1 text-on-shell"
             disabled={waiting && !issue} onClick={() => move(1)}>{waiting && !offline && !issue ? common.loading : t.nextQuestion}<ChevronRight className="hidden sm:block"/></button>
         </div>
       </div>
     </footer>
-    <QuizTools {...p} menu={menu} q={q} flagged={flagged} mark={mark}>
+    <QuizTools {...p} reported={p.reportedIds.has(q.questionId)} q={q} flagged={flagged} mark={mark}>
         <p className="py-3">{l[5]} {answeredCount} · {l[8]} {correctCount} · {accuracyPct}%</p>
         <button className="min-h-12 text-left font-bold text-pine" onClick={leave}>{l[7]}</button>
         <button className="min-h-12 text-left font-bold text-seal disabled:opacity-50" disabled={!answeredCount || !!first}
           onClick={() => p.onFinish(s.summary)}>{l[3]}</button>
     </QuizTools>
+  </div>;
+}
+
+export function AnswerDetails({ lang, fb }: { lang: Lang; fb: PracticeFeedback }) {
+  const [explanation, reference] = lang === 'en' ? ['Explanation', 'Legal references']
+    : ['答案解析', lang === 'zh-Hans' ? '法规出处' : '法規出處'];
+  return <div className="mx-auto mt-4 max-w-prose divide-y divide-dashed divide-rule border-t border-rule text-base leading-relaxed">
+    {fb.explanation?.trim() && <section className="py-4">
+      <h3 className="mb-1 font-bold text-pine">{explanation}</h3>
+      <p className="whitespace-pre-line">{fb.explanation}</p>
+    </section>}
+    {fb.reference?.trim() && <section className="py-4">
+      <h3 className="mb-1 font-bold text-pine">{reference}</h3>
+      <p className="whitespace-pre-line text-ink-secondary">{fb.reference}</p>
+    </section>}
   </div>;
 }
 

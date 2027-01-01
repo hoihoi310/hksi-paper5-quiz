@@ -2,14 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import ContinuousPractice, { QuizTools } from './ContinuousPractice';
+import ContinuousPractice, { AnswerDetails, QuizTools } from './ContinuousPractice';
 import { openStream, type Stream } from '@/lib/practice-stream';
 import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
-  BookOpenCheck,
   Ellipsis,
   CheckCircle2,
   Clock,
@@ -206,10 +205,6 @@ export default function ExamWorkspaceClient({
   } | null>(null);
   const [resultTab, setResultTab] = useState<'wrong' | 'skipped'>('wrong');
   const [revealedSkippedIds, setRevealedSkippedIds] = useState<Set<string>>(new Set());
-
-  // Precompiled statutory breakdown state (zero live LLM cost)
-  const [breakdownLoading, setBreakdownLoading] = useState(false);
-  const [breakdownMap, setBreakdownMap] = useState<Record<string, string>>({});
 
   // Question issue / error feedback modal state (reason & detail both optional)
   const [reportTargetId, setReportTargetId] = useState<string | null>(null);
@@ -535,7 +530,6 @@ export default function ExamWorkspaceClient({
     setActiveSubMode('topic_practice');
     setMode('practice');
     setRestorableSession(null);
-    setBreakdownMap({});
     setSummary(null);
     setErrorMsg(null);
     setStage('stream');
@@ -656,7 +650,6 @@ export default function ExamWorkspaceClient({
       setFeedbackMap({});
       setFlagged(new Set());
       setPendingQueue([]);
-      setBreakdownMap({});
       setSummary(null);
       setResultMeta(null);
       setRevealedSkippedIds(new Set());
@@ -882,7 +875,7 @@ export default function ExamWorkspaceClient({
         }),
       });
       const data = await res.json();
-      if (!res.ok) {
+      if (!res.ok || data.stored !== 'supabase') {
         setReportError(data.error || '提交反饋失敗，請稍後再試');
         return;
       }
@@ -896,28 +889,6 @@ export default function ExamWorkspaceClient({
       setReportError('無法連線至伺服器，請稍後再試');
     } finally {
       setReportBusy(false);
-    }
-  }
-
-  async function loadStatutoryBreakdown(questionId: string) {
-    if (breakdownMap[questionId]) return;
-    setBreakdownLoading(true);
-    try {
-      const res = await fetch('/api/ai/explain', {
-        method: 'POST',
-        headers: { ...await getBrowserAuthHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ examId: exam.id, questionId, lang }),
-      });
-      const data = await res.json();
-      if (res.ok && data.reply) {
-        setBreakdownMap(prev => ({ ...prev, [questionId]: data.reply }));
-      } else {
-        setErrorMsg(data.error || copy.common.networkError);
-      }
-    } catch {
-      setErrorMsg(copy.common.networkError);
-    } finally {
-      setBreakdownLoading(false);
     }
   }
 
@@ -1074,9 +1045,13 @@ export default function ExamWorkspaceClient({
 
   const timer = (
     <header className="sticky top-0 z-20 shrink-0 bg-shell text-on-shell">
-      <div className="mx-auto flex min-h-12 max-w-5xl items-center justify-between gap-2 px-3">
-        <h1 className="min-w-0 truncate text-sm font-bold">{exam.code}<span className="hidden sm:inline"> · {exam.title[lang]}</span></h1>
-        <span
+      <button type="button" aria-haspopup="dialog"
+        aria-describedby="quiz-time" aria-label={exam.code + ' · ' + (lang === 'en' ? 'Tools' : '工具')}
+        onClick={() => toolsMenu.current?.showModal()}
+        className="flex w-full items-center justify-center hover:bg-shell-muted">
+        <span className="mx-auto flex min-h-12 w-full max-w-5xl items-center justify-between gap-2 px-3">
+        <span className="min-w-0 truncate text-sm font-bold">{exam.code}<span className="hidden sm:inline"> · {exam.title[lang]}</span></span>
+        <span id="quiz-time"
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-mono text-sm font-bold tabular-nums ${
             secondsLeft !== null
               ? secondsLeft <= 60
@@ -1093,7 +1068,8 @@ export default function ExamWorkspaceClient({
           </span>
           <span>{formatTime(secondsLeft !== null ? secondsLeft : elapsedSeconds)}</span>
         </span>
-      </div>
+        </span>
+      </button>
     </header>
   );
 
@@ -1104,8 +1080,7 @@ export default function ExamWorkspaceClient({
         toggleLanguage={() => setBilingualCompare(v => !v)} renderStem={renderQuestionStem}
         renderStatement={renderStatementText} renderOption={renderOptionText}
         onCalculate={() => setCalculatorOpen(true)} onReport={openReportModal} onRecord={recordQuestionStat}
-        offline={isOffline} blocked={calculatorOpen || !!reportTargetId} breakdown={breakdownMap}
-        explain={loadStatutoryBreakdown} explaining={breakdownLoading} error={errorMsg} access={isEntitled}
+        offline={isOffline} blocked={calculatorOpen || !!reportTargetId} menu={toolsMenu} reportedIds={reportedIds} access={isEntitled}
         onFinish={finishPractice} onLeave={() => router.push('/')}
       /> : <>
       {stage === 'quiz' ? timer : <header className="sm:sticky top-0 z-20 border-b border-shell-muted bg-shell text-on-shell">
@@ -1705,7 +1680,7 @@ export default function ExamWorkspaceClient({
             )}
 
             <div className="grid gap-6 lg:grid-cols-[1fr_252px]">
-              <div className="ledger-sheet relative min-w-0 overflow-hidden rounded-xl px-3 pb-4 sm:px-6 sm:pb-6">
+              <div className="ledger-sheet relative min-w-0 overflow-clip rounded-xl px-3 pb-4 sm:px-6 sm:pb-6">
                 {/* Subtle Dynamic Anti-Sharing Session Watermark (INV-07) */}
                 {watermarkTag && (
                   <div
@@ -1718,8 +1693,9 @@ export default function ExamWorkspaceClient({
                   </div>
                 )}
 
-                <div className="relative flex items-center gap-2 text-sm font-semibold text-ink-secondary">
-                  <span className="flex-1">{t.questionIndex(idx + 1, questions.length)}</span>
+                <div className="sticky top-12 z-10 flex items-center gap-2 bg-surface text-sm font-semibold text-ink-secondary">
+                  <span className="shrink-0">{t.questionIndex(idx + 1, questions.length)}</span>
+                  <span className="min-w-0 flex-1 truncate">· {currentQ.topic.split(/[·：:｜|]/)[0]}</span>
                   {flagged.has(currentQ.questionId) && <Flag size={16} fill="currentColor" aria-label={t.flagged}/>}
                   <button type="button" className="grid size-11 shrink-0 place-items-center" onClick={() => toolsMenu.current?.showModal()}
                     aria-label={lang === 'en' ? 'Tools' : '工具'}><Ellipsis/></button>
@@ -1747,10 +1723,10 @@ export default function ExamWorkspaceClient({
                   <div className="relative mt-4 space-y-2.5 rounded-lg border border-hairline bg-subtle/50 p-4 text-base text-ink">
                     {currentQ.statements.map(st => (
                       <div key={st.id} className="flex items-start gap-2.5">
-                        <span className="min-w-[2.25rem] font-mono text-xs font-bold text-pine">
+                        <span className="w-[2.6em] shrink-0 whitespace-nowrap font-bold text-pine">
                           ({st.id})
                         </span>
-                        <div className="pretty-text leading-relaxed">{renderStatementText(st)}</div>
+                        <div className="min-w-0 pretty-text leading-relaxed">{renderStatementText(st)}</div>
                       </div>
                     ))}
                   </div>
@@ -1831,7 +1807,7 @@ export default function ExamWorkspaceClient({
                   })}
                 </div>
 
-                {/* Instant Server Feedback (Practice Mode) + Precompiled Statutory Breakdown */}
+                {/* Practice feedback only after server grading */}
                 {feedbackMap[currentQ.questionId] && (
                   <div className="relative mt-5 space-y-3" role="status" aria-live="polite">
                     <div
@@ -1854,40 +1830,8 @@ export default function ExamWorkspaceClient({
                         {feedbackMap[currentQ.questionId].isCorrect ? t.correctBanner : t.wrongBanner}
                         {t.correctAnswerLabel(feedbackMap[currentQ.questionId].correctDisplayKey)}
                       </div>
-                      <p className="mt-2 leading-relaxed text-ink-secondary">
-                        {feedbackMap[currentQ.questionId].explanation}
-                      </p>
-                      {feedbackMap[currentQ.questionId].reference && (
-                        <div className="mt-2.5 border-t border-hairline/70 pt-2 font-mono text-xs text-ink-muted">
-                          {t.statutoryRefLabel}
-                          {feedbackMap[currentQ.questionId].reference}
-                        </div>
-                      )}
                     </div>
-
-                    <div className="rounded-lg border border-pine-border bg-pine-tint/50 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-pine">
-                          <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-                          {t.breakdownTitle}
-                        </div>
-                        {!breakdownMap[currentQ.questionId] && (
-                          <button
-                            type="button"
-                            disabled={breakdownLoading}
-                            onClick={() => loadStatutoryBreakdown(currentQ.questionId)}
-                            className="rounded-md bg-pine px-3 py-1 text-xs font-semibold text-on-shell hover:bg-pine-hover disabled:opacity-50"
-                          >
-                            {breakdownLoading ? t.breakdownLoading : t.breakdownExpandBtn}
-                          </button>
-                        )}
-                      </div>
-                      {breakdownMap[currentQ.questionId] && (
-                        <div className="mt-3 whitespace-pre-wrap rounded-md border border-hairline bg-surface p-3.5 text-xs leading-relaxed text-ink">
-                          {breakdownMap[currentQ.questionId]}
-                        </div>
-                      )}
-                    </div>
+                    <AnswerDetails lang={lang} fb={feedbackMap[currentQ.questionId]}/>
                   </div>
                 )}
 
