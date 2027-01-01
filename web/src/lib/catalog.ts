@@ -43,9 +43,9 @@ export const HKSI_EXAMS: ExamMeta[] = [
       en: 'Fundamentals of Securities and Futures Regulation',
     },
     description: {
-      'zh-Hant': '所有 SFC 持牌代表與負責人員核心必考法規卷（最大流量入口）',
-      'zh-Hans': '所有 SFC 持牌代表与负责人员核心必考法规卷（最大流量入口）',
-      en: 'Mandatory core regulatory paper across SFC Types 1, 4, 6 and 9.',
+      'zh-Hant': '溫習香港證券市場架構、發牌制度及中介人的操守規定。',
+      'zh-Hans': '温习香港证券市场架构、发牌制度及中介人的操守规定。',
+      en: 'Review market structure, licensing and conduct requirements in Hong Kong.',
     },
     examQuestionCount: 60,
     examDurationMinutes: 90,
@@ -212,8 +212,8 @@ export const PRODUCT_SKUS: ProductSku[] = [
       en: 'Single Exam 30-Day Sprint',
     },
     subtitle: {
-      'zh-Hant': '考前衝刺首選，不到一次補考費 1/10',
-      'zh-Hans': '考前冲刺首选，不到一次补考费 1/10',
+      'zh-Hant': '單科練習及模考，有效期 30 天',
+      'zh-Hans': '单科练习及模考，有效期 30 天',
       en: 'Ideal for final-month exam sprint',
     },
     scopeType: 'exam',
@@ -223,9 +223,9 @@ export const PRODUCT_SKUS: ProductSku[] = [
     includesAiTutor: false,
     passGuarantee: false,
     features: {
-      'zh-Hant': ['單科完整精編題庫＋隔離全真模擬卷', '1:1 仿真機考（刪去法／標記／倒數）', '一鍵自助開立公司抬頭 PDF 報銷收據', '章節弱點診斷與公開法條出處'],
-      'zh-Hans': ['单科完整精编题库＋隔离全真模拟卷', '1:1 仿真机考（删去法／标记／倒数）', '一键自助开立公司抬头 PDF 报销收据', '章节弱点诊断与公开法条出处'],
-      en: ['Full curated question bank & isolated mocks', '1:1 CBE UI (strikethrough, flag, timer)', '1-click company reimbursement PDF receipt', 'Topic weakness breakdown & ordinance refs'],
+      'zh-Hant': ['單科完整精編題庫＋隔離全真模擬卷', '限時模考（刪去法／標記／倒數）', '一鍵自助開立公司抬頭 PDF 報銷收據', '章節弱點診斷與公開法條出處'],
+      'zh-Hans': ['单科完整精编题库＋隔离全真模拟卷', '限时模考（删去法／标记／倒数）', '一键自助开立公司抬头 PDF 报销收据', '章节弱点诊断与公开法条出处'],
+      en: ['Full curated question bank & isolated mocks', 'Timed mock exam (strikethrough, flag, timer)', '1-click company reimbursement PDF receipt', 'Topic weakness breakdown & ordinance refs'],
     },
   },
   {

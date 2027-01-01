@@ -1,3 +1,4 @@
+import type { PublicQuizQuestion } from './quiz-engine';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface ReviewItem {
@@ -78,6 +79,54 @@ export interface MistakeBookEntry {
 }
 
 const MAX_HISTORY_ENTRIES = 50;
+
+export interface PersistedSessionState {
+  version: 1;
+  sessionId: string;
+  mode: 'practice' | 'exam_sim';
+  subMode?: QuizSubMode;
+  sessionLabel?: string;
+  expiresAt: string | null;
+  startedAt?: string | null;
+  questions: PublicQuizQuestion[];
+  idx: number;
+  selectedMap: Record<string, 'A' | 'B' | 'C' | 'D'>;
+  strikethroughMap: Record<string, ('A' | 'B' | 'C' | 'D')[]>;
+  flaggedIds: string[];
+  pendingQueue: { questionId: string; displayKey: 'A' | 'B' | 'C' | 'D' }[];
+}
+
+export function activeSessionKey(examId: string) {
+  return 'quz_v15_active_session_' + examId;
+}
+
+export function readActiveSession(examId: string): PersistedSessionState | null {
+  try {
+    return parseActiveSession(localStorage.getItem(activeSessionKey(examId)));
+  } catch {
+    return null;
+  }
+}
+
+export function parseActiveSession(raw: string | null): PersistedSessionState | null {
+  try {
+    const saved = JSON.parse(raw || 'null');
+    if (saved?.version !== 1 || typeof saved.sessionId !== 'string' || !saved.sessionId ||
+        !['practice', 'exam_sim'].includes(saved.mode) ||
+        !Array.isArray(saved.questions) || !Number.isInteger(saved.idx) ||
+        saved.idx < 0 || saved.idx >= saved.questions.length ||
+        !saved.questions.every((q: { questionId?: string; options?: unknown }) =>
+          q?.questionId && Array.isArray(q.options)) ||
+        !saved.selectedMap || typeof saved.selectedMap !== 'object' ||
+        (saved.flaggedIds != null && !Array.isArray(saved.flaggedIds)) ||
+        (saved.pendingQueue != null && !Array.isArray(saved.pendingQueue)) ||
+        (saved.mode === 'exam_sim' && !saved.expiresAt) ||
+        (saved.expiresAt !== null && !(Date.parse(saved.expiresAt) > Date.now()))) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
 
 export function getStatsStorageKey(examId: string): string {
   return `quz_v15_question_stats_${examId}`;

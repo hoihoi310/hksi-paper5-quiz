@@ -352,3 +352,41 @@ header.bg-shell :where(button, a, select, input, [tabindex]):focus-visible {
     border-color: #cbd5e1;
   }
 }
+
+@font-face {
+  font-family: QuzHeadline;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/quz-headline.ttf') format('truetype');
+}
+
+.study-home {
+  overflow-wrap: anywhere;
+  color: var(--ink-primary);
+}
+
+.study-title {
+  font-family: QuzHeadline, Georgia, 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
+  text-wrap: balance;
+}
+
+.study-sheet {
+  position: relative;
+  min-width: 0;
+  scroll-margin-top: 6rem;
+  padding: clamp(1.1rem, 3vw, 2.5rem);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sheet);
+  border-radius: 4px;
+}
+
+.study-sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 7%;
+  width: 1.35rem;
+  height: 2.2rem;
+  background: var(--state-flag);
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);
+}

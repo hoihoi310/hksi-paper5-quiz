@@ -246,7 +246,9 @@ export function loadExamBank(examId: string): StoredQuestion[] {
     globalForQuiz.__quzBankCache = new Map();
   }
 
-  let baseQuestions = globalForQuiz.__quzBankCache.get(examId);
+  // Local JSON replacements do not invalidate Next's long-lived development process.
+  const cache = process.env.NODE_ENV === 'development' ? null : globalForQuiz.__quzBankCache;
+  let baseQuestions = cache?.get(examId);
 
   if (!baseQuestions) {
     const dbRoot = resolveDatabaseRoot();
@@ -350,7 +352,7 @@ export function loadExamBank(examId: string): StoredQuestion[] {
       baseQuestions = [];
     }
 
-    globalForQuiz.__quzBankCache.set(examId, baseQuestions);
+    cache?.set(examId, baseQuestions);
   }
 
   // Filter out any emergency killed questions dynamically (INV-04 <=15s TTL)
@@ -368,14 +370,29 @@ export function clearQuizBankCacheForTests(): void {
   globalForQuiz.__quzSessions?.clear();
 }
 
-export function getExamBankSummary(examId: string): {
+// Only reviewed free samples may appear outside a graded session.
+export function catalogSample(examId: string, bank: StoredQuestion[]) {
+  const id = examId === 'hksi-p1' ? 'P1-T9-001' : examId === 'hksi-p5' ? 'P5-T2-094' : null;
+  const q = bank.find(item => item.examId === examId && item.id === id);
+  if (!q?.isFreeSample || q.poolType !== 'free_trial' || q.questionType !== 'simple_mcq' ||
+      q.options.length !== 4 || !q.questionEn || q.options.some(o => !o.labelEn)) return null;
+
+  const localized = (text: string, en: string | null) => ({
+    'zh-Hant': text, 'zh-Hans': toSimplifiedText(text), en: en || text,
+  });
+  return {
+    prompt: localized(q.question, q.questionEn),
+    choices: q.options.map(o => localized(o.label, o.labelEn)),
+  };
+}
+
+export function getExamBankSummary(examId: string, bank = loadExamBank(examId)): {
   totalQuestions: number;
   freeQuestions: number;
   mockPools: string[];
   topics: { name: string; count: number }[];
   difficulties: string[];
 } {
-  const bank = loadExamBank(examId);
   const topicMap = new Map<string, number>();
   const diffSet = new Set<string>();
   const mockPoolSet = new Set<string>();

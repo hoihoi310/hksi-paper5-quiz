@@ -39,6 +39,8 @@ import type { PublicOption, PublicQuizQuestion, PublicStatement } from '@/lib/qu
 import { getSupabaseBrowser } from '@/lib/supabase-browser';
 import { downloadDiagnosticScorePoster } from '@/lib/score-poster';
 import {
+  activeSessionKey,
+  readActiveSession,
   appendHistoryEntry,
   createHistoryEntryFromFinish,
   deleteHistoryEntryFromSupabase,
@@ -55,6 +57,7 @@ import {
   splitFinishReviews,
   syncWorkspaceWithSupabase,
   updateQuestionStatInMap,
+  type PersistedSessionState,
   type FinishSummary,
   type QuestionLocalStat,
   type QuizHistoryEntry,
@@ -80,22 +83,6 @@ interface AnswerFeedback {
   correctDisplayKey: 'A' | 'B' | 'C' | 'D';
   explanation: string;
   reference: string;
-}
-
-interface PersistedSessionState {
-  version: 1;
-  sessionId: string;
-  mode: 'practice' | 'exam_sim';
-  subMode?: QuizSubMode;
-  sessionLabel?: string;
-  expiresAt: string | null;
-  startedAt?: string | null;
-  questions: PublicQuizQuestion[];
-  idx: number;
-  selectedMap: Record<string, 'A' | 'B' | 'C' | 'D'>;
-  strikethroughMap: Record<string, ('A' | 'B' | 'C' | 'D')[]>;
-  flaggedIds: string[];
-  pendingQueue: { questionId: string; displayKey: 'A' | 'B' | 'C' | 'D' }[];
 }
 
 type LobbyTab = 'practice' | 'exam_sim' | 'mistakes' | 'history';
@@ -203,7 +190,7 @@ export default function ExamWorkspaceClient({
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportedIds, setReportedIds] = useState<Set<string>>(new Set());
 
-  const sessionStorageKey = `quz_v15_active_session_${exam.id}`;
+  const sessionStorageKey = activeSessionKey(exam.id);
 
   // Derived mistake book & progress metrics
   const mistakeEntries = useMemo(() => getMistakeBookEntries(statsMap), [statsMap]);
@@ -309,22 +296,13 @@ export default function ExamWorkspaceClient({
     setStatsMap(loadQuestionStatsMap(exam.id));
     setHistoryList(loadQuizHistory(exam.id));
 
-    try {
-      const savedSession = localStorage.getItem(sessionStorageKey);
-      if (savedSession) {
-        const parsed = JSON.parse(savedSession) as PersistedSessionState;
-        if (parsed.version === 1 && parsed.sessionId && parsed.questions?.length > 0) {
-          const expired =
-            parsed.expiresAt !== null && new Date(parsed.expiresAt).getTime() <= Date.now();
-          if (!expired) {
-            setRestorableSession(parsed);
-          } else {
-            localStorage.removeItem(sessionStorageKey);
-          }
-        }
-      }
-    } catch {
-      // Ignore storage access failures
+    const target = new URLSearchParams(window.location.search).get('view');
+    if (target === 'exam_sim' || target === 'mistakes' || target === 'history') setLobbyTab(target);
+    const saved = readActiveSession(exam.id);
+    if (saved && target === 'resume' && initialEntitled) {
+      restoreSavedSession(saved);
+    } else {
+      setRestorableSession(saved);
     }
 
     return () => {
@@ -474,7 +452,7 @@ export default function ExamWorkspaceClient({
     return updatedStat;
   }
 
-  function restoreSavedSession() {
+  function restoreSavedSession(restorableSession: PersistedSessionState | null) {
     if (!restorableSession) return;
     setSessionId(restorableSession.sessionId);
     setMode(restorableSession.mode);
@@ -1164,7 +1142,7 @@ export default function ExamWorkspaceClient({
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={restoreSavedSession}
+                    onClick={() => restoreSavedSession(restorableSession)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-pine px-4 py-2 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1877,13 +1855,13 @@ export default function ExamWorkspaceClient({
                   </div>
                 </div>
 
-                <h2 className="relative mt-5 text-base font-bold leading-[1.7] text-ink sm:text-lg">
+                <h2 className="relative mt-5 text-lg font-bold leading-[1.7] text-ink sm:text-xl">
                   {renderQuestionStem(currentQ)}
                 </h2>
 
                 {/* Complex MCQ Roman-Numeral Statements Block (I, II, III, IV) */}
                 {currentQ.statements && currentQ.statements.length > 0 && (
-                  <div className="relative mt-4 space-y-2.5 rounded-lg border border-hairline bg-subtle/50 p-4 text-sm text-ink">
+                  <div className="relative mt-4 space-y-2.5 rounded-lg border border-hairline bg-subtle/50 p-4 text-base text-ink">
                     {currentQ.statements.map(st => (
                       <div key={st.id} className="flex items-start gap-2.5">
                         <span className="min-w-[2.25rem] font-mono text-xs font-bold text-pine">
@@ -1924,7 +1902,7 @@ export default function ExamWorkspaceClient({
                         <button
                           type="button"
                           onClick={() => submitChoice(currentQ.questionId, opt.value)}
-                          className="flex flex-1 items-start gap-3 rounded-md p-2 text-left text-sm"
+                          className="flex min-h-11 flex-1 items-start gap-3 rounded-md p-2 text-left text-[1.0625rem] sm:text-lg"
                         >
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-bold ${
@@ -2413,7 +2391,7 @@ export default function ExamWorkspaceClient({
                               {r.correctDisplayKey}. {r.correctLabel}
                             </div>
                           </div>
-                          <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">{r.explanation}</p>
+                          <p className="mt-2.5 text-base leading-relaxed text-ink-secondary">{r.explanation}</p>
                           {r.reference && (
                             <div className="mt-1.5 font-mono text-[11px] text-ink-muted">
                               {t.statutoryRefLabel}

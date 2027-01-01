@@ -51,6 +51,32 @@ export interface UiCopy {
     heroDesc: string;
     heroPrimaryCta: string;
     heroSecondaryCta: string;
+    sample: string;
+    peek: string;
+    previewNote: string;
+    p1Source: string;
+    p5Source: string;
+    p1Date: string;
+    checkDate: string;
+    freeCount: string;
+    methodTitle: string;
+    distinguish: string;
+    distinguishText: string;
+    sources: string;
+    sourcesText: string;
+    bilingual: string;
+    bilingualText: string;
+    continueStudy: string;
+    myPapers: string;
+    studyLog: string;
+    position: string;
+    validTo: string;
+    latest: string;
+    weakest: string;
+    emptyHistory: string;
+    resume: string;
+    mockHome: string;
+    openPaper: string;
     liveSectionTitle: string;
     liveSectionDesc: string;
     trackAll: string;
@@ -377,22 +403,47 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       allAccessUnlocked: '已開通全站完整權益',
     },
     catalog: {
-      subtitle: 'SFC 持牌考科 1:1 仿真刷題平台',
+      subtitle: "獨立備試平台",
       navGuides: '免費考點百科',
       navAccount: '報銷收據 / 考期',
       navRedeem: 'FPS / 兌換碼解鎖',
       signInSync: '登入同步',
       menuOpenAria: '開啟導覽選單',
       menuCloseAria: '關閉導覽選單',
-      heroBadge: '伺服器端防盜題判卷引擎 · 現已上線 Paper 1（v3.6）& Paper 5（v3.5）',
-      heroTitlePrefix: '一次補考 HKSI 要 HK$1,800–2,000，',
-      heroTitleHighlight: '用 HK$188 買一次過關的把握',
-      heroDesc:
-        '專為香港 SFC 持牌代表與負責人員打造。現已開放 Paper 1（410 題 v3.6）與 Paper 5（300 題 v3.5）雙語核對題庫，支援 1:1 仿真機考倒數、動態選項洗牌、章節弱點診斷與繁/簡/英即時切換，免登入即可免費試刷。',
-      heroPrimaryCta: '立即免費試刷 Paper 1（必考法規核心）',
-      heroSecondaryCta: '查看單科通行證 / 公司報銷收據',
-      liveSectionTitle: '現已上線考科（立即免費試刷）',
-      liveSectionDesc: '按你的 SFC 牌照目標篩選，點選即可進入免費體驗或 1:1 仿真機考。',
+      heroBadge: "獨立備試平台，非官方試題",
+      heroTitlePrefix: "嚴選練習題，",
+      heroTitleHighlight: "看懂選項的差別。",
+      heroDesc: "準備香港證券及期貨從業員資格考試？先試一道精選題，看看考點和法規出處，再選擇適合自己的練習。",
+      heroPrimaryCta: "開始免費練習",
+      heroSecondaryCta: "查看適用考期",
+      sample: "精選例題",
+      peek: "查看考點與出處",
+      previewNote: "可試選一項。例題不計分，正式練習可查看解析。",
+      p1Source: "內幕消息的價格敏感性 · 《證券及期貨條例》第 245 條",
+      p5Source: "合資格新上市申請的短期豁免 · 聯交所《聯交所延長新上市申請有效期》公告",
+      p1Date: "v3.6 適用於 2027 年 2 月 15 日起的考試。此前應考適用 v3.5。",
+      checkDate: "核對考綱及適用日期",
+      freeCount: "免費題數",
+      methodTitle: "一道題，怎樣入選？",
+      distinguish: "挑出容易混淆的考點",
+      distinguishText: "把相近的規則放回實際情境，分辨哪些條件會影響判斷。",
+      sources: "核對法規與版本",
+      sourcesText: "對照條文或監管文件，核對適用範圍、版本和例外。",
+      bilingual: "分開覆核中英文",
+      bilingualText: "卷一中英文題目分開覆核，再比對題幹條件、選項及解釋。",
+      continueStudy: "繼續上次的練習",
+      myPapers: "我的考卷",
+      studyLog: "本機溫習紀錄",
+      position: "目前題號",
+      validTo: "有效至",
+      latest: "最近成績",
+      weakest: "上次最弱章節",
+      emptyHistory: "完成首次練習後，這裏會顯示成績和章節表現。",
+      resume: "繼續作答",
+      mockHome: "限時模考",
+      openPaper: "開始練習",
+      liveSectionTitle: "考卷與適用考期",
+      liveSectionDesc: "按牌照類別篩選。繁體中文及英文為考試語言，簡體中文供溫習輔助。",
       trackAll: '全部考科',
       track14: 'Type 1/4 證券 (1+7+8 / RO+2)',
       track6: 'Type 6 機構融資 (1+5+11)',
@@ -728,22 +779,47 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       allAccessUnlocked: '已开通全站完整权益',
     },
     catalog: {
-      subtitle: 'SFC 持牌考科 1:1 仿真刷题平台',
+      subtitle: "独立备试平台",
       navGuides: '免费考点百科',
       navAccount: '报销收据 / 考期',
       navRedeem: 'FPS / 兑换码解锁',
       signInSync: '登录同步',
       menuOpenAria: '打开导航菜单',
       menuCloseAria: '关闭导航菜单',
-      heroBadge: '服务器端防盗题判卷引擎 · 现已上线 Paper 1（v3.6）& Paper 5（v3.5）',
-      heroTitlePrefix: '一次补考 HKSI 要 HK$1,800–2,000，',
-      heroTitleHighlight: '用 HK$188 买一次过关的把握',
-      heroDesc:
-        '专为香港 SFC 持牌代表与负责人员打造。现已开放 Paper 1（410 题 v3.6）与 Paper 5（300 题 v3.5）双语核对题库，支持 1:1 仿真机考倒计时、动态选项洗牌、章节弱点诊断与繁/简/英即时切换，免登录即可免费试刷。',
-      heroPrimaryCta: '立即免费试刷 Paper 1（必考法规核心）',
-      heroSecondaryCta: '查看单科通行证 / 公司报销收据',
-      liveSectionTitle: '现已上线考科（立即免费试刷）',
-      liveSectionDesc: '按你的 SFC 牌照目标筛选，点选即可进入免费体验或 1:1 仿真机考。',
+      heroBadge: "独立备试平台，非官方试题",
+      heroTitlePrefix: "严选练习题，",
+      heroTitleHighlight: "看懂选项的差别。",
+      heroDesc: "准备香港证券及期货从业员资格考试？先试一道精选题，看看考点和法规出处，再选择适合自己的练习。",
+      heroPrimaryCta: "开始免费练习",
+      heroSecondaryCta: "查看适用考期",
+      sample: "精选例题",
+      peek: "查看考点与出处",
+      previewNote: "可试选一项。例题不计分，正式练习可查看解析。",
+      p1Source: "内幕消息的价格敏感性 · 《证券及期货条例》第 245 条",
+      p5Source: "合资格新上市申请的短期豁免 · 联交所《联交所延长新上市申请有效期》公告",
+      p1Date: "v3.6 适用于 2027 年 2 月 15 日起的考试。此前应考适用 v3.5。",
+      checkDate: "核对考纲及适用日期",
+      freeCount: "免费题数",
+      methodTitle: "一道题，怎样入选？",
+      distinguish: "挑出容易混淆的考点",
+      distinguishText: "把相近的规则放回实际情境，分辨哪些条件会影响判断。",
+      sources: "核对法规与版本",
+      sourcesText: "对照条文或监管文件，核对适用范围、版本和例外。",
+      bilingual: "分开复核中英文",
+      bilingualText: "卷一中英文题目分开复核，再比对题干条件、选项及解释。",
+      continueStudy: "继续上次的练习",
+      myPapers: "我的考卷",
+      studyLog: "本机温习记录",
+      position: "目前题号",
+      validTo: "有效至",
+      latest: "最近成绩",
+      weakest: "上次最弱章节",
+      emptyHistory: "完成首次练习后，这里会显示成绩和章节表现。",
+      resume: "继续作答",
+      mockHome: "限时模考",
+      openPaper: "开始练习",
+      liveSectionTitle: "考卷与适用考期",
+      liveSectionDesc: "按牌照类别筛选。繁体中文及英文为考试语言，简体中文供温习辅助。",
       trackAll: '全部考科',
       track14: 'Type 1/4 证券 (1+7+8 / RO+2)',
       track6: 'Type 6 机构融资 (1+5+11)',
@@ -1079,22 +1155,47 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       allAccessUnlocked: 'All-Access Unlocked',
     },
     catalog: {
-      subtitle: '1:1 CBE Exam Practice for HK SFC Licensing',
+      subtitle: "Independent exam prep",
       navGuides: 'Study Guides',
       navAccount: 'Receipts & Exam Date',
       navRedeem: 'FPS / Redeem Code',
       signInSync: 'Sign In',
       menuOpenAria: 'Open navigation menu',
       menuCloseAria: 'Close navigation menu',
-      heroBadge: 'Server-Graded Anti-Leak Engine · Paper 1 (v3.6) & Paper 5 (v3.5) Live Now',
-      heroTitlePrefix: 'An HKSI resit costs HK$1,800–2,000. ',
-      heroTitleHighlight: 'Pass first time from HK$188.',
-      heroDesc:
-        'Built for Hong Kong SFC Representatives and Responsible Officers. Paper 1 (410 bilingual v3.6 Qs) and Paper 5 (300 bilingual v3.5 Qs) are live now with 1:1 CBE countdown mocks, shuffled options, chapter diagnostics, and instant zh-Hant / zh-Hans / EN switching.',
-      heroPrimaryCta: 'Try Paper 1 Free (Core Regulation)',
-      heroSecondaryCta: 'View Single-Exam Passes & PDF Receipts',
-      liveSectionTitle: 'Live HKSI LE Papers (Free Trial Available)',
-      liveSectionDesc: 'Filter by your SFC license track and jump straight into free practice or a 1:1 timed CBE mock.',
+      heroBadge: "Independent practice, not official questions",
+      heroTitlePrefix: "Selected questions.",
+      heroTitleHighlight: "Clearer choices.",
+      heroDesc: "Preparing for the Hong Kong securities and futures licensing exams? Try a sample and see which rule it tests.",
+      heroPrimaryCta: "Start free practice",
+      heroSecondaryCta: "Check exam dates",
+      sample: "Sample question",
+      peek: "Topic and source",
+      previewNote: "Choose one option. This sample is ungraded. Start practice for explanations.",
+      p1Source: "Price sensitivity of inside information · Securities and Futures Ordinance, section 245",
+      p5Source: "Temporary waiver for eligible listing applications · Stock Exchange announcement on extending listing application validity",
+      p1Date: "v3.6 applies from 15 February 2027. Earlier exams use v3.5.",
+      checkDate: "Check syllabus and dates",
+      freeCount: "Free questions",
+      methodTitle: "How we choose questions",
+      distinguish: "Distinguish similar rules",
+      distinguishText: "Apply similar rules to a scenario and identify the facts that change the outcome.",
+      sources: "Check the source",
+      sourcesText: "Check scope, versions and exceptions against legislation and regulatory publications.",
+      bilingual: "Review both languages",
+      bilingualText: "For Paper 1 we review each language separately, then compare conditions, choices and explanations.",
+      continueStudy: "Continue where you left off",
+      myPapers: "My papers",
+      studyLog: "Study on this device",
+      position: "Current question",
+      validTo: "Valid until",
+      latest: "Last score",
+      weakest: "Last session’s weakest topic",
+      emptyHistory: "Finish a session to see your score and topic results here.",
+      resume: "Resume",
+      mockHome: "Timed mock",
+      openPaper: "Start practice",
+      liveSectionTitle: "Papers and exam dates",
+      liveSectionDesc: "Filter by licence type. Exams use Traditional Chinese and English. Simplified Chinese is a study aid.",
       trackAll: 'All Papers',
       track14: 'Type 1/4 Securities (1+7+8 / RO+2)',
       track6: 'Type 6 Corp Finance (1+5+11)',

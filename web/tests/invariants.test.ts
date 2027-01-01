@@ -9,9 +9,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseActiveSession } from '../src/lib/workspace-storage';
 import { NextRequest } from 'next/server';
 
 import {
+  catalogSample,
   createQuizSession,
   gradeSessionAnswer,
   finishQuizSession,
@@ -470,4 +472,34 @@ test('QUIZ-REPORT: Optional reason & detail normalization + canonical exam:quest
   // 3. Missing questionId is rejected
   const invalid = normalizeQuestionReportInput({ examId: 'hksi-p1', questionId: '   ' });
   assert.equal(invalid.ok, false);
+});
+
+test('Catalog previews expose only approved free prompts and choices', () => {
+  const base = loadExamBank('hksi-p1')[0];
+  const sample = { ...base, id: 'P1-T9-001', poolType: 'free_trial' as const, isFreeSample: true,
+    questionType: 'simple_mcq' as const, questionEn: 'Sample',
+    options: base.options.map(o => ({ ...o, labelEn: 'Choice' })) };
+  const result = catalogSample('hksi-p1', [sample]);
+  assert.ok(result);
+  assert.deepEqual(Object.keys(result), ['prompt', 'choices']);
+  for (const item of [result.prompt, ...result.choices]) {
+    assert.deepEqual(Object.keys(item), ['zh-Hant', 'zh-Hans', 'en']);
+  }
+  assert.equal(catalogSample('hksi-p1', []), null);
+  assert.equal(catalogSample('hksi-p1', [{ ...sample, poolType: 'practice' }]), null);
+  assert.equal(catalogSample('hksi-p1', [{ ...sample, isFreeSample: false }]), null);
+  assert.equal(catalogSample('hksi-p5', [sample]), null);
+});
+
+test('Resume ignores corrupt and expired snapshots and retains the original exam deadline', () => {
+  const saved = { version: 1, sessionId: 'test', idx: 0, selectedMap: {},
+    questions: [{ questionId: 'test', options: ['A','B','C','D'] }], mode: 'practice', expiresAt: null };
+  const parse = (patch: object) => parseActiveSession(JSON.stringify({ ...saved, ...patch }));
+  assert.equal(parseActiveSession('{'), null);
+  assert.equal(parse({ idx: 1 }), null);
+  assert.equal(parse({ mode: 'exam_sim' }), null);
+  assert.equal(parse({ mode: 'exam_sim', expiresAt: '2000-01-01' }), null);
+  assert.equal(parse({})?.idx, 0);
+  const expiresAt = new Date(Date.now() + 60000).toISOString();
+  assert.equal(parse({ mode: 'exam_sim', expiresAt })?.expiresAt, expiresAt);
 });

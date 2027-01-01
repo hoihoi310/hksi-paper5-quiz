@@ -19,13 +19,14 @@ import {
   LogIn,
   LogOut,
   Menu,
-  ShieldCheck,
   Unlock,
   X,
 } from 'lucide-react';
 import { ExamMeta, Lang, ProductSku } from '@/lib/catalog';
 import { getStoredLang, syncDocumentLang, UI_COPY } from '@/lib/i18n';
 import { getSupabaseBrowser } from '@/lib/supabase-browser';
+import StudyHome, { ExamPeriod } from './StudyHome';
+import type { catalogSample } from '@/lib/quiz-engine';
 import AuthModal from './AuthModal';
 import ThemeSwitcher from './ThemeSwitcher';
 
@@ -40,7 +41,8 @@ interface FpsCheckoutInfo {
   demoCodeHint: string | null;
 }
 
-interface ExamCardData {
+export interface ExamCardData {
+  sample: ReturnType<typeof catalogSample>;
   meta: ExamMeta;
   totalQuestions: number;
   freeQuestions: number;
@@ -50,6 +52,7 @@ interface ExamCardData {
 interface Props {
   exams: ExamCardData[];
   products: ProductSku[];
+  initialValidUntil: string | null;
   initialPlanLabel: string;
   initialHasAllAccess: boolean;
 }
@@ -57,12 +60,14 @@ interface Props {
 export default function CatalogClient({
   exams,
   products,
+  initialValidUntil,
   initialPlanLabel,
   initialHasAllAccess,
 }: Props) {
   const router = useRouter();
   const [lang, setLang] = useState<Lang>('zh-Hant');
   const [track, setTrack] = useState<'all' | 'type14' | 'type6' | 'type9'>('all');
+  const [validUntil, setValidUntil] = useState(initialValidUntil);
   const [planLabel, setPlanLabel] = useState(initialPlanLabel);
   const [hasAllAccess, setHasAllAccess] = useState(initialHasAllAccess);
   const [unlockedIds, setUnlockedIds] = useState<Set<string>>(
@@ -126,6 +131,7 @@ export default function CatalogClient({
         const res = await fetch('/api/entitlements', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
+        setValidUntil(data.validUntil ?? null);
         setPlanLabel(data.planLabel || UI_COPY[getStoredLang('zh-Hant')].common.freePlan);
         setHasAllAccess(Boolean(data.hasAllAccess));
         setUnlockedIds(new Set<string>(data.unlockedExams || []));
@@ -185,6 +191,7 @@ export default function CatalogClient({
       if (!res.ok) {
         setRedeemMsg({ type: 'err', text: data.error || t.redeemFailed });
       } else {
+        setValidUntil(data.validUntil ?? null);
         setPlanLabel(data.planLabel);
         const nextUnlocked = new Set<string>(data.unlockedExams || []);
         setUnlockedIds(nextUnlocked);
@@ -254,23 +261,14 @@ export default function CatalogClient({
     <div className="min-h-screen bg-ground text-ink">
       {/* Committed Victoria Pine Top Shell */}
       <header className="sticky top-0 z-30 border-b border-shell-muted bg-shell text-on-shell">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface font-mono text-sm font-bold text-shell">
-              Q
-            </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-bold tracking-tight text-on-shell sm:text-base">
-                Quz HKSI Pro
-              </div>
-              <div className="hidden truncate text-[11px] text-on-shell-muted sm:block">
-                {t.subtitle}
-              </div>
-            </div>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
+          <div className="flex min-w-0 items-center gap-2 font-serif text-3xl font-bold" aria-label="Quz Learning">
+            <BookOpen className="size-8 shrink-0 text-on-shell" aria-hidden />
+            Quz <span className="hidden text-lg font-normal sm:inline">Learning</span>
           </div>
 
           {/* Desktop Navigation */}
-          <nav aria-label="Primary" className="hidden items-center gap-1.5 md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1.5 xl:flex">
             <span
               className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium ${
                 hasPaidEntitlement
@@ -349,7 +347,7 @@ export default function CatalogClient({
           </nav>
 
           {/* Mobile Compact Controls */}
-          <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+          <div className="flex shrink-0 items-center gap-1.5 xl:hidden">
             <ThemeSwitcher lang={lang} compact />
 
             <select
@@ -383,7 +381,7 @@ export default function CatalogClient({
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="border-t border-shell-muted bg-shell-deep px-4 py-3 md:hidden"
+            className="border-t border-shell-muted bg-shell-deep px-4 py-3 xl:hidden"
           >
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between pb-1">
@@ -648,47 +646,15 @@ export default function CatalogClient({
       )}
 
       <main>
-        {/* Compact Operational Masthead — Direct Path to Live Exams Above the Fold */}
-        <section className="border-b border-hairline bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
-            <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-              <div className="max-w-3xl">
-                <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                  {t.heroTitlePrefix}
-                  <span className="text-pine">{t.heroTitleHighlight}</span>
-                </h1>
-                <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-                  {t.heroDesc}
-                </p>
-              </div>
-
-              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                <Link
-                  href={`/exams/hksi-p1?lang=${lang}`}
-                  className="inline-flex items-center gap-2 rounded-lg bg-pine px-4 py-2.5 text-sm font-semibold text-on-shell transition-colors hover:bg-pine-hover"
-                >
-                  {t.heroPrimaryCta}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <a
-                  href="#pricing"
-                  className="inline-flex items-center gap-2 rounded-lg border border-rule bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-subtle"
-                >
-                  <CreditCard className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                  {t.heroSecondaryCta}
-                </a>
-              </div>
-            </div>
-
-            <div className="mt-6 flex items-center gap-2 border-t border-hairline pt-3.5 text-xs text-ink-muted">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-pine" aria-hidden="true" />
-              <span>{t.heroBadge}</span>
-            </div>
-          </div>
-        </section>
+        <StudyHome
+          papers={liveExams.map(e => ({ ...e, isEntitled: hasAllAccess || unlockedIds.has(e.meta.id) }))}
+          lang={lang}
+          validUntil={hasAllAccess || unlockedIds.size === 1 ? validUntil : null}
+          selectForPurchase={setSelectedTargetExam}
+        />
 
         {/* Live Exam Launch Ledger */}
-        <section className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+        <section id="papers" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8 sm:py-10">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h2 className="text-xl font-bold tracking-tight text-ink">{t.liveSectionTitle}</h2>
@@ -757,6 +723,7 @@ export default function CatalogClient({
                     <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
                       {meta.description[lang]}
                     </p>
+                    <ExamPeriod id={meta.id} lang={lang} />
                   </div>
 
                   {/* Signature Move: Statutory Margin Rail */}
@@ -796,7 +763,7 @@ export default function CatalogClient({
                     <div className="mt-4">
                       <Link
                         href={`/exams/${meta.id}?lang=${lang}`}
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-pine py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover sm:text-sm"
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-pine py-2.5 font-semibold text-on-shell hover:bg-pine-hover"
                       >
                         {unlocked ? t.ctaEnterFull : t.ctaStartTrial}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -861,7 +828,7 @@ export default function CatalogClient({
                 return (
                   <div
                     key={sku.skuCode}
-                    className={`flex flex-col justify-between rounded-xl p-5 ${
+                    className={`flex min-w-0 flex-col justify-between rounded-xl p-5 [overflow-wrap:anywhere] ${
                       !fulfillable
                         ? 'border border-dashed border-rule bg-ground/70'
                         : sku.recommended
@@ -872,31 +839,31 @@ export default function CatalogClient({
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {fulfillable && sku.recommended && (
-                          <span className="inline-block rounded-md bg-pine px-2.5 py-0.5 text-[11px] font-semibold text-on-shell">
+                          <span className="inline-block rounded-md bg-pine px-2.5 py-0.5 text-sm font-semibold text-on-shell">
                             {t.recommendedBadge}
                           </span>
                         )}
                         {!fulfillable && (
-                          <span className="inline-block rounded-md border border-hairline bg-subtle px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+                          <span className="inline-block rounded-md border border-hairline bg-subtle px-2.5 py-0.5 text-sm font-semibold text-ink-muted">
                             {t.comingSoonBundleBadge}
                           </span>
                         )}
                       </div>
                       <h3 className="mt-2.5 text-base font-bold text-ink">{sku.name[lang]}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{sku.subtitle[lang]}</p>
+                      <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{sku.subtitle[lang]}</p>
 
                       <div className="mt-4 flex items-baseline gap-2 border-b border-hairline pb-4">
                         <span className="font-mono text-2xl font-bold tabular-nums text-ink sm:text-3xl">
                           HK${sku.priceHkd}
                         </span>
                         {sku.originalPriceHkd && (
-                          <span className="font-mono text-xs tabular-nums text-ink-muted line-through">
+                          <span className="font-mono text-sm tabular-nums text-ink-muted line-through">
                             HK${sku.originalPriceHkd}
                           </span>
                         )}
                       </div>
 
-                      <ul className="mt-4 space-y-2 text-xs text-ink-secondary">
+                      <ul className="mt-4 space-y-2 text-sm text-ink-secondary">
                         {sku.features[lang].map((feat, i) => (
                           <li key={i} className="flex items-start gap-2">
                             <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-jade" aria-hidden="true" />
@@ -909,25 +876,25 @@ export default function CatalogClient({
                     <div className="mt-6 space-y-2">
                       {hasAllAccess ? (
                         <div className="space-y-2">
-                          <div className="rounded-lg border border-jade-border bg-jade-bg py-2 text-center text-xs font-semibold text-jade">
+                          <div className="rounded-lg border border-jade-border bg-jade-bg py-2 text-center text-sm font-semibold text-jade">
                             {t.allAccessActive}
                           </div>
                           <Link
                             href="/account"
-                            className="block w-full rounded-lg border border-rule bg-surface py-2 text-center text-xs font-semibold text-ink hover:bg-subtle"
+                            className="block w-full rounded-lg border border-rule bg-surface py-2 text-center text-sm font-semibold text-ink hover:bg-subtle"
                           >
                             {t.viewAccountReceipts}
                           </Link>
                         </div>
                       ) : !fulfillable ? (
                         <div className="space-y-2">
-                          <p className="rounded-lg border border-hairline bg-surface p-2.5 text-[11px] leading-relaxed text-ink-secondary">
+                          <p className="rounded-lg border border-hairline bg-surface p-2.5 text-sm leading-relaxed text-ink-secondary">
                             {t.bundleGatedNote}
                           </p>
                           <button
                             type="button"
                             disabled
-                            className="w-full cursor-not-allowed rounded-lg bg-subtle py-2.5 text-xs font-semibold text-ink-muted"
+                            className="w-full cursor-not-allowed rounded-lg bg-subtle py-2.5 text-sm font-semibold text-ink-muted"
                           >
                             {t.bundleGatedCta}
                           </button>
@@ -938,7 +905,7 @@ export default function CatalogClient({
                             <div>
                               <label
                                 htmlFor={`sku-exam-${sku.skuCode}`}
-                                className="mb-1 block text-[11px] font-semibold text-ink-secondary"
+                                className="mb-1 block text-sm font-semibold text-ink-secondary"
                               >
                                 {t.selectExamLabel}
                               </label>
@@ -946,7 +913,7 @@ export default function CatalogClient({
                                 id={`sku-exam-${sku.skuCode}`}
                                 value={selectedTargetExam}
                                 onChange={e => setSelectedTargetExam(e.target.value)}
-                                className="w-full rounded-lg border border-rule bg-surface px-2.5 py-2 text-xs font-semibold text-ink"
+                                className="min-h-11 w-full min-w-0 rounded-lg border border-rule bg-surface px-2.5 py-2 text-base font-semibold text-ink"
                               >
                                 {liveExams.map(ex => (
                                   <option key={ex.meta.id} value={ex.meta.id}>
@@ -954,13 +921,14 @@ export default function CatalogClient({
                                   </option>
                                 ))}
                               </select>
+                              <ExamPeriod id={selectedTargetExam} lang={lang} />
                             </div>
                           )}
                           <button
                             type="button"
                             onClick={() => handleCheckout(sku.skuCode, 'lemonsqueezy', selectedTargetExam)}
                             disabled={busy}
-                            className={`w-full rounded-lg py-2.5 text-xs font-semibold transition-colors ${
+                            className={`min-h-12 w-full rounded-lg py-2.5 text-base font-semibold transition-colors ${
                               sku.recommended
                                 ? 'bg-pine text-on-shell hover:bg-pine-hover'
                                 : 'bg-shell text-on-shell hover:bg-pine-hover'
@@ -973,7 +941,7 @@ export default function CatalogClient({
                             type="button"
                             onClick={() => handleCheckout(sku.skuCode, 'fps', selectedTargetExam)}
                             disabled={busy}
-                            className="w-full rounded-lg border border-rule bg-surface py-2 text-xs font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
+                            className="min-h-12 w-full rounded-lg border border-rule bg-surface py-2 text-base font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
                           >
                             {t.payFpsCta}
                           </button>
@@ -985,7 +953,7 @@ export default function CatalogClient({
               })}
             </div>
 
-            <footer className="mt-10 space-y-2 border-t border-hairline pt-6 text-xs text-ink-secondary">
+            <footer className="mt-10 space-y-2 border-t border-hairline pt-6 text-sm text-ink-secondary">
               <p>
                 {t.legalPrefix}
                 <Link href="/legal/terms" className="font-semibold text-pine underline-offset-4 hover:underline">
