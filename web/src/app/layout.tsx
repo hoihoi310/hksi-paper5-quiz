@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Quz Learning｜證券考試練習及限時模考・卷一及卷五',
+  title: 'Quz Learning｜證券考試練習及限時模考',
   description: '獨立備試平台，提供證券及期貨規例基礎、機構融資規例練習、錯題重溫及章節分析，支援繁中、簡中及英文。',
 };
 
