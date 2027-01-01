@@ -108,9 +108,9 @@ export const HKSI_EXAMS: ExamMeta[] = [
       en: 'Regulation of Asset Management',
     },
     description: {
-      'zh-Hant': 'Type 9（提供資產管理）RO 必考，涵蓋 FMCC 基金經理操守準則與集體投資計劃',
-      'zh-Hans': 'Type 9（提供资产管理）RO 必考，涵盖 FMCC 基金经理操守准则与集体投资计划',
-      en: 'Type 9 Asset Management regulation covering FMCC & collective investment schemes.',
+      'zh-Hant': 'Type 9（提供資產管理）RO 必考。v2.7 題庫適用於 2027 年 1 月 19 日或之前的考期。',
+      'zh-Hans': 'Type 9（提供资产管理）RO 必考。v2.7 题库适用于 2027 年 1 月 19 日或之前的考期。',
+      en: 'Type 9 Asset Management regulation. The v2.7 bank covers sittings through 19 January 2027.',
     },
     examQuestionCount: 40,
     examDurationMinutes: 60,
