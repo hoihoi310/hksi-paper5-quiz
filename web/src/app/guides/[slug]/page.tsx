@@ -1,3 +1,4 @@
+import { enrolmentOpen } from '@/lib/campaign';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -148,10 +149,10 @@ export default async function GuideDetailPage({
               {ctaBoxLabel}
             </Link>
             <Link
-              href="/#pricing"
+              href={enrolmentOpen ? '/' : '/#pricing'}
               className="inline-flex items-center gap-2 rounded-lg border border-on-shell/25 bg-shell-muted px-5 py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-shell-deep"
             >
-              查看 30 / 90 天安心 Pass 方案
+              {enrolmentOpen ? '登入查看全卷通行證' : '查看 30 / 90 天安心 Pass 方案'}
             </Link>
           </div>
         </section>

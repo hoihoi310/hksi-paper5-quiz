@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { getBrowserAuthHeaders } from '@/lib/supabase-browser';
+import { passCopy, enrolmentOpen } from '@/lib/campaign';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -20,6 +22,7 @@ import ThemeSwitcher from '@/components/ThemeSwitcher';
 
 export default function AccountPage() {
   const [lang, setLang] = useState<Lang>('zh-Hant');
+  const [freeUntil, setFreeUntil] = useState<string | null>(null);
   const [entitled, setEntitled] = useState(false);
   const [planLabel, setPlanLabel] = useState('');
   const [validUntil, setValidUntil] = useState<string | null>(null);
@@ -89,13 +92,14 @@ export default function AccountPage() {
 
     const loadAccount = () => {
       setLoadError(false);
-      Promise.all([fetch('/api/entitlements', { cache: 'no-store' }), fetch('/api/billing/receipt', { cache: 'no-store' })])
+      getBrowserAuthHeaders().then(headers => Promise.all([fetch('/api/entitlements', { cache: 'no-store', headers }), fetch('/api/billing/receipt', { cache: 'no-store' })]))
         .then(async ([entRes, rcptRes]) => {
           if (!entRes.ok) {
             setLoadError(true);
           } else {
             const entData = await entRes.json();
-            const hasPaid = Boolean(entData.hasAllAccess || (entData.unlockedExams || []).length > 0);
+            const hasPaid = entData.hasPaid;
+            setFreeUntil(entData.freeUntil);
             setEntitled(hasPaid);
             setPlanLabel(entData.planLabel || '');
             setValidUntil(entData.validUntil || null);
@@ -299,20 +303,21 @@ export default function AccountPage() {
             <div>
               <div className="text-xs font-semibold text-ink-muted">{t.statusLabel}</div>
               <div className="mt-1 flex items-center gap-2 text-lg font-bold text-ink">
-                {entitled ? (
+                {entitled || freeUntil ? (
                   <CheckCircle2 className="h-5 w-5 text-jade" aria-hidden="true" />
                 ) : (
                   <Lock className="h-5 w-5 text-seal" aria-hidden="true" />
                 )}
-                {displayPlanLabel}
+                {freeUntil && !entitled ? passCopy[lang].label : displayPlanLabel}
               </div>
+              {freeUntil && <p className="mt-1 text-sm text-pine">{entitled && passCopy[lang].label + ' · '}{t.validUntil(new Date(freeUntil).toLocaleString(dateLocale))}</p>}
               {validUntil && (
                 <div className="mt-0.5 font-mono text-xs text-ink-muted">
                   {t.validUntil(new Date(validUntil).toLocaleDateString(dateLocale))}
                 </div>
               )}
             </div>
-            {!entitled && (
+            {!enrolmentOpen && !entitled && !freeUntil && (
               <Link
                 href="/#pricing"
                 className="rounded-lg bg-pine px-4 py-2.5 text-xs font-semibold text-on-shell transition-colors hover:bg-pine-hover"

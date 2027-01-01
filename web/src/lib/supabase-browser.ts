@@ -20,3 +20,49 @@ export function getSupabaseBrowser(): SupabaseClient | null {
   }
   return browserClient;
 }
+
+export async function getBrowserAuthHeaders(): Promise<Record<string, string>> {
+  const { data } = await getSupabaseBrowser()?.auth.getSession() ?? {};
+  const token = data?.session?.access_token;
+  return token ? { Authorization: 'Bearer ' + token } : {};
+}
+
+export function watchAccess(onChange: (access: Awaited<ReturnType<typeof import('./entitlements').studyAccess>> & {
+  practicePreviews?: Record<string, string>;
+}) => void, onUser?: (id: string | null, email: string | null) => void) {
+  let version = 0;
+  let timer: number | undefined;
+  const refresh = async () => {
+    const request = ++version;
+    try {
+      const headers = await getBrowserAuthHeaders();
+      const response = await fetch('/api/entitlements', { cache: 'no-store', headers });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (request !== version) return;
+      onChange(data);
+      window.clearTimeout(timer);
+      if (data.freeUntil) timer = window.setTimeout(refresh,
+        Math.min(2147483647, Math.max(1000, Date.parse(data.freeUntil) - Date.now())));
+    } catch { /* Retry on focus or the next auth event. */ }
+  };
+  const storage = (event: StorageEvent) => {
+    if (event.key === 'quz_entitlement_sync') void refresh();
+  };
+  const subscription = getSupabaseBrowser()?.auth.onAuthStateChange((_, session) => {
+    onUser?.(session?.user.id ?? null, session?.user.email ?? null);
+    ++version;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(refresh, 0);
+  });
+  if (!subscription) void refresh();
+  window.addEventListener('focus', refresh);
+  window.addEventListener('storage', storage);
+  return () => {
+    ++version;
+    window.clearTimeout(timer);
+    subscription?.data.subscription.unsubscribe();
+    window.removeEventListener('focus', refresh);
+    window.removeEventListener('storage', storage);
+  };
+}

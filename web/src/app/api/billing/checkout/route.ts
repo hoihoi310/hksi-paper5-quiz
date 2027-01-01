@@ -1,7 +1,9 @@
+import { enrolmentOpen } from '@/lib/campaign';
 import { NextRequest, NextResponse } from 'next/server';
 import { getProductSku } from '@/lib/catalog';
 
 export async function POST(req: NextRequest) {
+  if (enrolmentOpen) return NextResponse.json({ error: 'Checkout is paused' }, { status: 403 });
   try {
     const body = await req.json();
     const skuCode = String(body.skuCode || 'single-90d');

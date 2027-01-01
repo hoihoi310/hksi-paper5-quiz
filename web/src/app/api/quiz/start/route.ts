@@ -1,6 +1,7 @@
+import { getRequestUser } from '@/lib/supabase-admin';
 import { NextRequest, NextResponse } from 'next/server';
 import { createQuizSession } from '@/lib/quiz-engine';
-import { isExamEntitled } from '@/lib/entitlements';
+import { studyAccess } from '@/lib/entitlements';
 import { enforceApiRateLimit } from '@/lib/rate-limit';
 import { Lang } from '@/lib/catalog';
 
@@ -22,7 +23,9 @@ export async function POST(req: NextRequest) {
     const difficulty = body.difficulty ? String(body.difficulty) : 'all';
     const lang: Lang = body.lang === 'zh-Hans' || body.lang === 'en' ? body.lang : 'zh-Hant';
 
-    const entitled = await isExamEntitled(examId);
+    const user = await getRequestUser(req);
+    const access = await studyAccess(user);
+    const entitled = access.hasAllAccess || access.unlockedExams.includes(examId);
     const payload = createQuizSession({
       examId,
       mode,

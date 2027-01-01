@@ -24,7 +24,8 @@ import {
 } from 'lucide-react';
 import { ExamMeta, Lang, ProductSku } from '@/lib/catalog';
 import { getStoredLang, syncDocumentLang, UI_COPY } from '@/lib/i18n';
-import { getSupabaseBrowser } from '@/lib/supabase-browser';
+import { enrolmentOpen, passCopy } from '@/lib/campaign';
+import { watchAccess, getBrowserAuthHeaders, getSupabaseBrowser } from '@/lib/supabase-browser';
 import StudyHome, { ExamPeriod } from './StudyHome';
 import type { catalogSample } from '@/lib/quiz-engine';
 import AuthModal from './AuthModal';
@@ -96,6 +97,9 @@ export default function CatalogClient({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [freeUntil, setFreeUntil] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+  const pass = passCopy[lang];
   const copy = UI_COPY[lang];
   const t = copy.catalog;
 
@@ -118,35 +122,19 @@ export default function CatalogClient({
   }, [redeemOpen, busy]);
 
   useEffect(() => {
-    const sb = getSupabaseBrowser();
-    if (sb) {
-      sb.auth.getSession().then(({ data }) => {
-        if (data.session?.user?.email) setUserEmail(data.session.user.email);
-        if (data.session?.user?.id) setUserId(data.session.user.id);
-      });
-    }
-
-    const syncEntitlements = async () => {
-      try {
-        const res = await fetch('/api/entitlements', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        setValidUntil(data.validUntil ?? null);
-        setPlanLabel(data.planLabel || UI_COPY[getStoredLang('zh-Hant')].common.freePlan);
-        setHasAllAccess(Boolean(data.hasAllAccess));
-        setUnlockedIds(new Set<string>(data.unlockedExams || []));
-        router.refresh();
-      } catch {
-        // Ignore network errors
-      }
-    };
-
-    const onStorage = (ev: StorageEvent) => {
-      if (ev.key === 'quz_entitlement_sync') void syncEntitlements();
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, [router]);
+    const stop = watchAccess(data => {
+      setFreeUntil(data.freeUntil);
+      setExpired(data.passExpired);
+      setValidUntil(data.validUntil);
+      setPlanLabel(data.planLabel);
+      setHasAllAccess(data.hasAllAccess);
+      setUnlockedIds(new Set(data.unlockedExams));
+    }, (id, email) => {
+      setUserId(id);
+      setUserEmail(email);
+    });
+    return stop;
+  }, []);
 
   async function handleSignOut() {
     const sb = getSupabaseBrowser();
@@ -281,7 +269,7 @@ export default function CatalogClient({
               ) : (
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              {displayPlanLabel}
+              {freeUntil ? pass.label : displayPlanLabel}
             </span>
 
             <Link
@@ -300,14 +288,14 @@ export default function CatalogClient({
               {t.navAccount}
             </Link>
 
-            <button
+            {!enrolmentOpen && (<button
               type="button"
               onClick={() => setRedeemOpen(v => !v)}
               className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-on-shell/90 transition-colors hover:bg-shell-muted hover:text-on-shell"
             >
               <KeyRound className="h-3.5 w-3.5 text-on-shell-muted" aria-hidden="true" />
               {t.navRedeem}
-            </button>
+            </button>)}
 
             <span className="mx-1 h-4 w-px bg-on-shell/15" aria-hidden="true" />
 
@@ -328,7 +316,7 @@ export default function CatalogClient({
                 className="inline-flex items-center gap-1.5 rounded-md bg-surface px-3 py-1.5 text-xs font-semibold text-shell transition-colors hover:bg-subtle"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.signInSync}
+                {pass.login}
               </button>
             )}
 
@@ -397,7 +385,7 @@ export default function CatalogClient({
                   ) : (
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  {displayPlanLabel}
+                  {freeUntil ? pass.label : displayPlanLabel}
                 </span>
               </div>
 
@@ -419,7 +407,7 @@ export default function CatalogClient({
                 {t.navAccount}
               </Link>
 
-              <button
+              {!enrolmentOpen && (<button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
@@ -429,7 +417,7 @@ export default function CatalogClient({
               >
                 <KeyRound className="h-4 w-4 text-on-shell-muted" aria-hidden="true" />
                 {t.navRedeem}
-              </button>
+              </button>)}
 
               {userEmail ? (
                 <button
@@ -453,7 +441,7 @@ export default function CatalogClient({
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-surface px-3.5 py-2.5 text-sm font-semibold text-shell hover:bg-subtle"
                 >
                   <LogIn className="h-4 w-4" aria-hidden="true" />
-                  {t.signInSync}
+                  {pass.login}
                 </button>
               )}
             </div>
@@ -646,10 +634,22 @@ export default function CatalogClient({
       )}
 
       <main>
+        {enrolmentOpen && !userId && (
+          <section className="border-b border-rule bg-pine-tint">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-7">
+              <div>
+                <h2 className="text-lg font-bold text-pine">{pass.invite}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{pass.terms}</p>
+              </div>
+              <button className="min-h-11 rounded-md bg-pine px-5 py-2 font-bold text-on-shell hover:bg-pine-hover" onClick={() => setAuthOpen(true)}>{pass.login}</button>
+            </div>
+          </section>
+        )}
+        {enrolmentOpen && userId && expired && !hasPaidEntitlement && <p className="mt-4 text-center text-ink-secondary">{pass.expired}</p>}
         <StudyHome
           papers={liveExams.map(e => ({ ...e, isEntitled: hasAllAccess || unlockedIds.has(e.meta.id) }))}
           lang={lang}
-          validUntil={hasAllAccess || unlockedIds.size === 1 ? validUntil : null}
+          validUntil={freeUntil ?? (hasAllAccess || unlockedIds.size === 1 ? validUntil : null)}
           selectForPurchase={setSelectedTargetExam}
         />
 
@@ -816,6 +816,7 @@ export default function CatalogClient({
         {/* Pricing Section */}
         <section id="pricing" className="border-t border-hairline bg-surface py-12 sm:py-14">
           <div className="mx-auto max-w-6xl px-4">
+            {!enrolmentOpen && <>
             <div className="max-w-3xl">
               <h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">{t.pricingTitle}</h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{t.pricingDesc}</p>
@@ -953,6 +954,7 @@ export default function CatalogClient({
               })}
             </div>
 
+            </>}
             <footer className="mt-10 space-y-2 border-t border-hairline pt-6 text-sm text-ink-secondary">
               <p>
                 {t.legalPrefix}

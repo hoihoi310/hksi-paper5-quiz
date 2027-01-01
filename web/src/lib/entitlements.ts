@@ -1,3 +1,4 @@
+import { passExpiry, startedAt } from './campaign';
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import { getSupabaseAdmin } from './supabase-admin';
@@ -107,4 +108,17 @@ export async function getActiveEntitlements(userId?: string | null): Promise<{
 export async function isExamEntitled(examId: string, userId?: string | null): Promise<boolean> {
   const ent = await getActiveEntitlements(userId);
   return ent.hasAllAccess || ent.unlockedExams.includes(examId);
+}
+
+export async function studyAccess(user: { id: string; created_at: string; is_anonymous?: boolean } | null, now = Date.now()) {
+  const paid = await getActiveEntitlements(user?.id);
+  const freeUntil = user && !user.is_anonymous ? passExpiry(user.created_at, now) : null;
+  return {
+    ...paid,
+    freeUntil,
+    passExpired: !!user && !freeUntil && now >= startedAt,
+    hasAllAccess: paid.hasAllAccess || !!freeUntil,
+    unlockedExams: freeUntil ? HKSI_EXAMS.map(e => e.id) : paid.unlockedExams,
+    hasPaid: paid.unlockedExams.length > 0,
+  };
 }

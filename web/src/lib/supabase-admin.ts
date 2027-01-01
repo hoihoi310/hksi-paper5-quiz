@@ -21,3 +21,16 @@ export function getSupabaseAdmin(): SupabaseClient | null {
   }
   return cachedAdmin;
 }
+
+export async function getRequestUser(req: Request) {
+  const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return null;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const client = getSupabaseAdmin() ?? (url && key ? createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  }) : null);
+  if (!client) return null;
+  const { data, error } = await client.auth.getUser(token);
+  return error ? null : data.user;
+}

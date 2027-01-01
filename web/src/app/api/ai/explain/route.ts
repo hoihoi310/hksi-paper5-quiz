@@ -1,7 +1,8 @@
+import { getRequestUser } from '@/lib/supabase-admin';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { loadExamBank, localizeText } from '@/lib/quiz-engine';
-import { isExamEntitled } from '@/lib/entitlements';
+import { studyAccess } from '@/lib/entitlements';
 import { enforceApiRateLimit } from '@/lib/rate-limit';
 import type { Lang } from '@/lib/catalog';
 
@@ -70,7 +71,9 @@ export async function POST(req: NextRequest) {
     // Live LLM calls are STRICTLY OFF by default (ENABLE_LIVE_AI_TUTOR !== 'true').
     // Always serve deterministic, zero-token-cost precompiled regulatory breakdowns.
     const liveTutorEnabled = process.env.ENABLE_LIVE_AI_TUTOR === 'true';
-    const entitled = await isExamEntitled(examId);
+    const user = await getRequestUser(req);
+    const access = await studyAccess(user);
+    const entitled = access.hasAllAccess || access.unlockedExams.includes(examId);
 
     if (!liveTutorEnabled) {
       const reply = buildPrecompiledExplanation(q, lang);

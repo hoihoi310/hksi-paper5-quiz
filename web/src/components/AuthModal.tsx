@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { LogIn, Mail, X } from 'lucide-react';
 import type { Lang } from '@/lib/catalog';
 import { UI_COPY } from '@/lib/i18n';
+import { enrolmentOpen, passCopy } from '@/lib/campaign';
 import { getSupabaseBrowser, isBrowserSupabaseEnabled } from '@/lib/supabase-browser';
 
 interface Props {
@@ -139,7 +140,7 @@ export default function AuthModal({ open, lang = 'zh-Hant', onClose, onSignedIn 
           </button>
         </div>
 
-        <p className="mt-3.5 text-xs leading-relaxed text-ink-secondary">{t.desc}</p>
+        <p className="mt-3.5 text-xs leading-relaxed text-ink-secondary">{enrolmentOpen ? passCopy[lang].terms : t.desc}</p>
 
         {!enabled && (
           <div className="mt-3 rounded-lg border border-seal-border bg-seal-bg p-3 text-xs leading-relaxed text-seal">

@@ -503,3 +503,29 @@ test('Resume ignores corrupt and expired snapshots and retains the original exam
   const expiresAt = new Date(Date.now() + 60000).toISOString();
   assert.equal(parse({ mode: 'exam_sim', expiresAt })?.expiresAt, expiresAt);
 });
+
+import { passExpiry, startedAt } from '../src/lib/campaign';
+import { studyAccess } from '../src/lib/entitlements';
+import { POST as checkout } from '../src/app/api/billing/checkout/route';
+
+test('One-time pass uses a fixed account window, survives closure and never creates a payment', async () => {
+  const day = 86400000;
+  const iso = (n: number) => new Date(startedAt + n * day).toISOString();
+  assert.equal(passExpiry(iso(-3), startedAt), iso(30));
+  assert.equal(passExpiry(iso(-3), startedAt + 30 * day), null);
+  assert.equal(passExpiry(iso(1), startedAt + day), iso(31));
+  assert.equal(passExpiry(iso(1), startedAt + 28 * day, startedAt + 2 * day), iso(31));
+  assert.equal(passExpiry(iso(2), startedAt + 3 * day, startedAt + 2 * day), null);
+  assert.equal(passExpiry('invalid', startedAt), null);
+  assert.equal((await studyAccess(null)).hasAllAccess, false);
+  assert.equal((await studyAccess({ id: 'guest', created_at: iso(0), is_anonymous: true })).freeUntil, null);
+  const account = { id: 'test', created_at: iso(-1) };
+  const active = await studyAccess(account, startedAt);
+  assert.equal(active.hasAllAccess, true);
+  assert.equal(active.hasPaid, false);
+  assert.equal(active.freeUntil, iso(30));
+  assert.ok(['hksi-p1', 'hksi-p5'].every(id => active.unlockedExams.includes(id)));
+  assert.equal((await studyAccess(account, startedAt + 30 * day)).hasAllAccess, false);
+  const response = await checkout(new NextRequest('https://example.org/api/billing/checkout', { method: 'POST' }));
+  assert.equal(response.status, 403);
+});

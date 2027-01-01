@@ -36,7 +36,8 @@ import {
 import { ExamMeta, Lang } from '@/lib/catalog';
 import { syncDocumentLang, UI_COPY } from '@/lib/i18n';
 import type { PublicOption, PublicQuizQuestion, PublicStatement } from '@/lib/quiz-engine';
-import { getSupabaseBrowser } from '@/lib/supabase-browser';
+import { enrolmentOpen, passCopy } from '@/lib/campaign';
+import { watchAccess, getBrowserAuthHeaders, getSupabaseBrowser } from '@/lib/supabase-browser';
 import { downloadDiagnosticScorePoster } from '@/lib/score-poster';
 import {
   activeSessionKey,
@@ -149,6 +150,9 @@ export default function ExamWorkspaceClient({
   const [pendingQueue, setPendingQueue] = useState<{ questionId: string; displayKey: 'A' | 'B' | 'C' | 'D' }[]>([]);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
+  const [freeUntil, setFreeUntil] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+  const pass = passCopy[lang];
   const copy = UI_COPY[lang];
   const t = copy.workspace;
 
@@ -262,28 +266,12 @@ export default function ExamWorkspaceClient({
     };
   }, [exam.id]);
 
-  // Cross-tab entitlement listener
-  useEffect(() => {
-    const syncEntitlement = async () => {
-      try {
-        const res = await fetch('/api/entitlements', { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        const unlocked = Boolean(
-          data.hasAllAccess || (Array.isArray(data.unlockedExams) && data.unlockedExams.includes(exam.id))
-        );
-        setIsEntitled(unlocked);
-        router.refresh();
-      } catch {
-        // Ignore network errors
-      }
-    };
-    const onStorage = (ev: StorageEvent) => {
-      if (ev.key === 'quz_entitlement_sync') void syncEntitlement();
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, [exam.id, router]);
+  useEffect(() => watchAccess(data => {
+    const unlocked = data.hasAllAccess || data.unlockedExams.includes(exam.id);
+    setIsEntitled(unlocked);
+    setFreeUntil(data.freeUntil);
+    setExpired(data.passExpired);
+  }), [exam.id]);
 
   // Load local mistake notebook, quiz history, and any interrupted session on mount
   useEffect(() => {
@@ -299,17 +287,20 @@ export default function ExamWorkspaceClient({
     const target = new URLSearchParams(window.location.search).get('view');
     if (target === 'exam_sim' || target === 'mistakes' || target === 'history') setLobbyTab(target);
     const saved = readActiveSession(exam.id);
-    if (saved && target === 'resume' && initialEntitled) {
-      restoreSavedSession(saved);
-    } else {
-      setRestorableSession(saved);
-    }
+    setRestorableSession(saved);
 
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
   }, [exam.id, sessionStorageKey]);
+
+  useEffect(() => {
+    if (isEntitled && restorableSession && new URLSearchParams(window.location.search).get('view') === 'resume') {
+      restoreSavedSession(restorableSession);
+      setRestorableSession(null);
+    }
+  }, [isEntitled, restorableSession]);
 
   // Persist active session state continuously for MTR offline / accidental tab refresh recovery
   useEffect(() => {
@@ -544,7 +535,7 @@ export default function ExamWorkspaceClient({
     try {
       const res = await fetch('/api/quiz/start', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...await getBrowserAuthHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({
           examId: exam.id,
           mode: targetMode,
@@ -831,7 +822,7 @@ export default function ExamWorkspaceClient({
     try {
       const res = await fetch('/api/ai/explain', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...await getBrowserAuthHeaders(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ examId: exam.id, questionId, lang }),
       });
       const data = await res.json();
@@ -1177,7 +1168,12 @@ export default function ExamWorkspaceClient({
                   </span>
                 </div>
 
-                {isEntitled ? (
+                {freeUntil ? (
+                  <span className="text-sm font-semibold text-jade">{pass.label} · {copy.catalog.validTo} {new Date(freeUntil).toLocaleDateString(lang)}</span>
+                ) : enrolmentOpen && !isEntitled ? (
+                  userId ? (expired && <span className="text-sm">{pass.expired}</span>) :
+                    <button className="min-h-11 rounded-md bg-pine px-4 py-2 font-semibold text-on-shell" onClick={() => setAuthOpen(true)}>{pass.invite}</button>
+                ) : isEntitled ? (
                   <Link
                     href="/account"
                     className="inline-flex items-center gap-1.5 rounded-md border border-jade-border bg-surface px-2.5 py-1 text-xs font-semibold text-jade hover:bg-jade-bg"
