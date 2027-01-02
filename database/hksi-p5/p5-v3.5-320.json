@@ -280,10 +280,10 @@
     "subtopic": "指明決定的覆核",
     "difficulty": "Level 3",
     "reference": "《證券及期貨條例》第215及217條",
-    "question": "甲因證監會根據附表8第2部第1分部作出的某項指明決定感到受屈，乙因金融管理專員根據同部第2分部作出的某項指明決定感到受屈。若兩人均符合覆核申請條件，哪項說法正確？",
-    "question_en": "A is aggrieved by an SFC specified decision under Division 1 of Part 2 of Schedule 8. B is aggrieved by a Monetary Authority specified decision under Division 2 of that Part. Both meet the conditions for applying for review. Which statement is correct?",
-    "explanation": "第215條涵蓋證監會及金融管理專員在相應分部作出的指明決定。兩名受屈人士均可依第217條以書面向證券及期貨事務上訴審裁處申請覆核。",
-    "explanation_en": "Section 215 covers the specified decisions of the SFC and the Monetary Authority in the relevant divisions. Under section 217, both aggrieved persons may apply in writing to the Securities and Futures Appeals Tribunal.",
+    "question": "根據《證券及期貨條例》（第571章），甲因證監會根據附表8第2部第1分部作出的某項指明決定感到受屈，乙因金融管理專員根據同部第2分部作出的某項指明決定感到受屈。若兩人均符合覆核申請條件，以下哪項說法正確？",
+    "question_en": "Under the Securities and Futures Ordinance (Cap. 571), A is aggrieved by an SFC specified decision under Division 1 of Part 2 of Schedule 8, and B is aggrieved by a Monetary Authority specified decision under Division 2 of that Part. If both meet the review conditions, which statement is correct?",
+    "explanation": "兩人均可向證券及期貨事務上訴審裁處申請覆核。《證券及期貨條例》（第571章）第215條涵蓋證監會及金融管理專員在附表8第2部相應分部作出的指明決定，而第217條允許受屈人士以書面向該審裁處申請覆核，無須先向原決定當局申請覆核。",
+    "explanation_en": "Both aggrieved persons may apply to the Securities and Futures Appeals Tribunal for review. Section 215 of the Securities and Futures Ordinance (Cap. 571) covers specified decisions of both the SFC and the Monetary Authority in the relevant divisions of Part 2 of Schedule 8, and section 217 permits written review applications directly to the Tribunal without first seeking review by the original authority.",
     "options": [
       {
         "value": "A",
@@ -358,8 +358,8 @@
     "reference": "證券及期貨條例第19及37條",
     "question": "根據《證券及期貨條例》，認可交易所公司及認可結算所各由哪一條文規管認可途徑？",
     "question_en": "Under the Securities and Futures Ordinance, which sections govern recognition of an exchange company and a clearing house, respectively?",
-    "explanation": "第19條規定交易所公司的認可。第37(1)條規定，證監會在諮詢財政司司長後可藉書面通知認可某公司為結算所。",
-    "explanation_en": "Section 19 provides for recognition of exchange companies. Under section 37(1), after consulting the Financial Secretary, the SFC may recognize a company as a clearing house by written notice.",
+    "explanation": "認可交易所公司依第19條規管，認可結算所則依第37條規管。根據《證券及期貨條例》（第571章）第19條及第37(1)條，證監會在諮詢財政司司長後可藉書面通知認可交易所公司或結算所，兩者的認可途徑分別列於不同條文。",
+    "explanation_en": "Exchange companies are recognized under section 19, while clearing houses are recognized under section 37. Under sections 19 and 37(1) of the Securities and Futures Ordinance (Cap. 571), after consulting the Financial Secretary, the SFC may recognize a company as an exchange company or clearing house by written notice under separate provisions.",
     "options": [
       {
         "value": "A",
@@ -555,10 +555,10 @@
     "subtopic": "年報企業管治的強制披露",
     "difficulty": "Level 3",
     "reference": "《主板上市規則》第13.89(1)條及附錄C1第一部分",
-    "question": "主板發行人的年報載有董事會編備的企業管治報告，但遺漏附錄C1第一部分必須披露的資料。發行人在年報解釋了遺漏理由。應如何判斷？",
-    "question_en": "A Main Board issuer includes a Corporate Governance Report prepared by the board in its annual report but omits information required by Part 1 of Appendix C1. It explains the omission in the annual report. What is the consequence?",
-    "explanation": "附錄C1第一部分要求發行人的企業管治報告涵蓋所有強制披露事項。題中的年報報告有遺漏，按規則視作違反《上市規則》。提供理由適用於守則條文的偏離披露，不能代替強制資料。",
-    "explanation_en": "Part 1 of Appendix C1 requires the Corporate Governance Report to cover all mandatory disclosures. The omission in the annual report is treated as a breach of the Listing Rules. Giving reasons applies to reporting departures from code provisions and cannot replace mandatory information.",
+    "question": "某主板發行人的年報載有董事會編備的企業管治報告，但遺漏主板《上市規則》附錄C1第一部分必須披露的資料，並在年報解釋了遺漏理由。應如何判斷？",
+    "question_en": "A Main Board issuer includes a board-prepared Corporate Governance Report in its annual report, omits information required by Part 1 of Appendix C1 to the Main Board Listing Rules, and explains the omission in the annual report. What is the consequence?",
+    "explanation": "該發行人仍然違反《上市規則》。主板《上市規則》附錄C1第一部分要求企業管治報告涵蓋全部強制披露事項，遺漏任何強制資料均視作違規；解釋理由只適用於守則條文的「不遵守就解釋」偏離披露，不能代替強制披露。",
+    "explanation_en": "The issuer remains in breach of the Listing Rules. Part 1 of Appendix C1 to the Main Board Listing Rules requires the Corporate Governance Report to include all mandatory disclosures, and any omission is treated as a breach. Giving reasons applies only to departures from code provisions and cannot replace mandatory information.",
     "options": [
       {
         "value": "A",
@@ -633,8 +633,8 @@
     "reference": "《主板上市規則》附錄C1守則條文B.1.4、B.1.5及B.3.5",
     "question": "主板發行人擬更新董事會評核、技能披露與提名委員會安排。若要遵守所有相關守則條文，哪些做法符合要求？",
     "question_en": "A Main Board issuer is revising its board evaluation, skills disclosure and nomination committee arrangements. Which practices comply with the relevant code provisions?",
-    "explanation": "附錄C1要求發行人至少每2年正式評核董事會表現，在企業管治報告披露董事會技能表，並為提名委員會委任至少1名不同性別的董事。只作內部紀錄不能符合披露要求。",
-    "explanation_en": "Appendix C1 calls for a formal board performance evaluation at least every 2 years, disclosure of the board skills matrix in the Corporate Governance Report, and at least 1 director of a different gender on the nomination committee. Keeping the skills matrix internally alone does not meet the disclosure provision.",
+    "explanation": "正確做法是至少每2年正式評核董事會表現並披露技能表，以及委任至少1名不同性別的董事加入提名委員會。主板《上市規則》附錄C1訂明上述規定，只在內部備存技能表或每3年才正式評核均不符合相關守則條文。",
+    "explanation_en": "Compliant practices are conducting a formal board evaluation at least every 2 years with skills-matrix disclosure, and appointing at least 1 director of a different gender to the nomination committee. Under Appendix C1 to the Main Board Listing Rules, keeping the skills matrix purely internally or evaluating only every 3 years does not comply.",
     "statements": [
       {
         "id": "I",
@@ -751,8 +751,8 @@
     "reference": "《主板上市規則》附錄C1守則條文B.2.3及B.3.4(b)",
     "question": "在2027年3月，某主板公司擬續任已服務10年的獨董，並另選任目前兼任6家主板或GEM發行人董事的人士為獨董。哪項處理符合當時的守則條文？",
     "question_en": "In March 2027, a Main Board issuer proposes reappointing an INED with 10 years of service and electing a separate candidate who already holds 6 Main Board or GEM issuer directorships as an INED. Which action complies with the code provisions then in force?",
-    "explanation": "B.2.3在題述日期尚適用，超過9年的續任應以單獨股東決議處理並說明仍獨立及宜重選的原因。候任人將出任第7家上市發行人董事，按B.3.4(b)須在通函及／或說明函件解釋董事會認為可投入足夠時間的原因。",
-    "explanation_en": "B.2.3 remains applicable on the given date. Reappointment after more than 9 years calls for a separate shareholder resolution with reasons for continuing independence and re-election. The new candidate’s 7th listed issuer directorship requires the board’s explanation of time availability in the circular and/or explanatory statement under B.3.4(b).",
+    "explanation": "該公司應以單獨股東決議續任長任期獨董，並公開解釋候任人可投入足夠時間。在2027年3月，主板《上市規則》附錄C1守則條文第B.2.3條仍適用，超過9年的獨董續任須以單獨股東決議處理並說明仍獨立及宜重選的原因；候任人將出任第7家上市發行人董事，按第B.3.4(b)條須在通函及／或說明函件解釋董事會認為其可投入足夠時間的原因。",
+    "explanation_en": "The issuer should use a separate shareholder resolution for the long-serving INED and publicly explain why the new nominee can devote sufficient time. In March 2027, Code Provision B.2.3 of Appendix C1 to the Main Board Listing Rules still applies, calling for a separate resolution with reasons for independence and re-election after more than 9 years; for a 7th listed directorship, Code Provision B.3.4(b) requires the board’s explanation in the circular and/or explanatory statement.",
     "options": [
       {
         "value": "A",
@@ -825,8 +825,8 @@
     "subtopic": "Corporate Governance Code Recommended Best Practices",
     "difficulty": "Level 3",
     "reference": "Main Board Listing Rules, Appendix C1 (Corporate Governance Code), Recommended Best Practices C.1.8 & E.1.8; Code Provisions C.2.1 & E.1.5",
-    "question": "根據主板《上市規則》附錄C1《企業管治守則》，以下哪項屬於自願性質的「建議最佳常規」（而非「不遵守就解釋」的守則條文）？",
-    "question_en": "Under the Corporate Governance Code (Appendix C1 to the Main Board Listing Rules), which of the following is a voluntary Recommended Best Practice (rather than a 'comply or explain' Code Provision)?",
+    "question": "根據主板《上市規則》附錄C1《企業管治守則》，以下哪項屬於自願性質的「建議最佳常規」，而非「不遵守就解釋」的守則條文？",
+    "question_en": "Under the Corporate Governance Code (Appendix C1 to the Main Board Listing Rules), which of the following is a voluntary Recommended Best Practice rather than a \"comply or explain\" Code Provision?",
     "explanation": "根據主板《上市規則》附錄C1《企業管治守則》，建議最佳常規第C.1.8條訂明如主席並非獨立非執行董事，發行人應委任一名獨立非執行董事為首席獨立非執行董事；建議最佳常規第E.1.8條訂明發行人應在年報內具名披露每名高級管理人員的酬金（發行人獲鼓勵自願採納）。相反，主席與行政總裁角色區分（C.2.1）、按薪酬等級披露高級管理人員酬金（E.1.5）及至少每年檢討風險管理與內控系統（D.2.1）均屬「不遵守就解釋」的守則條文。",
     "explanation_en": "Under the Corporate Governance Code (Appendix C1 to the Main Board Listing Rules), Recommended Best Practice C.1.8 recommends appointing a lead independent non-executive director where the chairman is not an INED, and Recommended Best Practice E.1.8 recommends disclosing senior management remuneration on an individual and named basis in annual reports (voluntary adoption encouraged). By contrast, separating chairman and chief executive roles (C.2.1), disclosing senior management remuneration by band (E.1.5), and reviewing risk management and internal control systems at least annually (D.2.1) are 'comply or explain' Code Provisions.",
     "options": [
@@ -986,10 +986,10 @@
     "subtopic": "環境、社會及管治報告的匯報原則",
     "difficulty": "Level 3",
     "reference": "《主板上市規則》附錄C2第11及14段",
-    "question": "主板發行人正編備環境、社會及管治報告。哪項分別列出編備原則，以及第14段明列須描述或解釋其應用的原則？",
-    "question_en": "A Main Board issuer is preparing an ESG report. Which statement identifies the preparation principles and those whose application paragraph 14 expressly requires the issuer to describe or explain?",
-    "explanation": "第11段以重要性、量化、平衡和一致性為編備基礎。第14段特別要求描述或解釋重要性、量化及一致性的應用。平衡仍是編備原則。",
-    "explanation_en": "Paragraph 11 bases preparation on materiality, quantitative, balance and consistency. Paragraph 14 specifically calls for a description or explanation of how materiality, quantitative and consistency are applied. Balance remains a preparation principle.",
+    "question": "某主板發行人正編備環境、社會及管治報告。根據主板《上市規則》附錄C2《環境、社會及管治報告守則》，哪項分別正確列出編備原則，以及第14段明列須描述或解釋其應用的原則？",
+    "question_en": "A Main Board issuer is preparing an ESG report. Under Appendix C2 (Environmental, Social and Governance Reporting Code) to the Main Board Listing Rules, which statement correctly identifies the preparation principles and those whose application paragraph 14 expressly requires the issuer to describe or explain?",
+    "explanation": "編備原則有4項，而第14段明列須描述或解釋的原則有3項。主板《上市規則》附錄C2第11段以重要性、量化、平衡和一致性為報告編備基礎；第14段特別要求發行人描述或解釋重要性、量化及一致性的應用，平衡仍屬編備原則但不在第14段列舉之內。",
+    "explanation_en": "There are 4 preparation principles, and 3 of them are expressly listed for description or explanation under paragraph 14. Paragraph 11 of Appendix C2 to the Main Board Listing Rules bases preparation on materiality, quantitative, balance and consistency; paragraph 14 specifically requires describing or explaining how materiality, quantitative and consistency are applied, while balance remains a preparation principle.",
     "options": [
       {
         "value": "A",
@@ -1026,8 +1026,8 @@
     "reference": "《證券及期貨條例》附表5第2部「就機構融資提供意見」",
     "question": "一家向外部客戶提供意見的顧問公司不符合任何豁除。哪組服務全部屬第6類活動的法定範圍？",
     "question_en": "An adviser serves external clients and no exclusion applies. Which service package falls entirely within the statutory scope of Type 6 activity?",
-    "explanation": "附表5第2部的定義包括上市規章及指定收購、合併與股份回購守則、向公眾處置或取得證券的要約，以及向列明主體提供證券重組意見。接受要約的意見須普遍向證券持有人或某類證券持有人提供。",
-    "explanation_en": "The definition in Schedule 5 Part 2 covers listing rules and the specified takeovers, mergers and share buy-backs codes, offers to dispose of securities to or acquire them from the public, and securities restructuring advice to specified persons. Advice on accepting an offer must be given generally to holders or a class of holders.",
+    "explanation": "正確服務組合是就上市規則及收購守則合規、公眾證券要約及上市公司證券重組提供意見。《證券及期貨條例》（第571章）附表5第2部的「就機構融資提供意見」涵蓋這些服務；就個別客戶買入期貨時機提供意見或全權管理投資組合不屬第6類範圍，而接受要約的意見須普遍向證券持有人或某類證券持有人提供。",
+    "explanation_en": "The qualifying package covers advising on listing and takeover compliance, public securities offers and listed-company securities restructuring. These fall within \"advising on corporate finance\" in Part 2 of Schedule 5 to the Securities and Futures Ordinance (Cap. 571). Futures timing advice and discretionary portfolio management fall outside Type 6, and acceptance advice must be given generally to holders or a class of holders.",
     "options": [
       {
         "value": "A",
@@ -1180,10 +1180,10 @@
     "subtopic": "包銷主事人豁除與傳達要約規定",
     "difficulty": "Level 1",
     "reference": "《證券及期貨條例》第175(1)、175(5)條及附表5第2部「證券交易」",
-    "question": "甲以主事人身分自行包銷證券。乙是第6類中介人，擬傳達受上市規則規管且符合該規則的證券要約。只考慮題述行為，哪項法律判斷正確？",
+    "question": "甲以主事人身分自行包銷證券。乙是第6類中介人，擬傳達受《上市規則》規管且符合該規則的證券要約。只考慮上述行為，哪項法律判斷正確？",
     "question_en": "X underwrites securities as principal. Y is a Type 6 intermediary proposing to communicate a securities offer regulated by and complying with the Listing Rules. Considering only these acts, which legal assessment is correct?",
-    "explanation": "附表5豁除以主事人身分包銷證券，也豁除發出符合指明公司法規或獲豁免的招股章程。第175條一般規管第1、4及6類中介人或代表傳達要約，但受上市規則規管並按其規定提出的要約已列於豁除。",
-    "explanation_en": "Schedule 5 excludes underwriting as principal and also excludes issuing a prospectus that complies with, or is exempt under, the identified companies legislation. Section 175 generally applies to offers communicated by Type 1, 4 or 6 intermediaries or representatives, but excludes offers regulated by and made in accordance with the Listing Rules.",
+    "explanation": "甲的自行包銷不構成證券交易，乙傳達的合規要約亦不受傳達要約限制規管。《證券及期貨條例》（第571章）附表5豁除以主事人身分包銷證券，也豁除發出符合指明公司法規或獲豁免的招股章程；第175條一般規管第1、4及6類中介人傳達要約，但明確豁除受《上市規則》規管並按其規定提出的要約。",
+    "explanation_en": "X’s principal underwriting is excluded from dealing in securities, and Y’s compliant offer falls outside the unsolicited-call/offer communication restriction. Schedule 5 to the Securities and Futures Ordinance (Cap. 571) excludes underwriting as principal and compliant or exempt prospectuses. Section 175 generally governs offers communicated by Type 1, 4 or 6 intermediaries, but expressly excludes offers regulated by and made in accordance with the Listing Rules.",
     "options": [
       {
         "value": "A",
@@ -1332,10 +1332,10 @@
     "subtopic": "市場失當行為審裁處的命令權力",
     "difficulty": "Level 2",
     "reference": "《證券及期貨條例》第257(1)(a)至(d)、257(3)條",
-    "question": "市場失當行為審裁處在研訊完結時識辨某人曾從事市場失當行為，並已給予合理陳詞機會。哪些命令屬第257條的權力？",
-    "question_en": "At the conclusion of proceedings the Market Misconduct Tribunal identifies a person as having engaged in market misconduct and gives a reasonable opportunity to be heard. Which orders fall within section 257?",
-    "explanation": "第257條可就董事及管理職位和在港交易分別作出不超過5年的限制，並以原訟法庭許可為例外。審裁處亦可命令不再失當及繳付不逾所得利潤或避免損失的金額。",
-    "explanation_en": "Section 257 permits disqualification and dealing restrictions each for up to 5 years, subject to leave of the Court of First Instance. It can also require no repetition and payment of up to profit gained or loss avoided.",
+    "question": "根據《證券及期貨條例》（第571章），市場失當行為審裁處在研訊完結時識辨某人曾從事市場失當行為，並已給予合理陳詞機會。哪些命令屬該條例第257條的權力？",
+    "question_en": "Under the Securities and Futures Ordinance (Cap. 571), at the conclusion of proceedings the Market Misconduct Tribunal identifies a person as having engaged in market misconduct and gives a reasonable opportunity to be heard. Which orders fall within section 257?",
+    "explanation": "審裁處可施加最長5年的董事任職禁令及在港證券交易禁令，但不可直接判處監禁或隨意罰收利潤倍數。《證券及期貨條例》（第571章）第257條賦權審裁處在原訟法庭許可為例外下發出上述兩項不超過5年的禁令，並可命令不再失當及繳付不逾所得利潤或避免損失的金額。",
+    "explanation_en": "The Tribunal may impose director-disqualification and Hong Kong dealing prohibitions of up to 5 years each, but cannot directly impose imprisonment or an uncapped profit multiple. Under section 257 of the Securities and Futures Ordinance (Cap. 571), both prohibitions apply subject to leave of the Court of First Instance, and monetary orders are capped at the profit gained or loss avoided.",
     "statements": [
       {
         "id": "I",
@@ -1414,8 +1414,8 @@
     "reference": "《證券及期貨條例》第279及390(1)條",
     "question": "某法團干犯《證券及期貨條例》罪行。控方證明該罪行是在某高級人員同意下所犯。哪項說法正確？",
     "question_en": "A corporation commits an offence under the Securities and Futures Ordinance. The prosecution proves that it was committed with an officer’s consent. Which statement is correct?",
-    "explanation": "第279條要求每名高級人員不時採取一切合理措施，使法團具備防止市場失當的適當保障。第390(1)條在證明法團罪行在其同意或縱容下發生、可歸因於其罔顧後果等情況下，使其與法團均負罪責。",
-    "explanation_en": "Section 279 requires every corporate officer to take all reasonable measures from time to time to ensure safeguards against market misconduct. Under section 390(1), if the corporate offence is proved to have been committed with consent or connivance, or attributable to the officer’s recklessness, among the specified grounds, both may be guilty.",
+    "explanation": "高級人員須採取一切合理預防措施，且在同意已被證明時可與法團同時有罪。《證券及期貨條例》（第571章）第279條要求每名高級人員不時採取一切合理措施確保法團具備防止市場失當行為的適當保障；第390(1)條則規定若法團罪行在高級人員同意、縱容或可歸因於其罔顧後果等情況下所犯，該高級人員與法團均負罪責。",
+    "explanation_en": "An officer must take all reasonable preventive measures and may be guilty alongside the corporation when consent is proved. Section 279 of the Securities and Futures Ordinance (Cap. 571) requires every officer to maintain reasonable safeguards against market misconduct. Under section 390(1), where a corporate offence is proved to have been committed with consent, connivance or attributable recklessness among specified grounds, both may be guilty.",
     "options": [
       {
         "value": "A",
@@ -1490,8 +1490,8 @@
     "reference": "《證券及期貨條例》第277(1)、298(1)及391(1)、391(5)條",
     "question": "融資顧問改寫並公開發布可能誘使投資者在香港交易的證券資料。它因疏忽未發現重大失實。假設該顧問不知情且沒有罔顧後果。哪項法律判斷正確？",
     "question_en": "A corporate finance adviser edits and publicly publishes securities information likely to induce trading in Hong Kong. It negligently fails to spot a material misstatement. Assume it lacks knowledge and is not reckless. Which legal assessment is correct?",
-    "explanation": "第277條的市場失當包括知道、罔顧或疏忽，第298條的刑事罪要求知道或罔顧。第391條民事索償另須符合損失、依賴等條件。再傳送豁除要求沒有編定、選取或改動內容等，不能用作改寫者的豁除。",
-    "explanation_en": "Section 277 includes knowledge, recklessness and negligence, whereas section 298 requires knowledge or recklessness. A section 391 damages claim separately requires reliance and loss, among other elements. The retransmission exclusion requires absence of content creation, selection or alteration, among other conditions, so it cannot protect the editor on these facts.",
+    "explanation": "疏忽只足以構成市場失當行為，不足以構成相應刑事罪；改寫內容亦會令顧問喪失再傳送豁除。根據《證券及期貨條例》（第571章），第277條的市場失當行為涵蓋知道、罔顧或疏忽，而第298條刑事罪則要求知道或罔顧；第391(5)條再傳送豁除要求並無編定、選取或改動內容，故不保障改寫者。",
+    "explanation_en": "Negligence suffices for market misconduct but not for the corresponding criminal offence, and editing defeats the retransmission exclusion. Under the Securities and Futures Ordinance (Cap. 571), section 277 covers knowledge, recklessness and negligence, whereas section 298 requires knowledge or recklessness. The retransmission exclusion in section 391(5) requires absence of content creation, selection or alteration, so it cannot protect the editor.",
     "options": [
       {
         "value": "A",
@@ -1651,28 +1651,28 @@
     "reference": "Securities and Futures Ordinance (Cap. 571), sections 307G & 307N(1)",
     "question": "根據《證券及期貨條例》(第571章)第307G及307N條，關於上市法團違反內幕消息披露規定時高級人員的責任及市場失當行為審裁處的命令，以下哪項正確？",
     "question_en": "Under sections 307G and 307N of the Securities and Futures Ordinance (Cap. 571), which statement regarding officers' liability and Market Misconduct Tribunal orders for a breach of an inside information disclosure requirement is correct?",
-    "explanation": "根據《證券及期貨條例》(第571章)第307G(2)條，如上市法團違反披露規定，凡因蓄意、罔顧後果或疏忽行為導致違反，或未有不時採取一切合理措施確保有妥善預防措施的高級人員，亦屬違反該披露規定。根據第307N(1)(d)條，審裁處可命令違反披露規定的上市法團或其董事或最高行政人員向政府繳付不超過8,000,000港元的規管性罰款，並可按第307N(1)(a)–(b)條施加最長5年的取消資格令或冷淡對待令。",
-    "explanation_en": "Under section 307G(2) of the Securities and Futures Ordinance (Cap. 571), where a listed corporation breaches a disclosure requirement, an officer whose intentional, reckless or negligent conduct resulted in the breach, or who failed to take all reasonable measures to ensure proper safeguards, is also in breach. Under section 307N(1)(d), the Market Misconduct Tribunal may order the listed corporation, or a director or chief executive in breach, to pay a regulatory fine not exceeding HK$8,000,000, and may impose disqualification or cold-shoulder orders up to 5 years under section 307N(1)(a)–(b).",
+    "explanation": "疏忽導致違規或未採取合理預防措施的高級人員亦屬違規，審裁處並可處以不超逾800萬港元的罰款。根據《證券及期貨條例》（第571章）第307G(2)條，高級人員因蓄意、罔顧後果或疏忽導致法團違反內幕消息披露規定，或未有不時採取一切合理措施確保妥善預防措施，即屬違規；第307N(1)(d)條授權審裁處向法團或其違規董事或最高行政人員處以不超逾800萬港元規管性罰款，並可頒布最長5年的取消資格令。",
+    "explanation_en": "Officers whose negligence caused a breach or who failed to maintain reasonable safeguards are also in breach, and the Tribunal may fine them up to HK$8 million. Under section 307G(2) of the Securities and Futures Ordinance (Cap. 571), intentional, reckless or negligent conduct causing a breach, or failing to maintain safeguards, triggers liability. Under section 307N(1)(d), the Tribunal may fine the listed corporation or a breaching director or chief executive up to HK$8 million, alongside disqualification orders up to 5 years.",
     "options": [
       {
         "value": "A",
-        "label": "疏忽導致違反或未採取合理預防措施的高級人員亦屬違規，審裁處可處不超逾8,000,000港元罰款",
-        "label_en": "An officer whose negligence caused the breach or who lacked reasonable safeguards is also in breach, and the Tribunal may impose a fine up to HK$8,000,000"
+        "label": "疏忽導致違反或未採取合理預防措施的高級人員亦屬違規，審裁處可處不超逾800萬港元罰款",
+        "label_en": "An officer whose negligence caused the breach or who lacked reasonable safeguards is also in breach, and the Tribunal may impose a fine up to HK$8 million"
       },
       {
         "value": "B",
-        "label": "僅限蓄意隱瞞內幕消息的高級人員才須負責，疏忽行為不構成違規，且審裁處規管性罰款上限為1,000,000港元",
-        "label_en": "Only officers who intentionally conceal inside information are liable, negligence is excluded, and the Tribunal's regulatory fine is capped at HK$1,000,000"
+        "label": "僅限蓄意隱瞞內幕消息的高級人員才須負責，疏忽行為不構成違規，且審裁處規管性罰款上限為100萬港元",
+        "label_en": "Only officers who intentionally conceal inside information are liable, negligence is excluded, and the Tribunal's regulatory fine is capped at HK$1 million"
       },
       {
         "value": "C",
-        "label": "審裁處只可對上市法團本身處以不超逾8,000,000港元罰款，但不得對法團董事或最高行政人員施加任何罰款",
-        "label_en": "The Tribunal may fine only the listed corporation up to HK$8,000,000 and cannot impose any regulatory fine on its directors or chief executive"
+        "label": "審裁處只可對上市法團本身處以不超逾800萬港元罰款，但不得對法團董事或最高行政人員施加任何罰款",
+        "label_en": "The Tribunal may fine only the listed corporation up to HK$8 million and cannot impose any regulatory fine on its directors or chief executive"
       },
       {
         "value": "D",
-        "label": "審裁處無權頒布取消董事資格令，只可就違反內幕消息披露規定判處監禁及不超逾5,000,000港元刑事罰款",
-        "label_en": "The Tribunal cannot issue disqualification orders and may only impose imprisonment and a criminal fine not exceeding HK$5,000,000 for disclosure breaches"
+        "label": "審裁處無權頒布取消董事資格令，只可就違反內幕消息披露規定判處監禁及不超逾500萬港元刑事罰款",
+        "label_en": "The Tribunal cannot issue disqualification orders and may only impose imprisonment and a criminal fine not exceeding HK$5 million for disclosure breaches"
       }
     ]
   },
@@ -2157,8 +2157,8 @@
     "reference": "《公司收購、合併及股份回購守則》引言第1.8及4.1至4.2段",
     "question": "境外註冊的公眾公司擬收購另一家公司。當事人需要判斷受影響的境外註冊公司是否屬香港公眾公司，而收購的預期盈利亦有爭議。兩份守則如何處理這些問題？",
     "question_en": "An overseas-incorporated public company proposes an acquisition. The parties need to assess whether an affected overseas-incorporated company is public in Hong Kong and dispute the transaction’s expected profitability. How do the Codes treat these issues?",
-    "explanation": "引言第4.2段採整體經濟或商業測試，主要考慮香港股東人數及交易程度，兼看管理、業務資產及海外投資者保障。第1.8段把財務及商業利弊交予公司及股東。",
-    "explanation_en": "Paragraph 4.2 uses an overall economic or commercial test with primary emphasis on Hong Kong shareholders and trading, alongside management location, operations and assets, and overseas investor protection. Paragraph 1.8 leaves financial and commercial merits to the company and shareholders.",
+    "explanation": "執行人員以經濟或商業測試判斷公司地位，而交易商業利弊由公司及股東考慮。《收購守則》及《股份回購守則》引言第4.2段採整體經濟或商業測試，主要考慮香港股東人數及在港買賣程度，兼看管理、業務資產及海外投資者保障；引言第1.8段訂明財務及商業利弊由有關公司及股東自行決定。",
+    "explanation_en": "The Executive uses an economic or commercial test for company status, while the company and shareholders weigh commercial merits. Paragraph 4.2 of the Introduction to the Codes on Takeovers and Mergers and Share Buy-backs applies an overall economic or commercial test focused primarily on Hong Kong shareholders and trading, alongside management, operations, assets and overseas investor protection. Paragraph 1.8 leaves financial and commercial merits to the company and shareholders.",
     "options": [
       {
         "value": "A",
@@ -2195,8 +2195,8 @@
     "reference": "《證監會持牌人或註冊人操守準則》第17.2及21.1段",
     "question": "某持牌法團是主板新申請人的保薦人，也在香港作為資本市場中介人進行該股本發售的簿記建檔。哪項做法正確？",
     "question_en": "A licensed corporation sponsors a Main Board application and acts as a capital market intermediary conducting bookbuilding in Hong Kong for that equity offering. Which practice is correct?",
-    "explanation": "第17段要求保薦人於呈交前完成合理盡職審查，本質上只能較後處理者除外，亦須採取合理步驟防止分析員接收未在上市文件披露的重大資料。兼任資本市場中介人在香港進行符合條件的簿記建檔時，另適用第21段。",
-    "explanation_en": "Paragraph 17 requires completion of reasonable due diligence before filing except matters that inherently must wait, and reasonable steps to keep undisclosed material information from analysts. Paragraph 21 also applies to a sponsor’s qualifying bookbuilding work in Hong Kong as a capital market intermediary.",
+    "explanation": "保薦人兼任資本市場中介人時，須同時遵守《操守準則》第17段及第21段。證監會《操守準則》第17段要求保薦人在呈交上市申請前完成當時可作的合理盡職審查，並防止分析員取得未披露重大資料；兼任資本市場中介人在香港進行符合條件的簿記建檔時，亦須另外遵守第21段，不能以其中一段代替另一段。",
+    "explanation_en": "A sponsor also acting as a capital market intermediary must comply with both paragraphs 17 and 21 of the Code of Conduct. Paragraph 17 requires completing reasonable due diligence that can be done before filing and preventing analysts from receiving undisclosed material information; paragraph 21 separately governs qualifying bookbuilding work in Hong Kong as a capital market intermediary.",
     "options": [
       {
         "value": "A",
@@ -2501,8 +2501,8 @@
     "subtopic": "GEM statement of business objectives and periodic reporting deadlines",
     "difficulty": "Level 2",
     "reference": "GEM Listing Rules, Rules 11.15, 14.19, 18.03 & 18.53",
-    "question": "根據《GEM上市規則》第11.15條、第14.19條、第18.03條及第18.53條，關於GEM新申請人的業務目標聲明及GEM上市發行人的定期財務報告期限，以下哪項正確？",
-    "question_en": "Under Rules 11.15, 14.19, 18.03 and 18.53 of the GEM Listing Rules, which statement regarding a GEM new applicant's statement of business objectives and a GEM listed issuer's periodic financial reporting deadlines is correct?",
+    "question": "根據《GEM上市規則》，關於GEM新申請人的業務目標聲明及GEM上市發行人的定期財務報告期限，以下哪項正確？",
+    "question_en": "Under the GEM Listing Rules, which statement regarding a GEM new applicant's statement of business objectives and a GEM listed issuer's periodic financial reporting deadlines is correct?",
     "explanation": "根據《GEM上市規則》第11.15條及第14.19條，新申請人須於上市文件中載列業務目標聲明，涵蓋現財政年度餘下期間及其後2個財政年度的業務目標與市場潛力。根據第18.03條，GEM上市發行人須於股東週年大會召開日期至少21天前及會計期間結束後4個月內送交年報及年度財務報表（或財務摘要報告）；根據第18.53條，須於每個會計年度首6個月結束後3個月內刊發中期報告（或中期摘要報告）。",
     "explanation_en": "Under Rules 11.15 and 14.19 of the GEM Listing Rules, a new applicant must include in its listing document a statement of business objectives covering the remainder of the current financial year and the following 2 financial years. Under Rule 18.03, a GEM listed issuer must send its annual report and financial statements (or summary financial report) at least 21 days before the annual general meeting and within 4 months after the financial period end; under Rule 18.53, it must publish its half-year report (or summary half-year report) within 3 months after the end of the first 6 months of each financial year.",
     "options": [
@@ -2735,8 +2735,8 @@
     "reference": "《主板上市規則》第2A.25及2A.28條",
     "question": "主板上市委員會委員任職至一般上限後退任。假設從未受委填補臨時空缺，且沒有特殊再委任安排，其連續任職上限、退任後再次合資格獲委任的最短期間，以及委員會法定人數分別為何？",
     "question_en": "A Main Board Listing Committee member leaves office after serving the ordinary maximum. Assume no appointment to fill a casual vacancy and no exceptional reappointment. What are the consecutive service limit, the minimum interval before eligibility for reappointment, and the committee quorum, respectively?",
-    "explanation": "第2A.25條的一般上限為連續六年，依第2A.24條填補臨時空缺的期間另計。已任職至上限的委員通常在最近退任滿兩年後才可獲再次委任，特殊情況另有酌情安排。第2A.28條規定法定人數為五名。",
-    "explanation_en": "Under Rule 2A.25 the ordinary limit is six consecutive years, apart from any period filling a casual vacancy under Rule 2A.24. A member who has served the maximum may ordinarily be reappointed after two years from last leaving office, subject to exceptional discretion. Rule 2A.28 sets the quorum at five.",
+    "explanation": "連續任職上限為6年、退任後至少滿2年方可再獲委任，法定人數為5名。根據主板《上市規則》第2A.25條，上市委員會委員一般連續任職上限為6年（按第2A.24條填補臨時空缺期間另計），退任滿2年後才通常再次合資格獲委任；第2A.28條則規定法定人數為5名。",
+    "explanation_en": "The ordinary limit is 6 consecutive years, with a minimum 2-year interval before reappointment and a quorum of 5. Under Rule 2A.25 of the Main Board Listing Rules, consecutive service is capped at 6 years (excluding any casual vacancy period under Rule 2A.24) with at least 2 years off before ordinary reappointment eligibility, while Rule 2A.28 sets the quorum at 5.",
     "options": [
       {
         "value": "A",
@@ -2892,30 +2892,30 @@
     "subtopic": "持牌法團擔任保薦人的牌照及繳足股本",
     "difficulty": "Level 1",
     "reference": "《主板上市規則》第1.01及3A.02條及《證券及期貨（財政資源）規則》第5條和附表1表1",
-    "question": "一家只就一類活動領牌的持牌法團擬接受主板新申請人的書面保薦委任。假設其他適任條件均已符合，哪項牌照資格及繳足股本足以符合題述要求？",
-    "question_en": "A licensed corporation licensed for 1 regulated activity only plans to accept a written sponsor appointment by a Main Board applicant. Assume it meets the other eligibility conditions. Which licensing status and paid-up share capital satisfy the stated requirements?",
-    "explanation": "《主板上市規則》要求保薦人具第6類資格並獲准從事保薦人工作。按《財政資源規則》，題中只獲發一類牌照的持牌法團若獲准從事第6類保薦人工作，須維持至少港幣10,000,000元繳足股本。",
-    "explanation_en": "The Main Board Listing Rules require Type 6 status and permission to undertake sponsor work. Under the Financial Resources Rules, the single-activity licensed corporation described must maintain at least HK$10,000,000 in paid-up share capital when licensed for Type 6 and permitted to undertake sponsor work.",
+    "question": "一家只就一類受規管活動領牌的持牌法團擬接受主板新申請人的書面保薦委任。假設其他適任條件均已符合，哪項牌照資格及繳足股本足以符合上述保薦人要求？",
+    "question_en": "A licensed corporation licensed for 1 regulated activity only plans to accept a written sponsor appointment by a Main Board applicant. Assuming it meets the other eligibility conditions, which licensing status and paid-up share capital satisfy these sponsor requirements?",
+    "explanation": "該法團須持有容許保薦人工作的第6類牌照，並維持至少1,000萬港元繳足股本。主板《上市規則》要求保薦人具第6類資格並獲准從事保薦人工作；按《證券及期貨（財政資源）規則》，只獲發一類牌照而獲准從事第6類保薦人工作的持牌法團，須維持至少1,000萬港元繳足股本。",
+    "explanation_en": "The firm must hold a Type 6 licence permitting sponsor work and maintain at least HK$10 million in paid-up share capital. The Main Board Listing Rules require Type 6 status with permission for sponsor work, and under the Securities and Futures (Financial Resources) Rules a single-activity licensed corporation permitted to undertake Type 6 sponsor work must maintain at least HK$10 million in paid-up share capital.",
     "options": [
       {
         "value": "A",
-        "label": "第6類牌照容許保薦人工作，繳足股本為港幣5,000,000元",
-        "label_en": "Type 6 licence permitting sponsor work, with HK$5,000,000 in paid-up share capital"
+        "label": "第6類牌照容許保薦人工作，繳足股本為500萬港元",
+        "label_en": "Type 6 licence permitting sponsor work, with HK$5 million in paid-up share capital"
       },
       {
         "value": "B",
-        "label": "第6類牌照容許保薦人工作，繳足股本為港幣10,000,000元",
-        "label_en": "Type 6 licence permitting sponsor work, with HK$10,000,000 in paid-up share capital"
+        "label": "第6類牌照容許保薦人工作，繳足股本為1,000萬港元",
+        "label_en": "Type 6 licence permitting sponsor work, with HK$10 million in paid-up share capital"
       },
       {
         "value": "C",
-        "label": "第6類牌照禁止保薦人工作，繳足股本為港幣10,000,000元",
-        "label_en": "Type 6 licence prohibiting sponsor work, with HK$10,000,000 in paid-up share capital"
+        "label": "第6類牌照禁止保薦人工作，繳足股本為1,000萬港元",
+        "label_en": "Type 6 licence prohibiting sponsor work, with HK$10 million in paid-up share capital"
       },
       {
         "value": "D",
-        "label": "第4類牌照容許證券意見工作，繳足股本為港幣10,000,000元",
-        "label_en": "Type 4 licence permitting advice on securities, with HK$10,000,000 in paid-up share capital"
+        "label": "第4類牌照容許證券意見工作，繳足股本為1,000萬港元",
+        "label_en": "Type 4 licence permitting advice on securities, with HK$10 million in paid-up share capital"
       }
     ]
   },
@@ -3008,8 +3008,8 @@
     "reference": "《操守準則》第21.2.3及21.2.5段",
     "question": "發行人委聘銀團資本市場中介人參與在香港簿記建檔的股份發售。假設每項工作都是該中介人唯一從事的額外活動，哪項使它屬於整體協調人？",
     "question_en": "An issuer engages a syndicate capital market intermediary for a share offering involving bookbuilding in Hong Kong. Assume in each case that the stated activity is the intermediary’s only additional activity. Which activity makes it an overall coordinator?",
-    "explanation": "第21.2.3段列出股份發售的整體管理與控制簿記及分配建議、發售價意見連同以訂約方身分訂立定價協議，以及行使重新分配等酌情權。銀團中介人獨自或共同進行任何所列活動即符合定義。",
-    "explanation_en": "Paragraph 21.2.3 covers overall management with book control and allocation recommendations, advice on the offer price together with entering the pricing agreement as a party, and exercising discretion such as tranche reallocation. A syndicate intermediary qualifies if it carries out any listed activity alone or jointly.",
+    "explanation": "共同行使酌情權在配售與公眾認購部分之間重新分配股份，即屬整體協調人。證監會《操守準則》第21.2.3段列明股份發售整體管理與控制簿記及分配建議、就發售價提供意見並以訂約方身分訂立定價協議，以及行使回撥或重新分配等酌情權；銀團中介人獨自或共同進行任何一項即符合定義。",
+    "explanation_en": "Jointly exercising discretion to reallocate shares between placing and public subscription tranches makes the intermediary an overall coordinator. Paragraph 21.2.3 of the SFC Code of Conduct covers overall management with book control and allocation recommendations, price advice combined with signing the pricing agreement as a party, and exercising discretion such as tranche reallocation—whether performed alone or jointly.",
     "options": [
       {
         "value": "A",
@@ -3823,8 +3823,8 @@
     "subtopic": "公司秘書豁免",
     "difficulty": "Level 1",
     "reference": "新上市申請人指南第3.10章第9至14段及主板規則第3.28至3.29條",
-    "question": "某名主板新申請人擬委任未具第3.28條認可資格或有關經驗的人士為公司秘書，並申請聯交所豁免。下列哪項正確？",
-    "question_en": "A Main Board new applicant proposes to appoint a person who lacks the acceptable qualifications or relevant experience under rule 3.28 as company secretary and applies for an Exchange waiver. Which statement is correct?",
+    "question": "根據主板《上市規則》，某名主板新申請人擬委任未具第3.28條認可資格或有關經驗的人士為公司秘書，並申請聯交所豁免。下列哪項正確？",
+    "question_en": "Under the Main Board Listing Rules, a Main Board new applicant proposes to appoint a person lacking the acceptable qualifications or relevant experience under Rule 3.28 as company secretary and applies for an Exchange waiver. Which statement is correct?",
     "explanation": "聯交所會按個案訂定固定豁免期，最長3年。擬委任人士須在整個豁免期獲符合第3.28條資格或經驗的合資格人士協助，並獲委任為聯席公司秘書。申請人嚴重違反上市規則可令豁免撤銷；豁免期結束亦不會自動令擬委任人士取得資格。",
     "explanation_en": "The Exchange sets a fixed waiver period case by case, not exceeding 3 years. Throughout the waiver period, the proposed secretary must be assisted by a person who meets rule 3.28 and is appointed as joint company secretary. A material breach may result in revocation, and qualification is not automatic when the waiver ends.",
     "options": [
@@ -3937,8 +3937,8 @@
     "subtopic": "Private company definition under Cap. 622 s.11 and public company listing requirement",
     "difficulty": "Level 3",
     "reference": "Companies Ordinance (Cap. 622), sections 11(1)–(2) & 12; Main Board Listing Rules, Rule 8.03",
-    "question": "根據《公司條例》(第622章)第11條及第12條以及主板《上市規則》第8.03條，關於香港私人公司的法定界定及申請上市資格，以下哪項正確？",
-    "question_en": "Under sections 11 and 12 of the Companies Ordinance (Cap. 622) and Rule 8.03 of the Main Board Listing Rules, which statement regarding the statutory definition of a Hong Kong private company and listing eligibility is correct?",
+    "question": "根據《公司條例》（第622章）及主板《上市規則》，關於香港私人公司的法定界定及申請上市資格，以下哪項正確？",
+    "question_en": "Under the Companies Ordinance (Cap. 622) and the Main Board Listing Rules, which statement regarding the statutory definition of a Hong Kong private company and listing eligibility is correct?",
     "explanation": "根據《公司條例》(第622章)第11(1)條，私人公司須符合四項條件：章程細則限制成員轉讓股份的權利、將成員最高人數限於50人（按第11(2)條不計算身為僱員或曾任僱員的成員）、禁止邀請公眾認購其股份或債權證，以及該公司不屬擔保有限公司。根據第12條，既非私人公司亦非擔保有限公司者為公眾公司。主板《上市規則》第8.03條規定，香港發行人不得屬第11條所指的私人公司，故擬上市的香港私人公司須先轉為公眾公司。",
     "explanation_en": "Under section 11(1) of the Companies Ordinance (Cap. 622), a private company must satisfy four criteria: its articles restrict the right to transfer shares, limit its maximum number of members to 50 (excluding current and former employee-members under s.11(2)), and prohibit any invitation to the public to subscribe for its shares or debentures, and it is not a company limited by guarantee. Under section 12, a company that is neither a private company nor limited by guarantee is a public company. Under Main Board Rule 8.03, a Hong Kong issuer must not be a private company within the meaning of section 11.",
     "options": [
@@ -4131,10 +4131,10 @@
     "subtopic": "上市公司場內回購不得從資本付款",
     "difficulty": "Level 2",
     "reference": "《公司條例》第239、257(2)及257(3)條",
-    "question": "香港上市公司擬根據第239條在認可證券市場回購股份。財務部建議完全從資本撥款付款，並取得股東特別決議。第257條如何適用？",
-    "question_en": "A Hong Kong listed company plans an on-market buy-back under section 239 on a recognised stock market. Its finance department proposes paying entirely out of capital with a special resolution. How does section 257 apply?",
-    "explanation": "公司可在符合條件時從可分派利潤或相關新股份所得付款，但第257(3)條禁止上市公司就第239條下於認可證券市場或核准證券交易所的場內回購從資本付款。",
-    "explanation_en": "A company can use distributable profits or proceeds of the relevant fresh share issue where conditions are met, but section 257(3) prohibits a listed company paying out of capital for a section 239 buy-back on a recognised market or approved exchange.",
+    "question": "根據《公司條例》（第622章），一家香港上市公司擬在認可證券市場進行場內股份回購（第239條）。財務部建議完全從資本撥款付款，並取得股東特別決議。該條例第257條如何適用？",
+    "question_en": "Under the Companies Ordinance (Cap. 622), a Hong Kong listed company plans an on-market buy-back on a recognised stock market (section 239). Its finance department proposes paying entirely out of capital with a special resolution. How does section 257 of the Ordinance apply?",
+    "explanation": "上市公司不得從資本撥款進行場內股份回購，即使取得特別決議亦然。《公司條例》（第622章）容許公司在符合條件下以可分派利潤或發行新股份所得付款，但第257(3)條明確禁止上市公司就第239條於認可證券市場或核准證券交易所進行的場內回購從資本付款。",
+    "explanation_en": "A listed company may not pay out of capital for an on-market buy-back, even with a special resolution. Although the Companies Ordinance (Cap. 622) allows distributable profits or proceeds of a fresh share issue where conditions are met, section 257(3) expressly prohibits paying out of capital for a section 239 buy-back on a recognised market or approved exchange.",
     "options": [
       {
         "value": "A",
@@ -4405,10 +4405,10 @@
     "subtopic": "海外股本發行人的附錄A1保障範疇",
     "difficulty": "Level 2",
     "reference": "《主板上市規則》附錄A1第14、19至21段",
-    "question": "海外股本發行人盤點附錄A1的核心股東保障。哪組事項全部屬附錄明列的範疇？",
-    "question_en": "An overseas equity issuer reviews the Appendix A1 core shareholder protections. Which group consists entirely of matters expressly covered by the appendix?",
-    "explanation": "附錄A1涵蓋股東大會權利及代表，包括香港結算的委任權、查閱股東名冊和自願清盤的表決。附錄亦涵蓋董事、類別權利變更、修改章程及核數師等保障。",
-    "explanation_en": "Appendix A1 covers general-meeting rights and representation, including HKSCC’s appointment rights, inspection of the register and the vote on voluntary winding up. It also addresses directors, class rights variation, constitutional amendments and auditors.",
+    "question": "某海外股本發行人盤點主板《上市規則》附錄A1的核心股東保障。哪組事項全部屬附錄明列的範疇？",
+    "question_en": "An overseas equity issuer reviews the core shareholder protections in Appendix A1 to the Main Board Listing Rules. Which group consists entirely of matters expressly covered by the appendix?",
+    "explanation": "正確組合涵蓋股東大會發言及投票、香港結算委任代表、查閱香港股東分冊及自願清盤的批准。主板《上市規則》附錄A1涵蓋大會權利、名冊查閱、自願清盤表決、董事、類別權利變更、修章及核數師等保障，並不保證現金股息、回購價格上限或最低資產回報率。",
+    "explanation_en": "The qualifying group covers speaking and voting at general meetings, HKSCC representative appointments, branch-register inspection and approval of voluntary winding up. Appendix A1 to the Main Board Listing Rules covers meeting rights, register inspection, voluntary winding-up votes, directors, class rights variation, constitutional amendments and auditors—not guaranteed dividends, buy-back price caps or minimum asset returns.",
     "options": [
       {
         "value": "A",
@@ -4871,28 +4871,28 @@
     "reference": "第32章第44A(1)–(3)、(6)–(7)條",
     "question": "香港公司藉報章廣告首次公開發出招股章程，沒有指定較遲開立認購名單時間。沒有豁免，也沒有可提前解除撤銷限制的公告。哪項時間安排符合條例？",
     "question_en": "A Hong Kong company first issues a prospectus generally by newspaper advertisement and specifies no later opening of subscription lists. No exemption applies and no notice lifts the withdrawal restriction early. Which timing complies with the Ordinance?",
-    "explanation": "第3天從首次公開發出日起計，第5天從開立認購名單起計，兩者均不計星期六、星期日及香港公眾假日。配發的30天上限從首次公開發出日起計。",
-    "explanation_en": "Count day 3 from first general issue and day 5 from opening the lists. Exclude Saturdays, Sundays and Hong Kong general holidays for both counts. The 30-day allotment limit runs from first general issue.",
+    "explanation": "發出後第3天開始可配發，逾30天不可配發，開立認購名單後第5天屆滿才可撤銷。根據《公司（清盤及雜項條文）條例》（第32章）第44A條，第3天及30天上限均從首次公開發出招股章程日起計，第5天撤銷限制則從開立認購名單日起計；上述天數均不計星期六、星期日及香港公眾假日。",
+    "explanation_en": "Allotment may start on day 3 after issue and is barred after 30 days, while withdrawal is permitted after day 5 following opening of the lists expires. Under section 44A of the Companies (Winding Up and Miscellaneous Provisions) Ordinance (Cap. 32), days 3 and 30 run from first general issue and day 5 runs from opening of subscription lists, excluding Saturdays, Sundays and Hong Kong general holidays.",
     "options": [
       {
         "value": "A",
-        "label": "發出後第3天開始可配發，逾30天不可配發，開立認購名單後第5天屆滿才可撤銷。",
-        "label_en": "Allotment can begin on day 3 after issue and cannot occur more than 30 days after issue. Withdrawal is allowed after day 5 following opening expires."
+        "label": "發出後第3天起可配發；逾30天不可配發；開立認購名單後第5天屆滿才可撤銷",
+        "label_en": "Allotment from day 3 after issue; barred past 30 days; withdrawal after day 5 post-opening expires"
       },
       {
         "value": "B",
-        "label": "發出後第3天開始可配發，逾30天不可配發，發出後第5天屆滿便可撤銷。",
-        "label_en": "Allotment can begin on day 3 after issue and cannot occur more than 30 days after issue. Withdrawal is allowed after day 5 following issue expires."
+        "label": "發出後第3天起可配發；逾30天不可配發；發出後第5天屆滿便可撤銷",
+        "label_en": "Allotment from day 3 after issue; barred past 30 days; withdrawal after day 5 post-issue expires"
       },
       {
         "value": "C",
-        "label": "發出後第5天開始可配發，逾30天不可配發，開立認購名單後第3天屆滿便可撤銷。",
-        "label_en": "Allotment can begin on day 5 after issue and cannot occur more than 30 days after issue. Withdrawal is allowed after day 3 following opening expires."
+        "label": "發出後第5天起可配發；逾30天不可配發；開立認購名單後第3天屆滿便可撤銷",
+        "label_en": "Allotment from day 5 after issue; barred past 30 days; withdrawal after day 3 post-opening expires"
       },
       {
         "value": "D",
-        "label": "發出後第3天開始可配發，開立認購名單逾30天才不可配發，其後第5天屆滿才可撤銷。",
-        "label_en": "Allotment can begin on day 3 after issue and is barred only more than 30 days after opening. Withdrawal is allowed only after day 5 following that cutoff expires."
+        "label": "發出後第3天起可配發；開立名單逾30天不可配發；其後第5天屆滿才可撤銷",
+        "label_en": "Allotment from day 3 after issue; barred past 30 days post-opening; withdrawal after day 5 post-cutoff expires"
       }
     ]
   },
@@ -5460,8 +5460,8 @@
     "reference": "主板第7.19A(2)、7.27A–7.27B條",
     "question": "某公司上市後8個月擬供股，連同公布前12個月內已公布的特定授權配售，理論攤薄剛好25%。已取得適用的少數股東批准，並無特殊情況。哪項正確？",
     "question_en": "An issuer proposes a rights issue 8 months after listing. Aggregated with a specific mandate placing announced in the preceding 12 months, theoretical dilution is exactly 25%. Applicable minority approval has been obtained and there are no exceptional circumstances. Which statement is correct?",
-    "explanation": "第7.27B條涵蓋供股、公開招股及特定授權配售，規定期間內合併達25%或以上便不得進行，證明財困拯救等特殊情況除外。一般授權配售不屬所列交易。適用的少數股東批准規定須另行遵守。",
-    "explanation_en": "Rule 7.27B addresses rights issues, open offers and specific mandate placings. Aggregated dilution of 25% or more in the prescribed window bars the issue unless exceptional circumstances such as a financial rescue can be shown. General mandate placings are outside the listed types. Applicable minority approval requirements separately apply.",
+    "explanation": "該供股仍不得進行，因為合計理論攤薄達25%，少數股東批准不能解除攤薄禁令。主板《上市規則》第7.27B條規定，供股、公開招股及特定授權配售在規定期間內合併攤薄達25%或以上即遭禁止，除非符合證明財困拯救等特殊情況；一般授權配售則不在所列交易內。",
+    "explanation_en": "The rights issue cannot proceed because aggregate theoretical dilution reaches 25%, and minority approval does not lift that ban. Under Rule 7.27B of the Main Board Listing Rules, rights issues, open offers and specific mandate placings causing aggregate dilution of 25% or more within the prescribed window are prohibited unless exceptional circumstances such as a financial rescue are shown; general mandate placings are excluded.",
     "options": [
       {
         "value": "A",
@@ -5496,8 +5496,8 @@
     "subtopic": "資本化、代價及交換發行",
     "difficulty": "Level 3",
     "reference": "主板第7.28–7.33、2.07C條",
-    "question": "公司以資本化盈利推行以股代息，另發新股支付收購代價及交換已發行證券。各次均涉及證券上市。第7章要求甚麼文件？",
-    "question_en": "A company capitalises profits for a scrip dividend, issues new shares as acquisition consideration, and exchanges outstanding securities. Each involves listing securities. What does Chapter 7 require?",
+    "question": "某主板發行人以資本化盈利推行以股代息，另發新股支付收購代價及交換已發行證券，各次均涉及證券上市。根據主板《上市規則》第7章，這些發行各須甚麼文件？",
+    "question_en": "A Main Board issuer capitalises profits for a scrip dividend, issues new shares as acquisition consideration, and exchanges outstanding securities, each involving listing securities. Under Chapter 7 of the Main Board Listing Rules, what documents are required?",
     "explanation": "資本化盈利的以股代息屬資本化發行，與交換或取代證券一樣須刊發符合第11章的上市通函。代價發行須按第2.07C條公告。",
     "explanation_en": "A scrip dividend capitalising profits is a capitalisation issue. Like an exchange or substitution, it requires a Chapter 11 listing circular. A consideration issue requires a rule 2.07C announcement.",
     "options": [
@@ -5534,8 +5534,8 @@
     "subtopic": "GEM一般轉板的資格及豁免",
     "difficulty": "Level 2",
     "reference": "主板第3A.02、9A.02–9A.03、9B.04條",
-    "question": "GEM發行人按第9A章的一般程序申請轉往主板，並已為轉板刊發公開申請版本。哪項要求與豁免的組合正確？",
-    "question_en": "A GEM issuer seeks a regular Chapter 9A Main Board transfer and has published a Public Application Proof for the transfer. Which combination of requirements and exemptions is correct?",
+    "question": "某GEM發行人按主板《上市規則》第9A章的一般程序申請轉往主板，並已為轉板刊發公開申請版本。哪項要求與豁免的組合正確？",
+    "question_en": "A GEM issuer seeks a regular Main Board transfer under Chapter 9A of the Main Board Listing Rules and has published a Public Application Proof for the transfer. Which combination of requirements and exemptions is correct?",
     "explanation": "一般程序仍須委任保薦人和符合主板資格，首個完整財年業績須符合GEM申報規定。申請前12個月至主板開始買賣不得被裁定有嚴重違規，指定時點亦不得有相關調查或進行中紀律程序。免首次上市費，已刊公開申請版本者免刊聆訊後資料集。",
     "explanation_en": "The regular route still requires a sponsor and Main Board eligibility, including compliance with GEM reporting for the first full financial year. The issuer must have no finding of serious breach from 12 months before application until Main Board dealings start and no relevant investigation or ongoing disciplinary proceedings at the specified dates. There is no initial listing fee, and a published Public Application Proof removes the PHIP requirement.",
     "options": [
@@ -5690,8 +5690,8 @@
     "subtopic": "Overseas issuers adopting alternative financial reporting standards (EU-IFRS / US GAAP)",
     "difficulty": "Level 1",
     "reference": "Main Board Listing Rules, Rules 19.13 & 19.14 (including Notes 3 & 4)",
-    "question": "根據主板《上市規則》第19.13及19.14條及其附註，關於海外發行人採用《香港財務報告準則》或《國際財務報告準則》以外的海外財務匯報準則（包括歐盟IFRS及美國公認會計原則），以下哪項正確？",
-    "question_en": "Under Rules 19.13 and 19.14 of the Main Board Listing Rules and their Notes, which statement regarding overseas issuers adopting alternative overseas financial reporting standards (including EU-IFRS and US GAAP) is correct?",
+    "question": "根據主板《上市規則》第19.13及19.14條及其附註，關於海外發行人採用HKFRS或IFRS以外的財務匯報準則，包括歐盟IFRS及美國公認會計原則，以下哪項正確？",
+    "question_en": "Under Rules 19.13 and 19.14 of the Main Board Listing Rules and their Notes, which statement regarding overseas issuers adopting financial reporting standards other than HKFRS or IFRS, including EU-IFRS and US GAAP, is correct?",
     "explanation": "根據主板《上市規則》第19.13及19.14條，會計師報告一般須符合HKFRS或IFRS；如聯交所准許採用其他可接納海外財務匯報準則，通常須載有經申報會計師審閱的對賬表以說明與HKFRS或IFRS重大差異的財務影響。附註4訂明採用其他準則的雙重主要上市海外發行人若於該準則司法管轄區除牌，須轉採HKFRS或IFRS，惟於歐盟成員國註冊成立並採用歐盟IFRS者，以及曾於美國交易所上市並採用美國公認會計原則者除外。",
     "explanation_en": "Under Rules 19.13 and 19.14 of the Main Board Listing Rules, accountants' reports normally conform to HKFRS or IFRS; where alternative acceptable overseas standards are permitted, a reconciliation statement reviewed by the reporting accountant is normally required to show the financial effect of material differences. Note 4 requires dual-primary overseas issuers using alternative standards to adopt HKFRS or IFRS if delisted from that jurisdiction, except EU-incorporated issuers using EU-IFRS and issuers listed on a US exchange using US GAAP.",
     "options": [
@@ -5806,28 +5806,28 @@
     "reference": "主板第8.09(2)、8.13條；GEM第11.23(6)、11.26–11.27條",
     "question": "比較主板與GEM一般上市條件，哪項同時正確說明未繳足股份與上市時最低預期總市值？",
     "question_en": "Which statement correctly compares partly paid shares and minimum expected total market capitalisation at listing under the ordinary Main Board and GEM conditions?",
-    "explanation": "兩市場均要求證券可自由轉讓。主板可接納未受不合理轉讓限制並可公開及正常買賣的未繳足股份。GEM不接納。一般最低預期總市值分別為500,000,000及150,000,000港元。",
-    "explanation_en": "Both markets require free transferability. Main Board can accept partly paid shares without unreasonable transfer restrictions if they can be traded openly and properly. GEM does not admit them. The general expected total market cap minima are HK$500,000,000 and HK$150,000,000 respectively.",
+    "explanation": "主板可接納符合轉讓及交易條件的未繳足股份，GEM則不接納；一般最低預期總市值分別為5億港元及1.5億港元。主板《上市規則》及《GEM上市規則》均要求證券可自由轉讓，但僅主板在無不合理轉讓限制且能公開正常買賣下接受未繳足股份。",
+    "explanation_en": "The Main Board can accept eligible partly paid shares while GEM cannot, and minimum expected total market capitalisations are HK$500 million and HK$150 million respectively. Both the Main Board and GEM Listing Rules require free transferability, but only the Main Board admits partly paid shares traded openly and properly without unreasonable transfer restrictions.",
     "options": [
       {
         "value": "A",
-        "label": "兩市場均可接納符合轉讓及交易條件的未繳足股份；最低預期總市值分別為500,000,000及150,000,000港元。",
-        "label_en": "Both markets accept partly paid shares meeting transfer and trading conditions. Minimum expected total market caps are HK$500,000,000 and HK$150,000,000 respectively."
+        "label": "兩市場均可接納符合條件的未繳足股份；最低預期總市值分別為5億港元及1.5億港元",
+        "label_en": "Both markets accept eligible partly paid shares; minimum expected total market caps are HK$500 million and HK$150 million respectively"
       },
       {
         "value": "B",
-        "label": "主板可接納符合條件的未繳足股份，GEM不可；最低預期總市值分別為150,000,000及500,000,000港元。",
-        "label_en": "Main Board can accept eligible partly paid shares, GEM cannot. Minimum expected total market caps are HK$150,000,000 and HK$500,000,000 respectively."
+        "label": "主板可接納符合條件的未繳足股份，GEM不可；最低預期總市值分別為1.5億港元及5億港元",
+        "label_en": "Main Board accepts eligible partly paid shares, GEM cannot; minimum expected total market caps are HK$150 million and HK$500 million respectively"
       },
       {
         "value": "C",
-        "label": "主板可接納符合轉讓及交易條件的未繳足股份，GEM不可；最低預期總市值分別為500,000,000及150,000,000港元。",
-        "label_en": "Main Board can accept partly paid shares meeting transfer and trading conditions, GEM cannot. Minimum expected total market caps are HK$500,000,000 and HK$150,000,000 respectively."
+        "label": "主板可接納符合條件的未繳足股份，GEM不可；最低預期總市值分別為5億港元及1.5億港元",
+        "label_en": "Main Board accepts eligible partly paid shares, GEM cannot; minimum expected total market caps are HK$500 million and HK$150 million respectively"
       },
       {
         "value": "D",
-        "label": "兩市場均不准未繳足股份上市；最低預期總市值分別為500,000,000及150,000,000港元。",
-        "label_en": "Neither market admits partly paid shares. Minimum expected total market caps are HK$500,000,000 and HK$150,000,000 respectively."
+        "label": "兩市場均不准未繳足股份上市；最低預期總市值分別為5億港元及1.5億港元",
+        "label_en": "Neither market admits partly paid shares; minimum expected total market caps are HK$500 million and HK$150 million respectively"
       }
     ]
   },
@@ -6074,15 +6074,15 @@
     "subtopic": "生物科技公司營運資金",
     "difficulty": "Level 2",
     "reference": "《主板上市規則》第18A.03(2)–(4)條",
-    "question": "生物科技公司按第18A章申請上市。哪些說法正確？",
-    "question_en": "A biotech company seeks listing under Chapter 18A. Which statements are correct?",
-    "explanation": "市值下限為1,500,000,000港元，大致相同管理層須已經營現有業務至少2個會計年度。計入上市所得後，資金須覆蓋刊發起至少12個月開支的至少125%，包括研發。",
-    "explanation_en": "The market capitalisation floor is HK$1,500,000,000. Substantially the same management must have run the current business for at least 2 financial years. Including proceeds, funds must cover at least 125% of costs including research and development for at least 12 months from publication.",
+    "question": "某生物科技公司按主板《上市規則》第18A章申請上市。以下哪些說法正確？",
+    "question_en": "A biotech company seeks listing under Chapter 18A of the Main Board Listing Rules. Which statements are correct?",
+    "explanation": "市值下限為15億港元，且營運資金須覆蓋至少12個月開支（含研發）的125%。根據主板《上市規則》第18A.03條，大致相同的管理層須已經營現有業務至少2個會計年度（而非1個會計年度），並計入首次上市所得計算營運資金。",
+    "explanation_en": "The market capitalisation floor is HK$1.5 billion, and working capital must cover at least 125% of costs including R&D for at least 12 months. Under Rule 18A.03 of the Main Board Listing Rules, substantially the same management must have run the business for at least 2 financial years (not 1), counting initial listing proceeds.",
     "statements": [
       {
         "id": "I",
-        "zh_hant": "上市時市值至少為1,500,000,000港元。",
-        "en": "Initial market capitalisation must be at least HK$1,500,000,000.",
+        "zh_hant": "上市時市值至少為15億港元。",
+        "en": "Initial market capitalisation must be at least HK$1.5 billion.",
         "is_true": true
       },
       {
@@ -6158,8 +6158,8 @@
     "subtopic": "達定量測試仍可走生物科技渠道",
     "difficulty": "Level 1",
     "reference": "主板第8.05、18A.02、18A.13條",
-    "question": "一家符合主板第8.05(1)條盈利測試的生物科技新申請人，仍想按第18A章提交申請。哪項正確？",
-    "question_en": "A new biotech applicant meets the Main Board profit test under rule 8.05(1) and still wishes to apply under Chapter 18A. Which statement is correct?",
+    "question": "一家符合主板《上市規則》第8.05(1)條盈利測試的生物科技新申請人，仍擬按該規則第18A章提交上市申請。哪項正確？",
+    "question_en": "A new biotech applicant meets the profit test under Rule 8.05(1) of the Main Board Listing Rules and still wishes to apply under Chapter 18A of those Rules. Which statement is correct?",
     "explanation": "可通過第8.05條任一相關測試的生物科技新申請人仍可按第18A章申請。第18A.13條只將指定條文列為不適用，其他適用資格仍須符合。",
     "explanation_en": "A new biotech applicant meeting any relevant rule 8.05 test may still apply under Chapter 18A. Rule 18A.13 disapplies only the specified provisions. The remaining applicable conditions must still be met.",
     "options": [
@@ -6196,10 +6196,10 @@
     "subtopic": "不同投票權門檻",
     "difficulty": "Level 3",
     "reference": "主板第8A.09–8A.12條",
-    "question": "根據2026年修訂的《主板上市規則》第8A.10及8A.12條（上市市值達40,000,000,000港元可適用較高投票權倍數上限，而較低經濟利益門檻須同時符合比例及絕對金額要求），一家創新公司預期上市市值為40,000,000,000港元，不同投票權受益人共持8%相關經濟利益，價值3,200,000,000港元，其餘條件另行評估。下列哪項正確？",
-    "question_en": "Under the 2026 amended Main Board Listing Rules 8A.10 and 8A.12 (where a listing market capitalisation of at least HK$40,000,000,000 qualifies for the higher voting-power cap, and the lower economic-interest threshold requires meeting both a percentage and an absolute dollar amount), an innovative company expects HK$40,000,000,000 in market capitalisation at listing, and its WVR beneficiaries collectively hold an 8% underlying economic interest worth HK$3,200,000,000 (other conditions assessed separately). Which statement is correct?",
-    "explanation": "至少40,000,000,000港元市值適用20倍上限，低於該水平適用10倍。同股同權股東須至少有10%合資格投票權。受益人通常須共持10%經濟利益，聯交所可考慮同時達5%及4,000,000,000港元的較低門檻。",
-    "explanation_en": "A market capitalisation of at least HK$40,000,000,000 allows a 20-times cap. Below that, the cap is 10 times. Non-WVR holders must have at least 10% of eligible voting rights. Beneficiaries normally need a collective 10% economic interest. The Exchange may accept a lower interest if it reaches both 5% and HK$4,000,000,000.",
+    "question": "根據2026年修訂的主板《上市規則》第8A.10及8A.12條，上市市值達400億港元可適用較高投票權倍數上限，而較低經濟利益門檻須同時符合比例及絕對金額要求。一家創新公司預期上市市值為400億港元，不同投票權受益人共持8%相關經濟利益，價值32億港元，其餘條件另行評估。下列哪項正確？",
+    "question_en": "Under the 2026 amended Main Board Listing Rules 8A.10 and 8A.12, a listing market capitalisation of at least HK$40 billion qualifies for the higher voting-power cap, and the lower economic-interest threshold requires meeting both a percentage and an absolute dollar amount. An innovative company expects HK$40 billion in market capitalisation at listing, and its WVR beneficiaries collectively hold an 8% underlying economic interest worth HK$3.2 billion, with other conditions assessed separately. Which statement is correct?",
+    "explanation": "該公司可適用20倍投票權上限，但現有經濟利益未達較低門檻。根據主板《上市規則》第8A.10及8A.12條，上市市值達400億港元或以上適用20倍上限（低於則為10倍）；受益人通常須共持10%經濟利益，聯交所僅在同時達5%及40億港元時考慮較低門檻。本例價值32億港元，未達40億港元絕對金額要求。",
+    "explanation_en": "The 20-times voting cap can apply, but the economic interest falls short of the lower threshold. Under Main Board Listing Rules 8A.10 and 8A.12, a listing market cap of at least HK$40 billion allows a 20-times cap (10 times below that). Beneficiaries normally need a 10% economic interest, and the Exchange may accept a lower threshold only if it meets both 5% and HK$4 billion; HK$3.2 billion falls short of HK$4 billion.",
     "options": [
       {
         "value": "A",
@@ -6392,8 +6392,8 @@
     "reference": "主板規則第18B.40至18B.42條及新上市申請人指南第2.4章第14至19段",
     "question": "於2026年進行的SPAC併購中，目標公司的議定估值為40億港元。按適用的短期修改，最低獨立第三方投資及資深投資者條件為何？",
     "question_en": "In a 2026 De-SPAC transaction, the negotiated target value is HK$4 billion. Under the applicable temporary modification, what are the minimum independent third-party investment and sophisticated-investor conditions?",
-    "explanation": "第18B.41條對40億港元議定估值的基準最低比例為15%，即6億港元。2024年9月1日至2027年8月31日適用的短期修改將最低額改為按議定估值指定百分比或5億港元計算，以較低者為準，所以最低為5億港元。指南第2.4章第16段要求至少50%的獨立第三方投資來自不少於3名資深投資者。第17段列出的80億港元管理資產、基金規模或多元化投資組合規模是說明性例子，並非唯一認定方法。",
-    "explanation_en": "The baseline percentage under rule 18B.41 for a HK$4 billion negotiated value is 15%, or HK$600 million. The temporary modification effective from 1 September 2024 to 31 August 2027 sets the minimum at the lower of the specified percentage of negotiated value and HK$500 million, so the minimum is HK$500 million. Chapter 2.4 paragraph 16 requires at least 50% of the independent third-party investment to come from no fewer than 3 sophisticated investors. The HK$8 billion AUM, fund-size or diversified-portfolio examples in paragraph 17 are illustrative, not the exclusive means of qualification.",
+    "explanation": "最低獨立第三方投資額為5億港元，且至少50%須由不少於3名資深投資者提供。根據主板《上市規則》第18B.41條，40億港元議定估值的基準比例為15%（6億港元），但2024年9月1日至2027年8月31日的短期修改將最低額調低為百分比或5億港元（以較低者為準）。另按《新上市申請人指南》第2.4章第16至17段，80億港元管理資產或基金規模只屬說明性例子，並非唯一標準。",
+    "explanation_en": "The minimum independent third-party investment is HK$500 million, with at least 50% from no fewer than 3 sophisticated investors. Under Main Board Listing Rule 18B.41, the 15% baseline for a HK$4 billion value is HK$600 million, but the temporary modification from 1 September 2024 to 31 August 2027 sets the floor at the lower of that percentage and HK$500 million. Under Chapter 2.4 paragraphs 16–17 of the Guide for New Listing Applicants, HK$8 billion AUM or fund size is illustrative, not exclusive.",
     "options": [
       {
         "value": "A",
@@ -6935,8 +6935,8 @@
     "reference": "主板附錄G1第3段；第571AS章第28(2)–(3)條",
     "question": "新申請人的訂明股份自上市日成為參與證券。上市文件及網站須如何安排？",
     "question_en": "A new applicant's prescribed shares will be participating securities from the listing date. What must it arrange for the listing document and website?",
-    "explanation": "附錄要求披露成為參與證券、持有人影響及應行動或不行動的後果、相關權證及供股權利的參與聲明、查詢聯絡點、相關重大資料和專頁連結。專頁從有關訂明證券上市日起運作至少1年，按需更新。",
-    "explanation_en": "Disclose participation, effects on holders and consequences of action or inaction, the participation statement for applicable warrants and rights, contacts, other relevant material information, and a link to a dedicated page. Keep that page operational for at least 1 year from listing of the relevant prescribed securities and update it as needed.",
+    "explanation": "上市文件須披露參與安排、持有人影響及聯絡資料，並連結至由上市日起維持至少1年的專頁。根據主板《上市規則》附錄G1第3段及《證券及期貨（無紙證券市場）規則》（第571AS章）第28條，該專頁須按需要持續更新，不可在開始買賣後移除或僅在上市文件放置連結。",
+    "explanation_en": "The listing document must disclose participation arrangements, holder impacts and contacts, and link to a dedicated page kept operational for at least 1 year from listing. Under paragraph 3 of Appendix G1 to the Main Board Listing Rules and section 28 of the Securities and Futures (Uncertificated Securities Market) Rules (Cap. 571AS), the page must be updated as needed and cannot be removed once trading starts.",
     "options": [
       {
         "value": "A",
@@ -6971,10 +6971,10 @@
     "subtopic": "新上市正式通告與發售結果公告",
     "difficulty": "Level 2",
     "reference": "主板規則第9.08、12.02、12.08及12.09條附註",
-    "question": "主板新申請人擬在香港刊發第12.02條的正式通告，該通告屬推銷本次證券發行的宣傳資料，且不屬第9.08條的排除項目。就通告及其後的發售結果公告，下列哪項正確？",
-    "question_en": "A new Main Board applicant plans to publish a Rule 12.02 formal notice in Hong Kong. The notice is publicity material promoting this issue of securities and is outside the Rule 9.08 exclusions. Which statement is correct about the notice and the subsequent announcement of offer results?",
-    "explanation": "題述正式通告屬第9.08條涵蓋的宣傳資料，須先經聯交所審閱並確認無意見。新申請人的結果公告發佈前亦須經審閱，且應盡快刊發，最遲為上市前營業日23:00。其他適用第12.08(2)條的個案，限期為發送配額通知書等文件日期後首個營業日，早市或開市前時段開始（以較早者為準）前至少30分鐘。",
-    "explanation_en": "The notice in the question is publicity material under Rule 9.08, so the Exchange must review it and confirm it has no comments. The new applicant's results announcement also needs prior review and must be published as soon as possible, by 23:00 on the business day before listing. For other cases under Rule 12.08(2), the limit is at least 30 minutes before the earlier of the morning session and pre-opening session on the first business day after despatch of allotment letters or equivalent documents.",
+    "question": "某主板新申請人擬在香港刊發主板《上市規則》第12.02條的正式通告，該通告屬推銷本次證券發行的宣傳資料，且不屬第9.08條的排除項目。就該通告及其後的發售結果公告，下列哪項正確？",
+    "question_en": "A new Main Board applicant plans to publish a formal notice under Rule 12.02 of the Main Board Listing Rules in Hong Kong. The notice is publicity material promoting this securities issue and falls outside the Rule 9.08 exclusions. Which statement is correct about the notice and the subsequent offer results announcement?",
+    "explanation": "該正式通告及發售結果公告兩者均須先經聯交所審閱，而結果最遲須於上市前營業日23:00公布。根據主板《上市規則》第9.08、12.08及12.09條附註，推銷本次發行的通告屬宣傳資料須經聯交所確認無意見；至於其他適用第12.08(2)條的個案，結果限期為發送配額通知書後首個營業日早市或開市前時段開始前至少30分鐘。",
+    "explanation_en": "Both the formal notice and the offer results announcement require prior Exchange review, and results must be published by 23:00 on the business day before listing. Under Rules 9.08, 12.08 and the Note to Rule 12.09 of the Main Board Listing Rules, a promotional notice requires prior Exchange clearance; in other cases under Rule 12.08(2), results are due at least 30 minutes before the earlier of morning trading and pre-opening on the first business day after allotment-letter despatch.",
     "options": [
       {
         "value": "A",
@@ -7165,10 +7165,10 @@
     "subtopic": "無抵押結構性產品發行資格",
     "difficulty": "Level 3",
     "reference": "《主板上市規則》第15A.12及15A.13(1)、(3)條",
-    "question": "非控股公司擬發行無擔保的無抵押結構性產品，受金管局監管，最新已公布經審計及中期財報的股東股本總額均為5,000,000,000港元。所求評級均屬投資級別，但有認可機構正考慮下調至非投資級別。應如何評估？",
-    "question_en": "An HKMA-regulated issuer that is not a holding company plans an unguaranteed issue of non-collateralised structured products. Its latest published audited and interim statements each show HK$5,000,000,000 in shareholders’ equity. All ratings sought are investment grade, but a recognised agency is reviewing a possible cut below that grade. What follows?",
-    "explanation": "股本達到5,000,000,000港元下限，金管局亦屬指定監管機構。但若評級正受覆核而可能降至投資級別以下，即視為不符合評級要求。",
-    "explanation_en": "Equity meets the HK$5,000,000,000 floor and the HKMA is a qualifying regulator. A review for a possible downgrade below investment grade already disqualifies the rating.",
+    "question": "某非控股公司擬發行無擔保的無抵押結構性產品，受金管局監管，最新已公布經審計及中期財報的股東股本總額均為50億港元。所求評級均屬投資級別，但有認可評級機構正考慮下調至非投資級別。應如何評估？",
+    "question_en": "An HKMA-regulated issuer that is not a holding company plans an unguaranteed issue of non-collateralised structured products. Its latest published audited and interim statements each show HK$5 billion in shareholders' equity. All ratings sought are investment grade, but a recognised agency is reviewing a possible downgrade below investment grade. What follows?",
+    "explanation": "發行人的股本已達標，但評級覆核令評級條件未達標。根據主板《上市規則》第15A.12及15A.13條，股本剛好達50億港元即符合下限，金管局亦屬指定監管機構；然而只要相關評級正受覆核而可能降至投資級別以下，即視為不符合評級要求。",
+    "explanation_en": "Equity qualifies, but the rating review causes the rating test to fail. Under Main Board Listing Rules 15A.12 and 15A.13, HK$5 billion meets the equity floor and the HKMA is a qualifying regulator; however, a review for a possible downgrade below investment grade disqualifies the rating even before any downgrade takes effect.",
     "options": [
       {
         "value": "A",
@@ -7364,8 +7364,8 @@
     "subtopic": "股份計劃批准及禁授期",
     "difficulty": "Level 2",
     "reference": "主板第17.01、17.02(1)、17.03註(1)、17.05條",
-    "question": "公司上市前已採納股份計劃並於招股章程完整披露。現擬在第17.05條所指較早日期之前20天，於上市後有效計劃下授出期權，並作出重大修訂。哪項正確？",
-    "question_en": "A company adopted a share scheme before listing and fully disclosed it in its prospectus. It plans a grant under a scheme valid after listing 20 days before the earlier date specified in rule 17.05, and a material amendment. Which statement is correct?",
+    "question": "某主板發行人上市前已採納股份計劃並於招股章程完整披露。按主板《上市規則》第17.05條，現擬於董事會審批業績日或公布期限（以較早者為準）之前20天，在該上市後有效計劃下授出期權，並對計劃作出重大修訂。哪項正確？",
+    "question_en": "A Main Board issuer adopted a share scheme before listing and fully disclosed it in its prospectus. It plans an option grant under that post-listing scheme 20 days before the earlier of the board approval date for results and the publication deadline under Rule 17.05 of the Main Board Listing Rules, together with a material amendment. Which statement is correct?",
     "explanation": "上市前採納且按規定披露的計劃一般毋須上市後重批採納。重大修訂須股東批准。適用計劃包括使用庫存股的計劃。禁授期從董事會業績審批日或公布期限中較早日期前30天起至公布日；得悉內幕消息後另有禁授期，涵蓋公布後的交易日。",
     "explanation_en": "A properly disclosed pre-listing scheme does not generally need shareholder approval for adoption after listing. Material changes require shareholder approval. Relevant schemes include those using treasury shares. The blackout runs from 30 days before the earlier of the board approval date and results deadline to publication. Inside information also bars grants through the trading day after announcement.",
     "options": [
@@ -7679,8 +7679,8 @@
     "reference": "主板規則第12.08條附註及第13.30條",
     "question": "新上市公開認購部分已發出配額通知書。關於通知聯交所配發基準及公布新上市發售結果，下列哪項正確？",
     "question_en": "Allotment letters have been despatched for a New Listing public subscription tranche. Which statement is correct about informing the Exchange of the basis of allotment and announcing the New Listing results?",
-    "explanation": "第13.30條要求發行人不遲於發送配額通知書或相關文件後下一營業日早上通知聯交所配發基準。第12.08條規定新上市發售結果公告不遲於上市前營業日晚上11時刊發；其附註規定新申請人在聯交所完成審閱前不得發佈該公告。",
-    "explanation_en": "Rule 13.30 requires the issuer to inform the Exchange of the basis of allotment no later than the morning of the business day following despatch of allotment letters or relevant documents. Rule 12.08 sets 11:00 p.m. on the business day before listing as the latest time for the New Listing results announcement. Its note says a new applicant must not publish the announcement until the Exchange has reviewed it.",
+    "explanation": "發行人須不遲於發送配額通知書後翌營業日早上通知聯交所配發基準，並經聯交所審閱後不遲於上市前營業日晚上11時公布新上市發售結果。主板《上市規則》第13.30條訂明配發基準通知時限，第12.08條及其附註則訂明新上市結果公告的最遲刊發時間及事前審閱要求。",
+    "explanation_en": "The issuer must inform the Exchange of the basis of allotment by the morning of the next business day after despatching allotment letters, and publish the Exchange-reviewed results announcement by 11:00 p.m. on the business day before listing. Main Board Listing Rule 13.30 sets the basis-of-allotment deadline, while Rule 12.08 and its note govern results publication and prior review.",
     "options": [
       {
         "value": "A",
@@ -7795,30 +7795,30 @@
     "subtopic": "穩定價格適用門檻與事前披露",
     "difficulty": "Level 1",
     "reference": "第571W章第3、8條、附表1",
-    "question": "公開要約有招股章程，相關證券正申請於認可證券市場買賣。當事人擬採穩定價格行動。哪項與現金、金額及披露條件一致？",
-    "question_en": "A public offer has a prospectus and its securities are the subject of an application for trading on a recognised stock market. The parties propose price stabilisation. Which statement matches the cash, value and disclosure conditions?",
-    "explanation": "規則只適用於符合條件的現金要約。以要約價計算合資格總值，剔除指定的超額分配；有關證券須符合認可市場或認可自動化交易服務的交易、准許或申請條件。首次公開宣告日起須按規定在指定通訊充分披露可能採取穩定價格行動。",
-    "explanation_en": "The Rules apply only to qualifying cash offers. Measure eligible value at the offer price excluding specified over-allocation. The securities must be traded, admitted, or the subject of an application on a recognised market or relevant authorised automated trading service. Disclose possible stabilisation adequately in specified communications from the first public announcement date.",
+    "question": "某公開要約附有招股章程，相關證券正申請於認可證券市場買賣。根據《證券及期貨（穩定價格）規則》（第571W章），當事人擬採取穩定價格行動時，哪項與現金、金額及披露條件一致？",
+    "question_en": "A public offer has a prospectus and its securities are the subject of an application for trading on a recognised stock market. Under the Securities and Futures (Price Stabilizing) Rules (Cap. 571W), which statement matches the cash, value and disclosure conditions for price stabilisation?",
+    "explanation": "要約須以指明價格現金發售，合資格總值至少1億港元或等值外幣，並自首次公開宣告日起充分披露。根據《證券及期貨（穩定價格）規則》（第571W章），規則僅適用符合條件的現金要約（以要約價計並剔除指定超額分配），不可待首次穩定價格交易後才披露。",
+    "explanation_en": "The offer must be for cash at a specified price, with qualifying value of at least HK$100 million or equivalent, and adequate disclosure from the first public announcement date. Under the Securities and Futures (Price Stabilizing) Rules (Cap. 571W), the regime covers qualifying cash offers only (measured at offer price excluding specified over-allocation), and disclosure cannot wait until the first stabilising trade.",
     "options": [
       {
         "value": "A",
-        "label": "以指明價格現金發售，合資格總值至少50,000,000港元或等值外幣，自首次公開宣告日起充分披露。",
-        "label_en": "Offer for cash at a specified price, with qualifying offer value of at least HK$50,000,000 or equivalent, and disclose adequately from first public announcement."
+        "label": "以指明價格現金發售；合資格總值至少5,000萬港元或等值外幣；自首次公開宣告日起充分披露",
+        "label_en": "Cash offer at a specified price; qualifying value at least HK$50 million or equivalent; adequate disclosure from first public announcement"
       },
       {
         "value": "B",
-        "label": "可以等值證券作代價，合資格總值至少100,000,000港元，並自首次公開宣告日起披露。",
-        "label_en": "Offer equivalent securities as consideration, with qualifying offer value of at least HK$100,000,000, and disclose from first public announcement."
+        "label": "可以等值證券作代價；合資格總值至少1億港元；自首次公開宣告日起披露",
+        "label_en": "Equivalent securities consideration; qualifying value at least HK$100 million; disclosure from first public announcement"
       },
       {
         "value": "C",
-        "label": "以指明價格現金發售，合資格總值至少100,000,000港元，待首次穩定價格交易後才披露。",
-        "label_en": "Offer for cash at a specified price, with qualifying offer value of at least HK$100,000,000, and disclose only after the first stabilizing trade."
+        "label": "以指明價格現金發售；合資格總值至少1億港元；待首次穩定價格交易後才披露",
+        "label_en": "Cash offer at a specified price; qualifying value at least HK$100 million; disclosure only after first stabilising trade"
       },
       {
         "value": "D",
-        "label": "以指明價格現金發售，合資格總值至少100,000,000港元或等值外幣，自首次公開宣告日起充分披露。",
-        "label_en": "Offer for cash at a specified price, with qualifying offer value of at least HK$100,000,000 or equivalent, and disclose adequately from the first public announcement date."
+        "label": "以指明價格現金發售；合資格總值至少1億港元或等值外幣；自首次公開宣告日起充分披露",
+        "label_en": "Cash offer at a specified price; qualifying value at least HK$100 million or equivalent; adequate disclosure from first public announcement"
       }
     ]
   },
@@ -8646,10 +8646,10 @@
     "subtopic": "公眾持股嚴重不足及除牌",
     "difficulty": "Level 2",
     "reference": "主板第13.32F–13.32G條",
-    "question": "發行人的初始指定門檻為25%，上市股份已交易超過125個交易日。現公眾持股為8%，按規則計算市值400,000,000港元，未符合第13.32B條。哪些陳述正確？",
-    "question_en": "An issuer's initial prescribed threshold is 25%, and its shares have traded for more than 125 trading days. Public float is now 8%, valued under the rules at HK$400,000,000, and rule 13.32B is not met. Which statements are correct?",
-    "explanation": "正常嚴重不足測試看是否至少15%（初始門檻低於25%則看其50%），或同時至少500,000,000港元及5%。題中兩項均不達。知悉後1個營業日內公告，至重新合規前在規定文件附警告。由缺口開始連續18個月仍不合規會除牌。",
-    "explanation_en": "The ordinary significant-shortfall test checks whether float reaches 15%, or half the initial threshold if that threshold is below 25%, or both HK$500,000,000 and 5%. Both routes fail here. Announce within 1 business day of awareness and include a warning on prescribed documents until compliance is restored. Delisting follows continuous non-compliance for 18 months from the start of the significant shortfall.",
+    "question": "某主板發行人的初始指定公眾持股量門檻為25%，上市股份已交易超過125個交易日。現公眾持股為8%，按規則計算市值為4億港元，未符合主板《上市規則》第13.32B條。哪些陳述正確？",
+    "question_en": "A Main Board issuer's initial prescribed public float threshold is 25%, and its shares have traded for more than 125 trading days. Public float is now 8%, valued under the rules at HK$400 million, and Rule 13.32B of the Main Board Listing Rules is not met. Which statements are correct?",
+    "explanation": "該情況屬公眾持股嚴重不足，須在知悉後1個營業日內公告，且連續18個月不合規會被除牌。根據主板《上市規則》第13.32F至13.32G條，嚴重不足測試視公眾持股是否至少達15%（初始門檻低於25%則看其一半），或同時達5億港元及5%，本例兩者均不達標。規定文件須持續附警告，且18個月除牌期從嚴重不足開始日起計，而非首次刊發警告日。",
+    "explanation_en": "This is a significant shortfall requiring announcement within 1 business day of awareness and leading to delisting after 18 continuous months of non-compliance. Under Main Board Listing Rules 13.32F–13.32G, the test checks whether float reaches 15% (or half the initial threshold if below 25%) or both HK$500 million and 5%; both fail here. Prescribed documents must carry a warning until compliance is restored, and the 18 months run from the start of the shortfall, not the first warning.",
     "statements": [
       {
         "id": "I",
@@ -8764,8 +8764,8 @@
     "subtopic": "有其他上市時自願撤回",
     "difficulty": "Level 2",
     "reference": "主板第6.11、6.15、6.16條",
-    "question": "甲在香港主要上市，並有聯交所認可且香港投資者可方便買賣的海外上市。乙則在海外主要上市、香港第二上市。兩者均擬自願撤回香港上市，且不涉及第6.15條私有化途徑。哪項正確？",
-    "question_en": "A has its primary listing in Hong Kong plus a recognised overseas listing accessible to Hong Kong investors. B is primary listed overseas and secondary listed in Hong Kong. Both seek voluntary Hong Kong delisting outside the rule 6.15 privatisation routes. Which statement is correct?",
+    "question": "甲在香港主板主要上市，並有聯交所認可且香港投資者可方便買賣的海外上市；乙則在海外主要上市、香港第二上市。兩者均擬自願撤回香港上市，且不涉及主板《上市規則》第6.15條私有化途徑。哪項正確？",
+    "question_en": "A has its primary listing on the Main Board in Hong Kong plus a recognised overseas listing accessible to Hong Kong investors; B is primary listed overseas and secondary listed in Hong Kong. Both seek voluntary Hong Kong delisting outside the privatisation routes under Rule 6.15 of the Main Board Listing Rules. Which statement is correct?",
     "explanation": "同時有合資格海外上市的香港主要上市須取得普通決議及其他適用類別批准，並自股東批准日起給至少3個月通知，說明轉移及交易。香港第二上市按第6.16條遵守主要上市地及成立地法律規則，並至少提前3個月公告。",
     "explanation_en": "An issuer primary listed in Hong Kong with a qualifying overseas listing needs an ordinary resolution and any applicable class approval, plus at least 3 months' notice from shareholder approval explaining transfer and trading. A Hong Kong secondary listing uses rule 6.16, complying with primary-listing and incorporation jurisdiction requirements and announcing at least 3 months in advance.",
     "options": [
@@ -8802,8 +8802,8 @@
     "subtopic": "清盤公告及主動撤回上市",
     "difficulty": "Level 2",
     "reference": "第32章第226A、227、239、248、250條；主板第6.11、13.25條",
-    "question": "一家在香港主要上市並有認可海外上市的本地公司，通過自動清盤決議，另擬按第6.11條撤回香港上市。哪項正確？",
-    "question_en": "A Hong Kong company primary listed locally and with a recognised overseas listing passes a voluntary winding-up resolution. It separately seeks Hong Kong delisting under rule 6.11. Which statement is correct?",
+    "question": "一家在香港主板主要上市並有認可海外上市的本地公司，通過自動清盤決議，另擬按主板《上市規則》第6.11條撤回香港上市。哪項正確？",
+    "question_en": "A Hong Kong company primary listed on the Main Board with a recognised overseas listing passes a voluntary winding-up resolution and separately seeks Hong Kong delisting under Rule 6.11 of the Main Board Listing Rules. Which statement is correct?",
     "explanation": "清盤決議及指定法院清盤事件須通知聯交所及公布。清盤時按適用優先次序清償債務，餘產按權益分配，其後按法定程序解散。若另按第6.11條撤回，須經普通決議及適用類別批准，自批准日起給至少3個月通知。",
     "explanation_en": "Notify the Exchange and announce winding-up resolutions and specified court winding-up events. Liabilities are paid under the applicable priority rules, surplus is distributed according to entitlements, and dissolution follows statutory procedures. A separate rule 6.11 withdrawal requires an ordinary resolution and any applicable class approval, with at least 3 months' notice from approval.",
     "options": [
@@ -8842,8 +8842,8 @@
     "reference": "主板第2A.09、2A.10B條",
     "question": "發行人聘用的物業估值師有僱員知情參與違反上市規則。發行人高管另違反就上市事宜向聯交所作出的承諾。哪些人可納入紀律程序？",
     "question_en": "An employee of the issuer's retained property valuer knowingly participates in a breach of the Listing Rules. A senior manager separately breaches a listing-related undertaking given to the Exchange. Who falls within disciplinary scope?",
-    "explanation": "第2A.09條涵蓋發行人、附屬公司、董事和高管、主要股東、SPAC發起人、專業顧問及僱員等。可因違反規則或部門規定、違反上市承諾或協議、導致或知情參與違反而處分。有關受專業監管人士另按適用安排。",
-    "explanation_en": "Rule 2A.09 covers issuers, subsidiaries, directors and senior management, substantial holders, SPAC promoters, advisers and employees, among others. Breaching rules or requirements, breaching listing undertakings or agreements, causing a breach or knowingly participating can lead to discipline. Applicable professional regulatory arrangements remain relevant.",
+    "explanation": "估值師僱員及發行人高管兩者均可納入聯交所紀律程序。主板《上市規則》第2A.09條涵蓋發行人、附屬公司、董事和高管、主要股東、SPAC發起人、專業顧問及其僱員等，凡違反規則或承諾、導致或知情參與違規均可被處分，並按適用專業監管安排處理。",
+    "explanation_en": "Both the valuer's employee and the issuer's senior manager may be included in Exchange disciplinary proceedings. Rule 2A.09 of the Main Board Listing Rules covers issuers, subsidiaries, directors, senior management, substantial shareholders, SPAC promoters, professional advisers and their employees for breaching rules or undertakings, causing breaches, or knowingly participating, subject to applicable professional regulatory arrangements.",
     "options": [
       {
         "value": "A",
@@ -8880,8 +8880,8 @@
     "reference": "主板第2A.10、2A.10A條",
     "question": "上市委員會已向某董事發出不適合擔任董事的聲明。董事在委員會指定日期後仍在名列的發行人留任。哪些陳述正確？",
     "question_en": "The Listing Committee has made a director unsuitability statement. The director remains at the named issuer after the date specified by the Committee. Which statements are correct?",
-    "explanation": "第2A.10條有12項制裁權，包括私下指責、公開批評或譴責、聲明、限制使用市場設施、禁止顧問代表、停牌、除牌或建議轉介。適用聲明須於留任期間在公告及公司通訊提述。逾期留任，委員會可對發行人施加跟進措施。",
-    "explanation_en": "Rule 2A.10 lists 12 sanction powers including private reprimand, public criticism or censure, statements, denial of market facilities, adviser bans, suspension, cancellation and recommending referral. Applicable statements must be referenced in announcements and corporate communications while the person remains in office. The Committee may take follow-on action against the issuer if the person stays beyond the deadline.",
+    "explanation": "發行人須在公告及公司通訊提述該不適合聲明直至董事離任，逾期留任可招致限制設施、停牌或除牌。主板《上市規則》第2A.10條列出12項制裁權（包括禁止專業顧問在指定期間代表當事人），而限制使用市場設施不等同取消上市地位。",
+    "explanation_en": "The issuer must reference the unsuitability statement in announcements and corporate communications until the director leaves office, and remaining past the deadline exposes the issuer to denial of facilities, suspension or delisting. Rule 2A.10 of the Main Board Listing Rules provides 12 sanctions (including barring advisers from representing parties for a stated period), and denying market facilities does not itself equal cancelling the listing.",
     "statements": [
       {
         "id": "I",
@@ -9190,10 +9190,10 @@
     "subtopic": "兩份守則的適用對象",
     "difficulty": "Level 2",
     "reference": "《公司收購、合併及股份回購守則》引言第4.1段",
-    "question": "顧問要辨認引言第4.1段明列的適用對象。哪一組對象受到影響時，有關收購、合併或股份回購均在該段明列的範圍內？",
-    "question_en": "An adviser is identifying entities expressly covered by paragraph 4.1 of the Introduction. Which group consists entirely of entities that the paragraph expressly names for takeovers, mergers or share buy-backs affecting them?",
-    "explanation": "第4.1段明列香港公眾公司、股本證券在港作第一上市的公司，以及單位在港作第一上市的房地產基金。其他在港上市房地產基金須視第4.2段因素而定。",
-    "explanation_en": "Paragraph 4.1 expressly covers public companies in Hong Kong, companies with a Hong Kong primary equity listing and REITs with a Hong Kong primary unit listing. Other Hong Kong-listed REITs depend on the paragraph 4.2 factors.",
+    "question": "顧問要辨認《收購守則》及《股份回購守則》引言第4.1段明列的適用對象。哪一組對象受到影響時，有關收購、合併或股份回購均在該段明列的範圍內？",
+    "question_en": "An adviser is identifying entities expressly covered by paragraph 4.1 of the Introduction to the Codes on Takeovers and Mergers and Share Buy-backs. Which group consists entirely of entities expressly named for takeovers, mergers or share buy-backs affecting them?",
+    "explanation": "正確組別為香港公眾公司、股本證券在港作第一上市的公司，以及單位在港作第一上市的房地產基金。根據《收購守則》及《股份回購守則》引言第4.1至4.2段，其他在港上市房地產基金須視整體因素判斷，而私人公司及僅上市債券的公司不在第4.1段內。",
+    "explanation_en": "The qualifying group covers public companies in Hong Kong, companies with Hong Kong primary-listed equity, and REITs with Hong Kong primary-listed units. Under paragraphs 4.1–4.2 of the Introduction to the Codes on Takeovers and Mergers and Share Buy-backs, other Hong Kong-listed REITs depend on overall factors, while private companies and bond-only issuers fall outside paragraph 4.1.",
     "options": [
       {
         "value": "A",
@@ -9228,8 +9228,8 @@
     "subtopic": "獲豁免大中華發行人的適用條件",
     "difficulty": "Level 3",
     "reference": "《公司收購、合併及股份回購守則》引言第4.2段",
-    "question": "某獲豁免的大中華發行人在聯交所第二上市。其股份主要成交地其後轉到香港，並根據《上市規則》第19C.13條被視為在香港雙重主要上市。按引言第4.2段，應如何判斷兩份守則的適用性？",
-    "question_en": "A Grandfathered Greater China Issuer is secondary-listed on the Stock Exchange. The bulk of trading later migrates to Hong Kong and Rule 19C.13 treats it as dual-primary listed there. How does paragraph 4.2 of the Introduction address application of the Codes?",
+    "question": "某獲豁免的大中華發行人在聯交所第二上市。其股份主要成交地其後轉到香港，並根據主板《上市規則》第19C.13條被視為在香港雙重主要上市。按《收購守則》及《股份回購守則》引言第4.2段，應如何判斷該兩份守則的適用性？",
+    "question_en": "A Grandfathered Greater China Issuer is secondary-listed on the Stock Exchange. Its bulk of trading later migrates to Hong Kong and Rule 19C.13 of the Main Board Listing Rules treats it as dual-primary listed there. Under paragraph 4.2 of the Introduction to the Codes on Takeovers and Mergers and Share Buy-backs, how do the Codes apply?",
     "explanation": "執行人員以整體情況進行經濟或商業測試，主要考慮香港股東人數及股份在港買賣程度。該類第二上市發行人通常不視為香港公眾公司，但主要成交地轉移並觸發香港雙重主要上市待遇時，兩份守則適用。",
     "explanation_en": "The Executive applies an economic or commercial test in light of all circumstances, primarily considering Hong Kong shareholder numbers and trading in Hong Kong. Such an issuer is normally not a public company in Hong Kong while secondary-listed, but the Codes apply when trading migrates and the issuer is treated as Hong Kong dual-primary listed.",
     "options": [
@@ -9245,8 +9245,8 @@
       },
       {
         "value": "C",
-        "label": "第二上市時通常不視為香港公眾公司，題述轉變後兩份守則適用",
-        "label_en": "The issuer is normally not treated as a Hong Kong public company at secondary listing, but the Codes apply after the stated change"
+        "label": "第二上市時通常不視為香港公眾公司，轉為雙重主要上市後兩份守則適用",
+        "label_en": "The issuer is normally not treated as a Hong Kong public company at secondary listing, but the Codes apply after becoming dual-primary listed"
       },
       {
         "value": "D",
@@ -9657,8 +9657,8 @@
     "subtopic": "寄發強制要約文件前委任代名人的限制",
     "difficulty": "Level 1",
     "reference": "《公司收購、合併及股份回購守則》《收購守則》規則26.4",
-    "question": "強制要約已公布但未寄發要約文件，執行人員未給予同意。要約人計劃委任其代名人加入受要約公司的附屬公司董事局。規則26.4如何適用？",
-    "question_en": "A mandatory offer has been announced but its offer document has not been posted, and the Executive has not consented. The offeror plans to appoint its nominee to a subsidiary board of the offeree. How does Rule 26.4 apply?",
+    "question": "某強制要約已公布但未寄發要約文件，執行人員未給予同意。要約人計劃委任其代名人加入受要約公司的附屬公司董事局。根據《收購守則》規則26.4，該規則如何適用？",
+    "question_en": "A mandatory offer has been announced but its offer document has not been posted, and the Executive has not consented. The offeror plans to appoint its nominee to a subsidiary board of the offeree. Under Rule 26.4 of the Takeovers Code, how does the rule apply?",
     "explanation": "無執行人員同意時，規則26.4禁止要約人或一致行動人士的代名人在要約文件寄發前加入受要約公司或其任何附屬公司董事局。公布要約不解除該限制。",
     "explanation_en": "Without the Executive’s consent, Rule 26.4 bars nominees of the offeror or its concert parties from joining the board of the offeree or any subsidiary until the offer document is posted. Announcing the offer does not lift that restriction.",
     "options": [
@@ -9771,8 +9771,8 @@
     "subtopic": "Financial advisers' competence, resources and Executive disallowance under section 1.7",
     "difficulty": "Level 3",
     "reference": "Codes on Takeovers and Mergers and Share Buy-backs, Introduction, section 1.7 & Note",
-    "question": "根據兩份守則引言第1.7項及其註釋，關於財務顧問的勝任能力、資源配置及執行人員的權力，以下哪項正確？",
-    "question_en": "Under section 1.7 of the Introduction to the Codes and its Note, which statement regarding a financial adviser's competence, resources and the Executive's powers is correct?",
+    "question": "根據《收購守則》及《股份回購守則》引言第1.7項及其註釋，關於財務顧問的勝任能力、資源配置及執行人員的權力，以下哪項正確？",
+    "question_en": "Under section 1.7 of the Introduction to the Codes on Takeovers and Mergers and Share Buy-backs and its Note, which statement regarding a financial adviser's competence, resources and the Executive's powers is correct?",
     "explanation": "根據兩份守則引言第1.7項及其註釋，財務顧問必須具備所需才能、專業知識和足夠資源以履行兩份守則下的責任，並應為交易分配足夠數量的富經驗稱職專業職員及安排妥為核准的負責人員或資深職員適當參與或合理監督。如執行人員認為某財務顧問無法符合這些規定，可能不會允許其以財務顧問身分行事；在此情況下，該財務顧問可要求委員會審核執行人員的決定。",
     "explanation_en": "Under section 1.7 of the Introduction to the Codes and its Note, financial advisers must have the competence, professional expertise and adequate resources to discharge their responsibilities, allocating sufficient experienced professional staff with appropriate involvement or reasonable supervision by a responsible officer or suitably experienced senior staff. If the Executive considers a financial adviser unable to meet these requirements, it may not allow it to act in that capacity, in which case the adviser may ask the Panel to review the decision.",
     "options": [
@@ -10043,8 +10043,8 @@
     "reference": "《收購守則》規則2.5及2.4",
     "question": "香港公眾公司甲的附屬公司擬向乙公司提出要約。乙與其一致行動人士間接控制甲。哪些陳述正確？",
     "question_en": "A subsidiary of X, a public company in Hong Kong, proposes making an offer for Y. Y and its concert parties indirectly control X. Which statements are correct?",
-    "explanation": "規則2.5涵蓋香港公眾公司或其附屬公司向直接或間接控制該公眾公司的公司提出要約，並計及目標公司的一致行動人士。要約人董事局應設獨立委員會審議；規則2.4亦適用。",
-    "explanation_en": "Rule 2.5 covers an offer by a Hong Kong public company or its subsidiary for a company that directly or indirectly controls the public company, counting the target’s concert parties. The offeror’s board should establish an independent committee to assess the offer, and Rule 2.4 also applies.",
+    "explanation": "甲方董事局應設獨立委員會審議建議要約，且獨立意見規定同時適用。根據《收購守則》規則2.5，香港公眾公司或其附屬公司向直接或間接控制該公眾公司的公司提出要約（並計及目標公司的一致行動人士）時，獨立委員會與規則2.4獨立意見兩者缺一不可。",
+    "explanation_en": "X's board should form an independent committee to assess the proposed offer, and independent advice requirements also apply. Under Rule 2.5 of the Takeovers Code, where a Hong Kong public company or its subsidiary makes an offer for a company that directly or indirectly controls it (counting concert parties), both an independent committee and Rule 2.4 independent advice are required.",
     "statements": [
       {
         "id": "I",
@@ -10197,8 +10197,8 @@
     "subtopic": "要約後撤銷上市的三項前提",
     "difficulty": "Level 3",
     "reference": "《收購守則》規則2.2",
-    "question": "要約人計劃在要約後撤銷受要約公司上市地位。未獲執行人員寬免。下列何者符合規則2.2？",
-    "question_en": "An offeror plans to delist the offeree after the offer. The Executive has granted no waiver. Which arrangement satisfies Rule 2.2?",
+    "question": "某要約人計劃在要約後撤銷受要約公司上市地位，未獲執行人員寬免。下列何者符合《收購守則》規則2.2？",
+    "question_en": "An offeror plans to delist the offeree after the offer without an Executive waiver. Which arrangement satisfies Rule 2.2 of the Takeovers Code?",
     "explanation": "要約人及一致行動人士不得在相關股東會投票。決議須獲已投無利害關係股份票權至少75%贊成，反對票不超過全部無利害關係股份票權的10%，且要約人須有並行使強制取得證券的權利。",
     "explanation_en": "The offeror and concert parties cannot vote at the relevant meeting. The resolution requires at least 75% of disinterested votes cast in favour, no more than 10% of all disinterested voting rights against, and compulsory acquisition rights held and exercised by the offeror.",
     "options": [
@@ -10237,8 +10237,8 @@
     "reference": "《收購守則》規則2.2(c)註釋",
     "question": "受要約公司在未賦予要約人強制取得證券權利的司法管轄區註冊。要約人尋求撤銷上市的寬免。執行人員通常要求甚麼？",
     "question_en": "The offeree is incorporated in a jurisdiction with no compulsory acquisition rights for the offeror. The offeror seeks a delisting waiver. What does the Executive normally require?",
-    "explanation": "規則2.2(c)的寬免並非自動。執行人員通常要求無條件後延長接納期，書面通知未接納股東延期截止日期及不接納的影響，並以接納加上確實意圖公布後要約方及一致行動人士購得的無利害關係股份合計達90%為條件。",
-    "explanation_en": "Waiver under Rule 2.2(c) is discretionary. The Executive normally requires a longer acceptance period once unconditional, written notice to non-acceptors of the extended date and implications of not accepting, and a combined 90% of disinterested shares from acceptances and purchases by the offeror or concert parties after the firm intention announcement.",
+    "explanation": "執行人員通常要求延長接納期、書面通知未接納股東，並令接納及確實意圖公布後購得股份合計達90%無利害關係股份。根據《收購守則》規則2.2(c)註釋，該寬免並非自動，確實意圖公布前已完成的購買不可計入上述90%門檻。",
+    "explanation_en": "The Executive normally requires an extended acceptance period, written notice to non-acceptors, and a combined 90% of disinterested shares from acceptances and purchases after the firm intention announcement. Under the Note to Rule 2.2(c) of the Takeovers Code, this waiver is discretionary and pre-announcement purchases do not count toward the 90%.",
     "options": [
       {
         "value": "A",
@@ -10391,8 +10391,8 @@
     "subtopic": "禁止受要約董事局採取阻撓行動",
     "difficulty": "Level 2",
     "reference": "《收購守則》規則4及一般原則9",
-    "question": "真正要約已傳達受要約公司董事局。下列哪項行動需要先取得股東大會批准？假設無既有合約義務、要約人同意或執行人員寬免。",
-    "question_en": "A bona fide offer has been communicated to the offeree board. Which action requires prior approval in general meeting? Assume no prior contractual obligation, offeror consent or Executive waiver.",
+    "question": "真正要約已傳達受要約公司董事局。假設並無既有合約義務、要約人同意或執行人員寬免，根據《收購守則》，下列哪項行動需要先取得股東大會批准？",
+    "question_en": "A bona fide offer has been communicated to the offeree board. Assuming no prior contractual obligation, offeror consent or Executive waiver, under the Takeovers Code which action requires prior approval in general meeting?",
     "explanation": "接獲真正要約或有理由相信真正要約即將出現後，受要約公司董事局不得在未獲股東大會批准下採取實際可阻撓要約的行動。例子包括發股、授予可換證券或期權權證、重大資產交易、非日常合約與股份回購或相關資助。",
     "explanation_en": "After a bona fide offer is communicated or the board has reason to believe it is imminent, the offeree board cannot take action that could frustrate it without shareholder approval. Examples include share issues, convertible securities or options and warrants, material asset deals, non-ordinary contracts and buy-backs or related financial assistance.",
     "options": [
@@ -10628,8 +10628,8 @@
     "reference": "主板規則第13.36(2)(b)條及收購守則規則4",
     "question": "一家主板發行人已取得20%發股一般性授權，其董事局其後接獲真正的要約。董事局擬發股阻撓要約。假設無先前的合約責任、要約人同意或寬免，董事局如何才可進行？",
     "question_en": "A Main Board issuer has a 20% general mandate to issue shares. Its board later receives a bona fide offer and plans a share issue that would frustrate the offer. Assuming no prior contractual obligation, offeror consent or waiver, how may the board proceed?",
-    "explanation": "第13.36(2)(b)條的基本授權額按授權決議當日已發行股份的20%計算，庫存股份不計。董事局接獲真正要約後，足以阻撓要約的發股行動仍須按規則4取得股東大會批准，題設已排除所列例外。",
-    "explanation_en": "The base limit under rule 13.36(2)(b) is 20% of issued shares at the date of the mandate resolution, excluding treasury shares. After receipt of a bona fide offer, an issue that could frustrate the offer still requires approval at a general meeting under Rule 4, with the stated exceptions excluded by the facts.",
+    "explanation": "董事局須先在股東大會取得股東批准方可發股。根據主板《上市規則》第13.36(2)(b)條，一般性授權基本上限為授權日已發行股份的20%（不含庫存股份），但接獲真正要約後，按《收購守則》規則4，足以阻撓要約的發股行動仍須經股東大會批准，且本例已排除先前合約責任等例外。",
+    "explanation_en": "The board must first obtain shareholder approval at a general meeting. Although Main Board Listing Rule 13.36(2)(b) gives a 20% general mandate (excluding treasury shares), after receiving a bona fide offer, Rule 4 of the Takeovers Code still requires general-meeting approval for a share issue that could frustrate the offer, with all exceptions excluded here.",
     "options": [
       {
         "value": "A",
@@ -10664,8 +10664,8 @@
     "subtopic": "強制要約條件與不得撤回",
     "difficulty": "Level 2",
     "reference": "《收購守則》規則5及26.2",
-    "question": "要約人與一致行動人士持有未超過50%投票權，已公布按規則26作出強制要約的確實意圖。未獲執行人員同意。哪項做法符合守則？",
-    "question_en": "An offeror and its concert parties hold no more than 50% of voting rights and have announced a firm intention to make a Rule 26 mandatory offer. They have no Executive consent. Which course accords with the Code?",
+    "question": "某要約人與一致行動人士持有未超過50%投票權，已公布按《收購守則》規則26作出強制要約的確實意圖，且未獲執行人員同意。哪項做法符合該守則？",
+    "question_en": "An offeror and its concert parties hold no more than 50% of voting rights and have announced a firm intention to make a mandatory offer under Rule 26 of the Takeovers Code without Executive consent. Which course accords with the Code?",
     "explanation": "未經執行人員同意，強制要約只可有接納令要約方連同一致行動人士合計超過50%投票權的條件。公布確實意圖後原則上須繼續，除非合法附帶的條件未達成或執行人員同意。",
     "explanation_en": "Without Executive consent, the only condition for a mandatory offer is acceptance bringing the offeror and concert parties above 50% of voting rights. After announcing firm intention the offer must proceed unless a valid condition fails or the Executive consents.",
     "options": [
@@ -10972,8 +10972,8 @@
     "subtopic": "強制要約的投票權門檻",
     "difficulty": "Level 2",
     "reference": "《收購守則》規則26.1(a)–(d)",
-    "question": "下列哪些獨立情況觸發強制要約？假設執行人員沒有給予寬免，且除情況所述者外沒有一致行動人士。",
-    "question_en": "Which independent situations trigger a mandatory offer? Assume no waiver from the Executive and no concert parties beyond those specified.",
+    "question": "根據《收購守則》，假設執行人員沒有給予寬免，且除下列情況所述者外並無一致行動人士，以下哪些獨立情況會觸發強制要約？",
+    "question_en": "Under the Takeovers Code, assuming no waiver from the Executive and no concert parties beyond those specified below, which independent situations trigger a mandatory offer?",
     "explanation": "取得投票權而達30%即觸發。原持有30%至50%者增購時，以截至並包括交易日的12個月最低持有量計算，增加須超過2個百分點。I及III符合，II及IV不符合。",
     "explanation_en": "An acquisition reaching 30% of voting rights triggers the rule. For a holder of 30% to 50% who acquires more voting rights, the increase over the lowest holding in the 12 months ending on and including the acquisition date must exceed 2 percentage points. I and III qualify. II and IV do not.",
     "statements": [
@@ -11751,30 +11751,30 @@
     "subtopic": "配售及增補的寬免",
     "difficulty": "Level 1",
     "reference": "《公司收購、合併及股份回購守則》《收購守則》規則26豁免註釋6",
-    "question": "股東連同共同行動人士持有45%投票權，向獨立人士配售8,000,000股後擬盡快增補認購。假設原會觸發全面要約，哪項安排通常符合寬免條件？",
-    "question_en": "A shareholder and concert parties hold 45% of voting rights. The shareholder places 8,000,000 shares with independent persons and plans a prompt top-up. Assuming an offer would otherwise be triggered, which arrangement normally qualifies for a waiver?",
-    "explanation": "合計持股不超過50%，配售予獨立人士後須盡快增補，認購量不得超過8,000,000股，價格須與計及費用後的配售價大致相若。同步進行仍須取得寬免。",
-    "explanation_en": "Aggregate voting rights do not exceed 50%. Following the independent placing, the prompt top-up must not exceed 8,000,000 shares and must be at substantially the placing price after expenses. Simultaneous execution still requires a waiver.",
+    "question": "某股東連同共同行動人士持有45%投票權，向獨立人士配售800萬股後擬盡快增補認購。假設原會觸發全面要約，哪項安排通常符合寬免條件？",
+    "question_en": "A shareholder and concert parties hold 45% of voting rights, place 8 million shares with independent persons, and plan a prompt top-up. Assuming an offer would otherwise be triggered, which arrangement normally qualifies for a waiver?",
+    "explanation": "該股東須按計及費用後與配售價相若的價格認購最多800萬股，並申請寬免。根據《收購守則》規則26豁免註釋6，合計持股不超過50%且配售予獨立人士後盡快增補時，認購數量不得超過已配售的800萬股，即使同步進行亦仍須先取得執行人員寬免。",
+    "explanation_en": "The shareholder must seek a waiver to subscribe for at most 8 million shares at substantially the placing price after expenses. Under Note 6 on dispensations from Rule 26 of the Takeovers Code, where aggregate rights do not exceed 50%, a prompt top-up after an independent placing cannot exceed the 8 million shares placed, and even simultaneous execution still requires a waiver.",
     "options": [
       {
         "value": "A",
-        "label": "按計及費用後相若的配售價認購9,000,000股並申請寬免",
-        "label_en": "Seek a waiver for 9,000,000 shares at substantially the placing price after expenses"
+        "label": "按計及費用後相若的配售價認購900萬股並申請寬免",
+        "label_en": "Seek a waiver for 9 million shares at substantially the placing price after expenses"
       },
       {
         "value": "B",
-        "label": "以計及費用後較配售價折讓30%的價格認購8,000,000股並申請寬免",
-        "label_en": "Seek a waiver for 8,000,000 shares at a 30% discount to the expense-adjusted placing price"
+        "label": "以計及費用後較配售價折讓30%的價格認購800萬股並申請寬免",
+        "label_en": "Seek a waiver for 8 million shares at a 30% discount to the expense-adjusted placing price"
       },
       {
         "value": "C",
-        "label": "同步按相若價格認購8,000,000股，因此毋須取得任何寬免",
-        "label_en": "Subscribe simultaneously for 8,000,000 shares at a similar price without obtaining a waiver"
+        "label": "同步按相若價格認購800萬股，因此毋須取得任何寬免",
+        "label_en": "Subscribe simultaneously for 8 million shares at a similar price without obtaining a waiver"
       },
       {
         "value": "D",
-        "label": "按計及費用後與配售價相若的價格認購8,000,000股並申請寬免",
-        "label_en": "Seek a waiver to buy 8,000,000 new shares at substantially the placing price after expenses"
+        "label": "按計及費用後與配售價相若的價格認購800萬股並申請寬免",
+        "label_en": "Seek a waiver to buy 8 million new shares at substantially the placing price after expenses"
       }
     ]
   },
@@ -12221,8 +12221,8 @@
     "reference": "收購守則規則15.4、15.5及16.1",
     "question": "一項要約沿用第60天的接納條件最後期限，執行人員沒有同意延長或同意刊發較後公布。受要約公司擬在第40天公布新業績，要約人擬在第47天寄發修訂要約文件。下列哪項正確？",
     "question_en": "An offer keeps the Day 60 deadline for becoming unconditional as to acceptances, and the Executive has consented to neither an extension nor a later announcement. The offeree company plans to announce new trading results on Day 40, and the offeror plans to post a revised offer document on Day 47. Which statement is correct?",
-    "explanation": "規則15.4限制受要約公司在最初要約文件日期後第39天之後公布業績等關鍵新資料，除非執行人員同意。規則16.1禁止在截至接納條件最後期限的14天內寄發修訂文件。以第60天為期限，最遲可在第46天寄發。",
-    "explanation_en": "Rule 15.4 restricts announcements by the offeree company of material new information, including trading results, after Day 39 from the initial offer document unless the Executive consents. Rule 16.1 bars posting a revised document in the 14 days ending on the acceptance condition deadline. With a Day 60 deadline, Day 46 is the last day for posting.",
+    "explanation": "新業績公告及修訂要約文件兩者均不可按計劃進行。根據《收購守則》規則15.4，未經執行人員同意，受要約公司不得在最初要約文件日期後第39天之後公布業績等關鍵新資料；根據規則16.1，以第60天為接納條件最後期限時，修訂文件最遲須於第46天寄發。",
+    "explanation_en": "Neither the results announcement nor the revised offer document may proceed as planned. Under Rule 15.4 of the Takeovers Code, the offeree may not announce material new information such as trading results after Day 39 without Executive consent. Under Rule 16.1, with a Day 60 deadline, Day 46 is the last day to post a revised document.",
     "options": [
       {
         "value": "A",
@@ -12335,8 +12335,8 @@
     "reference": "收購守則規則2.11及惡劣天氣應用指引27第8至9段",
     "question": "按照《收購守則》規則2.11，行使強制收購權須在指定4個月期間內達到90%無利害關係股份。現有要約文件列明應用指引27所述惡劣天氣安排；第60天為要約最後期限，當日正午仍有惡劣天氣警告生效。哪項陳述最準確？",
     "question_en": "Under Rule 2.11 of the Takeovers Code, exercising compulsory acquisition rights requires reaching 90% of disinterested shares within the specified 4-month period. The offer document includes the severe-weather arrangements described in Practice Note 27. Day 60 is the final day for the offer, and a severe weather warning remains in force at noon that day. Which statement is most accurate?",
-    "explanation": "規則2.11要求從公布作出要約的確實意圖起，至最初要約文件後4個月期間屆滿前，取得達90%無利害關係股份的接納及購買，方可行使強制收購權。應用指引27第8段列出的關鍵期限包括規則15.5要約最後日期；第9段說明如惡劣天氣於該日期中午12時或之後生效，並且要約文件載有一般調整機制，執行人員預期該關鍵期限順延至下一營業日。規則2.11的4個月期間不在第8段清單內。",
-    "explanation_en": "Rule 2.11 requires acceptances and purchases reaching 90% of disinterested shares between the announcement of firm intention and expiry of the 4-month period after the initial offer document before compulsory acquisition rights may be exercised. Paragraph 8 of Practice Note 27 lists the Rule 15.5 final day for an offer as a Key Deadline. Under paragraph 9, when severe weather is in effect at noon or thereafter on that date and the offer document contains the general adjustment mechanism, the Executive expects that deadline to move to the next business day. The Rule 2.11 four-month period is not in paragraph 8's list.",
+    "explanation": "只有第15.5條第60天期限預期會順延，規則2.11的4個月期間不在所列關鍵期限內。根據《收購守則》應用指引27第8至9段，如惡劣天氣於規則15.5要約最後日期中午12時或之後生效且文件載有調整機制，執行人員預期該期限順延至下一營業日；規則2.11的強制收購期間不在該清單內，不能據此宣稱自動順延。",
+    "explanation_en": "Only the Rule 15.5 Day 60 deadline is expected to be postponed; Rule 2.11's 4-month period is not on the Key Deadlines list. Under paragraphs 8–9 of Practice Note 27 to the Takeovers Code, severe weather in effect at noon or later on the Rule 15.5 final day moves that deadline to the next business day where the offer document includes the adjustment mechanism, whereas Rule 2.11 is not enumerated there.",
     "options": [
       {
         "value": "A",
@@ -12759,8 +12759,8 @@
     "subtopic": "覆核、非紀律聆訊與賠償",
     "difficulty": "Level 2",
     "reference": "兩份守則引言第9.1、13.2、13.7、13.13段",
-    "question": "受屈股東擬就執行人員有關規則26的裁定要求覆核，並無緊急指定期限。哪項正確？",
-    "question_en": "An aggrieved shareholder seeks review of an Executive ruling on Rule 26 and there is no specified urgent deadline. Which statement is correct?",
+    "question": "某受屈股東擬就執行人員有關《收購守則》規則26的裁定要求覆核，並無緊急指定期限。哪項正確？",
+    "question_en": "An aggrieved shareholder seeks review of an Executive ruling on Rule 26 of the Takeovers Code, with no specified urgent deadline. Which statement is correct?",
     "explanation": "可由委員會酌情接納並非瑣屑無聊的股東請求。通知須在引致覆核的事件後14天內提出並載理由。非紀律聆訊閉門、非正式，沒有證據規則。委員會就指定違規可判公平合理的賠償，毋須先施加紀律制裁。",
     "explanation_en": "The Panel may entertain a non-frivolous shareholder request. Notify the Executive with reasons within 14 days of the event giving rise to review. Non-disciplinary hearings are private and informal, with no rules of evidence. The Panel may order just and reasonable compensation for specified breaches regardless of disciplinary sanctions.",
     "options": [
@@ -12987,10 +12987,10 @@
     "subtopic": "可換股債券上市文件的附加披露",
     "difficulty": "Level 2",
     "reference": "《主板上市規則》第28.06條及附錄D1C第19至21段",
-    "question": "一家公司擬向公眾發行可換股債券並在主板上市。債券可轉換為該公司的普通股。就附錄D1C的附加披露而言，哪些陳述正確？",
-    "question_en": "A company proposes a public issue and Main Board listing of bonds convertible into its ordinary shares. Which statements about the additional disclosures in Appendix D1C are correct?",
-    "explanation": "第28.06條指明附錄D1C載有可轉換債務證券上市文件的附加披露。第19至21段要求披露相關股份的性質及權利、換股條款及可更改的情況，包括行使期間、開始日期及行使時須付的金額。",
-    "explanation_en": "Rule 28.06 identifies Appendix D1C as setting additional listing document disclosures for convertible debt securities. Paragraphs 19 to 21 cover the nature and rights of the underlying shares, conversion terms and circumstances for changing them, including the exercise period, start date and amount payable on exercise.",
+    "question": "一家公司擬向公眾發行可換股債券並在主板上市，債券可轉換為該公司的普通股。就主板《上市規則》附錄D1C的附加披露而言，哪些陳述正確？",
+    "question_en": "A company proposes a public issue and Main Board listing of bonds convertible into its ordinary shares. Which statements about the additional disclosures in Appendix D1C to the Main Board Listing Rules are correct?",
+    "explanation": "上市文件須說明相關股份的性質及權利，以及可行使換股權的期間與開始日期。主板《上市規則》第28.06條指明附錄D1C載有可轉換債務證券的附加披露；第19至21段要求列明上述內容，不得因涉及自身普通股或附固定票息而省略換股條款或行使金額。",
+    "explanation_en": "The listing document must describe the underlying shares' nature and rights, plus the conversion exercise period and start date. Main Board Listing Rule 28.06 points to Appendix D1C, and paragraphs 19–21 require those disclosures; issuers cannot omit conversion terms or the amount payable on exercise merely because the bonds carry a fixed coupon or convert into their own ordinary shares.",
     "statements": [
       {
         "id": "I",
@@ -13069,8 +13069,8 @@
     "reference": "《主板上市規則》第13.51(3)條及附錄E4第3段",
     "question": "一家主板上市製造商已決定下月更改其普通股所附權利。該公司的上市可換股債券曾向公眾發售，並可轉換為該等普通股。發行人須何時公布更改？",
     "question_en": "A Main Board-listed manufacturer has decided to change the rights attached to its ordinary shares next month. Its listed convertible bonds were offered to the public and convert into those shares. When must the issuer announce the change?",
-    "explanation": "第13.51(3)條要求發行人在切實可行範圍內盡快公告可由上市債務證券轉換的股份權利變更。該製造商不屬附錄E4第3段的豁免發行人，須按第2.07C條事先公布更改詳情。",
-    "explanation_en": "Rule 13.51(3) requires the issuer to announce a change to the rights attached to shares into which listed debt is convertible as soon as practicable. The manufacturer falls outside the issuer exceptions in paragraph 3 of Appendix E4 and must publish the details in advance under Rule 2.07C.",
+    "explanation": "發行人須在切實可行範圍內盡快公告，並於更改生效前公布詳情。主板《上市規則》第13.51(3)條規定須公告可由上市債務證券轉換的股份權利變更；一般製造商不屬附錄E4第3段的豁免發行人，須按第2.07C條事先公布詳情。",
+    "explanation_en": "The issuer must announce as soon as practicable and publish details before the change takes effect. Rule 13.51(3) of the Main Board Listing Rules requires announcing changes to rights attached to shares into which listed debt is convertible; a manufacturer falls outside the exceptions in paragraph 3 of Appendix E4 and must announce in advance under Rule 2.07C.",
     "options": [
       {
         "value": "A",
@@ -13221,8 +13221,8 @@
     "reference": "《主板上市規則》第7.19(1)(b)及7.19(4)條",
     "question": "某主板發行人的主要股東同意全數包銷供股。其日常業務不包括證券包銷，亦無其他包銷商。按上市規則，哪些陳述正確？",
     "question_en": "A substantial shareholder of a Main Board issuer agrees to underwrite its entire rights issue. The shareholder does not underwrite securities in the ordinary course of business and there is no other underwriter. Which statements are correct under the Listing Rules?",
-    "explanation": "第7.19(1)(b)條把控股或主要股東列為通常可擔任包銷商的一類。供股即使由主要股東全數包銷，如無日常經營包銷業務人士全數包銷，第7.19(4)條仍要求在上市文件詳盡披露該事實。",
-    "explanation_en": "Rule 7.19(1)(b) lists controlling or substantial shareholders among the categories normally eligible to underwrite. Even though the substantial shareholder underwrites the entire issue, Rule 7.19(4) requires full disclosure in the listing document because the issue is not fully underwritten by persons in the ordinary business of underwriting.",
+    "explanation": "主要股東通常可包銷供股，但上市文件仍須詳盡披露並無專業包銷商全數包銷。主板《上市規則》第7.19(1)(b)條把控股或主要股東列為通常可擔任包銷商的類別；只要並非由日常經營包銷業務的人士全數包銷，第7.19(4)條即要求詳盡披露該事實。",
+    "explanation_en": "A substantial shareholder may normally underwrite a rights issue, but the listing document must still fully disclose the absence of full underwriting by a professional underwriter. Rule 7.19(1)(b) of the Main Board Listing Rules covers both controlling and substantial shareholders, and Rule 7.19(4) requires disclosure whenever an issue is not fully underwritten by persons in the ordinary business of underwriting.",
     "statements": [
       {
         "id": "I",
@@ -13377,8 +13377,8 @@
     "reference": "《主板上市規則》第7.20條",
     "question": "主板發行人擬以可放棄權利的暫定分配通知書發出供股要約。哪項同時正確說明通常最低接受期，以及發售期何時須諮詢聯交所？",
     "question_en": "A Main Board issuer proposes to convey a rights issue by renounceable provisional letters of allotment. Which statement correctly specifies both the ordinary minimum acceptance period and when the offer period requires Exchange consultation?",
-    "explanation": "第7.20條通常要求通知書或可轉讓票據列明至少10個營業日的接受期。海外股東較多時可考慮較長發售期，但建議期間一旦超過15個營業日，便須諮詢聯交所。",
-    "explanation_en": "Rule 7.20 normally requires the letter or negotiable instrument to state an acceptance period of at least 10 business days. A longer period may be appropriate with many overseas members, but an offer period over 15 business days requires consultation.",
+    "explanation": "通常最低接受期為不少於10個營業日，而建議發售期超逾15個營業日時須諮詢聯交所。主板《上市規則》第7.20條要求暫定分配通知書或可轉讓票據列明至少10個營業日接受期，並以營業日（而非曆日）計算；發售期僅在超逾15個營業日時才須諮詢。",
+    "explanation_en": "The ordinary minimum acceptance period is at least 10 business days, and Exchange consultation is required if the proposed offer period exceeds 15 business days. Rule 7.20 of the Main Board Listing Rules measures both thresholds in business days (not calendar days) and triggers consultation strictly above 15 business days.",
     "options": [
       {
         "value": "A",
@@ -13610,10 +13610,10 @@
     "subtopic": "供股上市文件",
     "difficulty": "Level 2",
     "reference": "主板規則第11.04(5)、11.06及11.09條",
-    "question": "一家已有股本在主板上市的香港發行人進行供股，適用文件附錄為D1B。發行人須如何履行上市文件規定？",
-    "question_en": "A Hong Kong issuer with equity already listed on the Main Board conducts a rights issue and Appendix D1B is the applicable disclosure appendix. How must it comply with the listing document requirements?",
-    "explanation": "第11.04(5)條規定供股須刊發上市文件。第11.06條規定載列適用附錄的指定資料，並受第11.09及11.09A條規限。題述發行人須按附錄D1B列載適用資料。",
-    "explanation_en": "Rule 11.04(5) requires a listing document for a rights issue. Rule 11.06 requires the information specified in the applicable appendix, subject to rules 11.09 and 11.09A. The issuer in the question must include the applicable Appendix D1B information.",
+    "question": "一家已有股本在主板上市的香港發行人進行供股，主板《上市規則》附錄D1B為適用披露附錄。該發行人須如何履行上市文件規定？",
+    "question_en": "A Hong Kong issuer with equity already listed on the Main Board conducts a rights issue, with Appendix D1B to the Main Board Listing Rules as the applicable disclosure appendix. How must it comply with the listing document requirements?",
+    "explanation": "發行人須刊發符合第11章及附錄D1B適用規定的上市文件。主板《上市規則》第11.04(5)條規定供股必須刊發上市文件，第11.06條並要求載列適用附錄（即附錄D1B）的指定資料，同時受第11.09及11.09A條規限，不能以一般公告替代。",
+    "explanation_en": "The issuer must publish a listing document complying with Chapter 11 and Appendix D1B. Rule 11.04(5) of the Main Board Listing Rules requires a listing document for a rights issue, and Rule 11.06 requires the information specified in the applicable appendix (Appendix D1B), subject to Rules 11.09 and 11.09A; a general announcement cannot replace it.",
     "options": [
       {
         "value": "A",
@@ -13650,8 +13650,8 @@
     "reference": "《主板上市規則》第17.01、17.01A及17.14條",
     "question": "主板發行人擬用庫存股作股份獎勵。某附屬公司最近3個財政年度中的最近年度收入佔發行人的75%，其餘期間及比率均低於75%。董事會應如何判斷？",
     "question_en": "A Main Board issuer proposes using treasury shares for awards. Of the latest 3 financial years, the most recent saw the subsidiary account for 75% of the issuer’s revenue. Its other years and ratios are below 75%. How should the board classify the plan and subsidiary?",
-    "explanation": "第17章把庫存股納入新股，合資格參與者涵蓋僱員、服務提供者及關連實體參與者。在最近3個財政年度任何年度，只要收入、利潤或總資產相關比率達75%，便符合主要附屬公司的定義。",
-    "explanation_en": "Chapter 17 includes treasury shares within new shares and includes employee participants, service providers and related entity participants among eligible categories. A subsidiary is principal if a revenue, profit or total asset ratio reaches 75% in any of the latest 3 financial years.",
+    "explanation": "庫存股計作新股，該附屬公司屬主要附屬公司，而合資格參與者涵蓋3類。根據主板《上市規則》第17章，庫存股納入新股範疇，合資格類別包括僱員、服務提供者及關連實體參與者；在最近3個財政年度任何一個年度中，只要收入、利潤或總資產比率達75%，即符合主要附屬公司定義。",
+    "explanation_en": "Treasury shares count as new shares, the subsidiary qualifies as a principal subsidiary, and eligible categories include all 3 groups. Under Chapter 17 of the Main Board Listing Rules, treasury shares are treated as new shares, eligible participants cover employees, service providers and related entity participants, and a subsidiary is principal if revenue, profit or total assets reach 75% in any of the latest 3 financial years.",
     "options": [
       {
         "value": "A",
@@ -13686,10 +13686,10 @@
     "subtopic": "股份計劃的跨交易所規則衝突",
     "difficulty": "Level 2",
     "reference": "《主板上市規則》第17.01(2)至(3)條",
-    "question": "主板發行人和其主要附屬公司的股份也於另一證券交易所上市。各自的股份計劃面對第17章與該交易所規則不一致。哪些陳述正確？",
-    "question_en": "A Main Board issuer and its principal subsidiary also have shares listed on another stock exchange. Their share schemes face inconsistencies between Chapter 17 and that exchange’s rules. Which statements are correct?",
-    "explanation": "第17.01(3)條規定，有關上市發行人或主要附屬公司的證券同時在另一交易所或GEM上市時，出現規則衝突或不一致即適用較嚴規定。採用其他名稱的相類安排，也可能按第17.01(2)條納入。",
-    "explanation_en": "Rule 17.01(3) applies the more onerous requirement where the relevant issuer or principal subsidiary’s securities are also listed on another exchange or GEM and the rules conflict. An analogous arrangement may also fall within Chapter 17 under Rule 17.01(2) regardless of its label.",
+    "question": "某主板發行人和其主要附屬公司的股份也於另一證券交易所上市。各自的股份計劃面對主板《上市規則》第17章與該交易所規則不一致。哪些陳述正確？",
+    "question_en": "A Main Board issuer and its principal subsidiary also have shares listed on another stock exchange. Their share schemes face inconsistencies between Chapter 17 of the Main Board Listing Rules and that exchange's rules. Which statements are correct?",
+    "explanation": "出現跨交易所規則衝突時，發行人及主要附屬公司均須採用較嚴規定。根據主板《上市規則》第17.01(3)條，證券同時在另一交易所或GEM上市而規則不一致時須從嚴處理，不能由董事會決議選擇較寬規定；相類安排亦可能按第17.01(2)條納入監管。",
+    "explanation_en": "Where cross-exchange rules conflict, both the issuer and its principal subsidiary must apply the more onerous requirement. Under Rule 17.01(3) of the Main Board Listing Rules, the stricter rule governs whenever securities are also listed on another exchange or GEM; a board resolution cannot elect the less onerous rule, and analogous arrangements may also fall within Chapter 17 under Rule 17.01(2).",
     "statements": [
       {
         "id": "I",
@@ -13766,8 +13766,8 @@
     "subtopic": "新股份計劃的股東批准及投票結果公告",
     "difficulty": "Level 1",
     "reference": "《主板上市規則》第17.02(1)(a)及13.39(5)條",
-    "question": "主板公司擬採用新股份計劃，且沒有獲得豁免。要由誰批准？其投票結果公告最遲何時刊發？",
-    "question_en": "A Main Board issuer proposes a new share scheme and has no waiver. Who must approve it, and what is the latest time to publish the poll results?",
+    "question": "某主板公司擬採用新股份計劃且未獲豁免。根據主板《上市規則》，該計劃須經何人批准，以及投票表決結果公告最遲須於何時刊發？",
+    "question_en": "A Main Board issuer proposes a new share scheme without a waiver. Under the Main Board Listing Rules, who must approve the scheme and by when at the latest must the poll results announcement be published?",
     "explanation": "上市發行人的計劃須由股東大會批准。表決結果須盡快公告，最遲於會議後首個營業日早市或任何開市前時段開始（以較早者為準）之前至少30分鐘刊發。",
     "explanation_en": "Shareholders must approve the scheme at a general meeting. The poll results must be announced promptly and in any event at least 30 minutes before the earlier of morning trading or any pre-opening session on the next business day after the meeting.",
     "options": [
@@ -13804,8 +13804,8 @@
     "subtopic": "上市前股份計劃的批核與招股章程披露",
     "difficulty": "Level 3",
     "reference": "《主板上市規則》第17.02(1)(b)條",
-    "question": "某新申請人並非上市發行人的主要附屬公司。它在上市前採納符合第17章的計劃，上市時仍有未行使期權。就上市後批准及招股章程披露，哪項安排正確？",
-    "question_en": "A new applicant that is not a principal subsidiary adopts a Chapter 17-compliant scheme before listing and has outstanding options at listing. Which approach to post-listing approval and prospectus disclosure is correct?",
+    "question": "某新申請人並非上市發行人的主要附屬公司。它在上市前採納符合主板《上市規則》第17章的股份計劃，上市時仍有未行使期權。就上市後批准及招股章程披露，哪項安排正確？",
+    "question_en": "A new applicant that is not a principal subsidiary adopts a share scheme complying with Chapter 17 of the Main Board Listing Rules before listing and has outstanding options at listing. Which approach to post-listing approval and prospectus disclosure is correct?",
     "explanation": "上市前採納的計劃毋須上市後再經股東批准。招股章程仍須列明所有重大條款及未行使期權或獎勵的完整詳情，以及對持股量可能造成的攤薄和對每股盈利的影響。",
     "explanation_en": "A scheme adopted before listing does not require fresh shareholder approval after listing. The prospectus still needs all material terms and full details of outstanding options or awards, including potential shareholding dilution and the earnings-per-share impact.",
     "options": [
@@ -14233,8 +14233,8 @@
     "subtopic": "Refreshment of share scheme mandate limit within 3 years",
     "difficulty": "Level 1",
     "reference": "Main Board Listing Rules, Rule 17.03C(1)",
-    "question": "根據主板《上市規則》第17.03C(1)條，如上市發行人擬於上次股東批准採納或更新股份計劃授權限額起計3年內再次「更新」限額（且非緊接按比例發行後維持相同尚餘百分比），有關股東批准及投票棄權有何規定？",
-    "question_en": "Under Rule 17.03C(1) of the Main Board Listing Rules, if a listed issuer seeks to refresh its share scheme mandate limit within 3 years of the last shareholder approval for adoption or refreshment (other than an immediate post-pro-rata issue maintaining the same unused percentage), what shareholder approval and abstention rules apply?",
+    "question": "根據主板《上市規則》第17.03C(1)條，如上市發行人擬於上次股東批准採納或更新股份計劃授權限額起計3年內再次更新限額，且非緊接按比例發行後維持相同尚餘百分比，有關股東批准及投票棄權有何規定？",
+    "question_en": "Under Rule 17.03C(1) of the Main Board Listing Rules, if a listed issuer seeks to refresh its share scheme mandate limit within 3 years of the last shareholder approval for adoption or refreshment, other than an immediate post-pro-rata issue maintaining the same unused percentage, what shareholder approval and abstention rules apply?",
     "explanation": "根據主板《上市規則》第17.03C(1)(b)條，若擬於任何3年期內作出更新，須經發行人股東於股東大會批准，且任何控股股東及其聯繫人（或若無控股股東，則發行人的董事（不包括獨立非執行董事）及最高行政人員以及其各自的聯繫人）均必須放棄表決贊成有關決議，並須遵守第13.39(6)及(7)、13.40、13.41及13.42條的規定。",
     "explanation_en": "Under Rule 17.03C(1)(b) of the Main Board Listing Rules, any refreshment within a 3-year period requires shareholders' approval at a general meeting where any controlling shareholders and their associates (or if none, the issuer's directors excluding INEDs, chief executive and their associates) must abstain from voting in favour, together with compliance with Rules 13.39(6)–(7), 13.40, 13.41 and 13.42.",
     "options": [
@@ -14255,8 +14255,8 @@
       },
       {
         "value": "D",
-        "label": "須經獨立股東批准，控股股東及其聯繫人（若無則非獨立非執行董事、行政總裁及其聯繫人）須放棄投贊成票",
-        "label_en": "Requires independent shareholders' approval, with controlling shareholders and associates (or if none, non-INED directors, chief executive and associates) abstaining from voting in favour"
+        "label": "須經獨立股東批准，控股股東及其聯繫人（若無則董事（不含獨董）、行政總裁及其聯繫人）須放棄投贊成票",
+        "label_en": "Requires independent shareholders' approval, with controlling shareholders and associates (or if none, directors excluding INEDs, chief executive and associates) abstaining from voting in favour"
       }
     ]
   },
@@ -14385,8 +14385,8 @@
     "subtopic": "關連人士股份計劃授出的0.1%口徑",
     "difficulty": "Level 2",
     "reference": "《主板上市規則》第17.04(2)至(3)條",
-    "question": "主板發行人按股份計劃授予關連人士期權或獎勵。假設只考慮第17.04條的0.1%股東批准規定，哪些陳述正確？",
-    "question_en": "A Main Board issuer grants options or awards to connected persons under its share scheme. Considering only the 0.1% shareholder approval requirement in Rule 17.04, which statements are correct?",
+    "question": "某主板發行人按股份計劃授予關連人士期權或獎勵。假設只考慮主板《上市規則》第17.04條的0.1%股東批准規定，哪些陳述正確？",
+    "question_en": "A Main Board issuer grants options or awards to connected persons under its share scheme. Considering only the 0.1% shareholder approval requirement in Rule 17.04 of the Main Board Listing Rules, which statements are correct?",
     "explanation": "非獨董董事或行政總裁適用的第17.04(2)款只計獎勵。獨董及主要股東適用的第(3)款合計期權與獎勵。均以截至授出日的12個月計，剔除按計劃已失效項目及分母中的庫存股份，超過0.1%才觸發。",
     "explanation_en": "For non-INED directors or chief executives, Rule 17.04(2) counts awards only. For INEDs and substantial shareholders, paragraph (3) adds options and awards. Both use the 12 months through the grant date, exclude lapsed grants and omit treasury shares from the denominator. The threshold is exceeded only above 0.1%.",
     "statements": [
@@ -14465,8 +14465,8 @@
     "subtopic": "關連授出股東批准中的表決與通函",
     "difficulty": "Level 1",
     "reference": "《主板上市規則》第17.04(3)至(5)條",
-    "question": "主板公司向某獨董授出的期權超過第17.04(3)條門檻，須交股東批准。哪項是正確的股東大會及通函安排？",
-    "question_en": "A proposed option grant to a Main Board issuer’s INED exceeds the Rule 17.04(3) threshold and needs shareholder approval. Which meeting and circular arrangement is correct?",
+    "question": "某主板公司擬向某獨董授出的期權超過主板《上市規則》第17.04(3)條門檻，須交股東批准。哪項是正確的股東大會及通函安排？",
+    "question_en": "A proposed option grant to an INED of a Main Board issuer exceeds the threshold in Rule 17.04(3) of the Main Board Listing Rules and needs shareholder approval. Which meeting and circular arrangement is correct?",
     "explanation": "獲授人、聯繫人和發行人所有核心關連人士須放棄投贊成票。通函須載其他獨董對條款是否公平合理及符合發行人和股東整體利益的意見，並提出給獨立股東的投票建議。",
     "explanation_en": "The grantee, associates and all issuer core connected persons must abstain from voting in favour. The circular gives the other INEDs’ views on whether the terms are fair, reasonable and in the interests of the issuer and its shareholders as a whole, with their voting recommendation to independent shareholders.",
     "options": [
@@ -14505,8 +14505,8 @@
     "reference": "《主板上市規則》第17.05條",
     "question": "主板發行人知悉須披露的內幕消息，至星期一才公布。其後每天均為正常交易日，沒有其他禁授限制。最早何時可授出期權？",
     "question_en": "A Main Board issuer learns of disclosable inside information and announces it on Monday. Each following day is a normal trading day, with no other grant restriction. When may it first grant options?",
-    "explanation": "第17.05條由得悉內幕消息時開始禁授，直至公布後交易日結束。星期一公布後首個交易日為星期二，禁授包括星期二，故可在星期三授出。",
-    "explanation_en": "Rule 17.05 bars grants from learning inside information until and including the trading day after publication. Tuesday is that trading day, so Wednesday is the first day a grant is permitted.",
+    "explanation": "該發行人最早須待星期三才可授出期權。根據主板《上市規則》第17.05條，發行人得悉內幕消息後須禁授直至公布後的首個交易日結束；星期一公布後首個交易日為星期二，仍在禁授期內，故星期三起方可授出。",
+    "explanation_en": "Wednesday is the earliest day the issuer may grant options. Rule 17.05 of the Main Board Listing Rules bars grants from learning inside information until and including the trading day after announcement; since Tuesday is that first trading day after Monday's announcement, grants may resume on Wednesday.",
     "options": [
       {
         "value": "A",
@@ -14619,8 +14619,8 @@
     "reference": "《主板上市規則》第17.07及17.09條",
     "question": "發行人期內有期權授出、行使和失效，股份計劃仍有若干年有效期。哪些陳述正確？",
     "question_en": "An issuer grants options, has exercises and lapses during a reporting period, and its scheme has several years remaining. Which statements are correct?",
-    "explanation": "第17.09條要求年報有每個計劃摘要，包括尚餘有效期。第17.07條要求年報及中期報告交代期內授出、行使、歸屬、註銷和失效（如適用），及授出日公平價值、所採用會計政策和估值方法及假設。",
-    "explanation_en": "Rule 17.09 requires an annual scheme summary including remaining life. Rule 17.07 requires annual and interim reports to disclose grants, exercises, vesting, cancellations and lapses as applicable, as well as grant-date fair values and relevant accounting policies, valuation methodologies and assumptions.",
+    "explanation": "年報計劃摘要須列尚餘有效期，而年報及中期報告均須列期內授出、行使及失效等適用資料。根據主板《上市規則》第17.09條，尚餘有效期屬年報摘要規定；第17.07條則同時規定年報與中期報告須披露期內變動、授出日公平價值以及定價模式的重大假設與會計政策。",
+    "explanation_en": "The annual scheme summary must disclose remaining life, while both annual and interim reports must disclose period grants, exercises and lapses. Under the Main Board Listing Rules, Rule 17.09 requires the annual summary including remaining life, and Rule 17.07 requires both annual and interim reports to report period movements, grant-date fair values, accounting policies and significant valuation assumptions.",
     "statements": [
       {
         "id": "I",
@@ -14735,10 +14735,10 @@
     "subtopic": "換股價變更的批准、授權及攤薄",
     "difficulty": "Level 2",
     "reference": "《主板上市規則》第28.05、13.32B及13.36條",
-    "question": "某主板公司有100,000,000股已發行股份，公眾持有26,000,000股，適用最低公眾持股量25%。它擬協議下調已發行可換股債券的轉換價，並非自動調整。與現有批准比較，需多發10,000,000股予非公眾人士，而一般授權只能再涵蓋8,000,000股。完全轉換後總股數為110,000,000股。哪項判斷正確？",
-    "question_en": "A Main Board issuer has 100,000,000 issued shares, with 26,000,000 held by the public and a 25% minimum float. It proposes a negotiated, non-automatic conversion price reduction on issued convertible bonds. The change needs 10,000,000 additional shares for a non-public holder compared with existing approvals, but the general mandate has room for only 8,000,000. Fully converted it would have 110,000,000 issued shares. Which assessment is correct?",
-    "explanation": "第28.05條要求聯交所批准發行後非自動生效的條款更改。新增換股股數超出現有一般授權的餘額，須取得足夠股東授權。若公眾仍持有26,000,000股、總股增至110,000,000股，比例約23.6%，低於25%。",
-    "explanation_en": "Rule 28.05 requires Exchange approval for non-automatic post-issue changes. Additional conversion shares exceed the general mandate balance and need adequate shareholder authority. With the public retaining 26,000,000 shares out of 110,000,000, the float is about 23.6%, below 25%.",
+    "question": "某主板公司有1億股已發行股份，公眾持有2,600萬股，適用最低公眾持股量25%。它擬協議下調已發行可換股債券的轉換價，並非自動調整。與現有批准比較，需多發1,000萬股予非公眾人士，而一般授權只能再涵蓋800萬股，完全轉換後總股數為1.1億股。哪項判斷正確？",
+    "question_en": "A Main Board issuer has 100 million issued shares, with 26 million held by the public and a 25% minimum float. It proposes a negotiated, non-automatic conversion price reduction on issued convertible bonds. Compared with existing approvals, the change requires 10 million extra shares for a non-public holder, while the general mandate covers only 8 million, bringing fully converted shares to 110 million. Which assessment is correct?",
+    "explanation": "該調整須獲聯交所批准，一般授權亦不足，且轉換後公眾持股將低於25%。根據主板《上市規則》第28.05條，發行後非自動生效的條款更改須經聯交所批准；新增的1,000萬股超出800萬股一般授權餘額，須另求股東授權，而公眾持有2,600萬股佔1.1億股僅約23.6%，低於25%門檻。",
+    "explanation_en": "Exchange approval is required, the general mandate is insufficient, and conversion would push the public float below 25%. Under Rule 28.05 of the Main Board Listing Rules, non-automatic post-issue changes require Exchange approval; the 10 million extra shares exceed the 8 million mandate room, and 26 million public shares out of 110 million equals about 23.6%, below the 25% floor.",
     "options": [
       {
         "value": "A",
@@ -14773,10 +14773,10 @@
     "subtopic": "合併供股增幅及未獲認購股份的配售安排",
     "difficulty": "Level 3",
     "reference": "《主板上市規則》第7.19A(1)、7.21(1)(b)、7.21(2)及7.27A條",
-    "question": "某主板發行人最近12個月公布並完成供股，發行40,000,000股；原有已發行股份（不含庫存股份）為100,000,000股。現再擬供股40,000,000股，沒有其他變動，並由主要股東包銷。哪項處理正確？",
-    "question_en": "A Main Board issuer announced and completed a rights issue of 40,000,000 shares within the last 12 months, when it had 100,000,000 shares in issue excluding treasury shares. It now proposes a further 40,000,000-share rights issue with no other changes and underwriting by a substantial shareholder. Which course is correct?",
-    "explanation": "將前後兩次供股納入計算，以前次供股前100,000,000股為起點，兩次共增80,000,000股，超過50%，須按第7.27A條取得少數股東批准。主要股東包銷時，第7.21(2)條要求未獲認購股份向獨立承配人發售，使原獲發權利人士受益。",
-    "explanation_en": "Counting both rights issues from the 100,000,000-share starting point gives an 80,000,000-share increase, above 50%, so minority shareholders must approve under Rule 7.27A. Because a substantial shareholder underwrites, Rule 7.21(2) requires an offer of unsubscribed securities to independent placees for the benefit of the original rights holders.",
+    "question": "某主板發行人最近12個月公布並完成供股，發行4,000萬股；原有已發行股份（不含庫存股份）為1億股。現再擬供股4,000萬股，沒有其他變動，並由主要股東包銷。哪項處理正確？",
+    "question_en": "A Main Board issuer announced and completed a rights issue of 40 million shares within the last 12 months, when it had 100 million shares in issue excluding treasury shares. It now proposes a further 40 million-share rights issue with no other changes, underwritten by a substantial shareholder. Which course is correct?",
+    "explanation": "兩次供股合併計算超過50%須經少數股東批准，且未獲認購股份須向獨立承配人發售。以前次供股前1億股計算，兩次共增8,000萬股（增幅80%），按主板《上市規則》第7.19A及7.27A條須經少數股東批准；由於由主要股東包銷，第7.21(2)條要求將未獲認購股份向獨立承配人發售，利益歸原獲發權利人士。",
+    "explanation_en": "The combined increase exceeds 50%, requiring minority shareholder approval, and unsubscribed shares must be offered to independent placees. From the 100 million-share baseline, the two issues add 80 million shares (80%), triggering minority approval under Main Board Listing Rules 7.19A and 7.27A; with a substantial-shareholder underwriter, Rule 7.21(2) requires offering unsubscribed shares to independent placees for the original rights holders' benefit.",
     "options": [
       {
         "value": "A",
@@ -14811,30 +14811,30 @@
     "subtopic": "股份計劃百分比限額",
     "difficulty": "Level 2",
     "reference": "主板第17.03B(1)條及註(1)、17.03D(1)、17.04(1)–(3)條",
-    "question": "股份計劃獲批時及現時均有100,000,000股已發行股份，其中10,000,000股是庫存股份。計劃尚未用盡授權。某非獨立董事並非主要股東，本次及截至本次授出日的12個月內只獲授期權，共涉及120,000股，其中20,000股所涉舊期權已按計劃失效。哪項正確？",
-    "question_en": "At scheme approval and currently, there are 100,000,000 issued shares including 10,000,000 treasury shares. The mandate still has capacity. A non-independent director who is not a substantial shareholder receives only options in the 12 months up to and including the proposed grant, covering 120,000 shares, including 20,000 under earlier options lapsed under the scheme. Which statement is correct?",
-    "explanation": "庫存股份從基數剔除，故10%計劃上限為9,000,000股，1%個人限額為900,000股。失效期權不計。0.1%門檻對非獨立董事僅計獎勵，對獨董、主要股東及其聯繫人則計期權及獎勵。向董事授予期權仍須按規則取得獨董批准。",
-    "explanation_en": "Exclude treasury shares, giving a 10% scheme cap of 9,000,000 shares and a 1% individual limit of 900,000 shares. Disregard lapsed options. The 0.1% threshold counts only awards for non-independent directors, and both options and awards for independent directors, substantial shareholders and their associates. The grant to a director still requires independent directors' approval as specified in the rule.",
+    "question": "某股份計劃獲批時及現時均有1億股已發行股份，其中1,000萬股為庫存股份，計劃授權尚未用盡。某非獨立董事並非主要股東，在截至本次授出日的12個月內僅獲授期權共涉12萬股，其中2萬股舊期權已按計劃失效。哪項正確？",
+    "question_en": "At scheme approval and currently, there are 100 million issued shares including 10 million treasury shares, and the mandate still has capacity. A non-independent director who is not a substantial shareholder receives only options in the 12 months up to and including the proposed grant, covering 120,000 shares, of which 20,000 under earlier options have lapsed under the scheme. Which statement is correct?",
+    "explanation": "計劃授權上限為900萬股、個人計入10萬股，且不觸發非獨董的獎勵門檻。根據主板《上市規則》第17.03B至17.04條，剔除1,000萬股庫存股份後基數為9,000萬股（10%上限為900萬股，1%個人限額為90萬股），已失效的2萬股不計入；非獨董的0.1%門檻僅計獎勵，惟向董事授出期權仍須經獨董批准。",
+    "explanation_en": "The mandate cap is 9 million shares, 100,000 shares count for the individual, and the non-INED award threshold is not triggered. Under Main Board Listing Rules 17.03B–17.04, excluding 10 million treasury shares leaves a 90 million-share base (10% cap = 9 million; 1% individual limit = 900,000), and the 20,000 lapsed shares are disregarded; the 0.1% threshold for non-INED directors counts awards only, though director option grants still require INED approval.",
     "options": [
       {
         "value": "A",
-        "label": "計劃授權上限為10,000,000股，個人計入100,000股，這次期權不觸發非獨董的獎勵門檻。",
-        "label_en": "The mandate cap is 10,000,000 shares. Count 100,000 shares for the individual. This option grant does not trigger the non-independent director award threshold."
+        "label": "計劃授權上限為1,000萬股；個人計入10萬股；不觸發非獨董獎勵門檻",
+        "label_en": "Mandate cap is 10 million shares; count 100,000 for individual; non-INED award threshold not triggered"
       },
       {
         "value": "B",
-        "label": "計劃授權上限為9,000,000股，個人計入120,000股，這次期權不觸發非獨董的獎勵門檻。",
-        "label_en": "The mandate cap is 9,000,000 shares. Count 120,000 shares for the individual. This option grant does not trigger the non-independent director award threshold."
+        "label": "計劃授權上限為900萬股；個人計入12萬股；不觸發非獨董獎勵門檻",
+        "label_en": "Mandate cap is 9 million shares; count 120,000 for individual; non-INED award threshold not triggered"
       },
       {
         "value": "C",
-        "label": "計劃授權上限為9,000,000股，個人計入100,000股，這次期權觸發非獨董的獎勵門檻。",
-        "label_en": "The mandate cap is 9,000,000 shares. Count 100,000 shares for the individual. This option grant triggers the non-independent director award threshold."
+        "label": "計劃授權上限為900萬股；個人計入10萬股；觸發非獨董獎勵門檻",
+        "label_en": "Mandate cap is 9 million shares; count 100,000 for individual; non-INED award threshold triggered"
       },
       {
         "value": "D",
-        "label": "計劃授權上限為9,000,000股，個人計入100,000股，這次期權不觸發非獨董的獎勵門檻。",
-        "label_en": "The mandate cap is 9,000,000 shares. Count 100,000 shares for the individual. This option grant does not trigger the non-independent director award threshold."
+        "label": "計劃授權上限為900萬股；個人計入10萬股；不觸發非獨董獎勵門檻",
+        "label_en": "Mandate cap is 9 million shares; count 100,000 for individual; non-INED award threshold not triggered"
       }
     ]
   }
